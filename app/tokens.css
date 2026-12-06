@@ -28,9 +28,11 @@
   --ring-faint: color-mix(in srgb, var(--white) 4%, var(--transparent));
   --text-on-art: color-mix(in srgb, var(--white) 85%, var(--transparent));
   --dot-inactive: color-mix(in srgb, var(--white) 60%, var(--transparent));
-  --scrim: color-mix(in srgb, var(--navy) 65%, var(--transparent));
+  --scrim: rgba(10, 12, 25, 0.55);
   --drawer-shadow: 0 10px 40px color-mix(in srgb, var(--black) 20%, var(--transparent));
-  --drawer-glass: color-mix(in srgb, var(--surface) 82%, var(--transparent));
+  --drawer-glass: #F4F5FC;
+  --drawer-glass-supported: rgba(244, 245, 252, 0.94);
+  --drawer-border: rgba(37, 41, 67, 0.08);
   --drawer-link-hover: var(--page-bg);
 }
 :root[data-theme="dark"] {
@@ -41,7 +43,9 @@
   --glass-bg: color-mix(in srgb, var(--surface) 62%, var(--transparent));
   --glass-border: color-mix(in srgb, var(--white) 16%, var(--transparent));
   --glass-shadow: 0 4px 18px color-mix(in srgb, var(--black) 22%, var(--transparent));
-  --drawer-glass: color-mix(in srgb, var(--surface) 78%, var(--transparent));
+  --drawer-glass: #252943;
+  --drawer-glass-supported: rgba(37, 41, 67, 0.92);
+  --drawer-border: rgba(255, 255, 255, 0.12);
   --text-muted: color-mix(in srgb, var(--mist) 70%, var(--transparent));
   --border-subtle: color-mix(in srgb, var(--mist) 18%, var(--transparent));
   --trend-dot: var(--lime);
