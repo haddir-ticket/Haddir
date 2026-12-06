@@ -37,8 +37,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       setOverlayOpen(open);
       if (!open) setVisible(true);
     };
-    window.addEventListener("hadir:ticket-sheet", onTicketSheetChange);
-    return () => window.removeEventListener("hadir:ticket-sheet", onTicketSheetChange);
+    window.addEventListener("haddir:ticket-sheet", onTicketSheetChange);
+    return () => window.removeEventListener("haddir:ticket-sheet", onTicketSheetChange);
   }, []);
 
   const toggleTheme = () => {
