@@ -80,7 +80,7 @@ export default function TicketsPage() {
   const [toast, setToast] = useState("");
 
   useEffect(() => {
-    const saved = localStorage.getItem("hadir-theme") === "dark" ? "dark" : "light";
+    const saved = localStorage.getItem("haddir-theme") === "dark" ? "dark" : "light";
     document.documentElement.dataset.theme = saved;
   }, []);
 
