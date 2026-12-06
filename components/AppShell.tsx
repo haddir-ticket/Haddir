@@ -3,12 +3,26 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Ticket, Heart } from "lucide-react";
+import { Home, Ticket, Heart, Menu, Bell, Moon, Sun } from "lucide-react";
 import styles from "./AppShell.module.css";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [visible, setVisible] = useState(true);
+  const [theme, setTheme] = useState("light");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("hadir-theme") === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = saved;
+    setTheme(saved);
+  }, []);
+
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("hadir-theme", next);
+    setTheme(next);
+  };
 
   useEffect(() => {
     let previousY = window.scrollY;
@@ -29,11 +43,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return <>
+    <header className={styles.header} dir="rtl">
+      {pathname === "/" ? <>
+        <button type="button" className={styles.headerIcon} aria-label="القائمة" onClick={() => window.dispatchEvent(new Event("hadir:open-drawer"))}><Menu /></button>
+        <b className={styles.brand}>حاضر</b>
+        <div className={styles.headerActions}><button type="button" className={styles.headerIcon} aria-label="الإشعارات"><Bell /></button><button type="button" className={styles.headerIcon} onClick={toggleTheme} aria-label="تبديل الثيم">{theme === "dark" ? <Sun /> : <Moon />}</button></div>
+      </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
+    </header>
     <div className={styles.pageTransition} key={pathname}>{children}</div>
-    <nav className={`${styles.bottom} ${visible ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي">
-      <Link href="/" prefetch className={pathname === "/" ? styles.activeNav : ""}><Home /><span>الرئيسية</span></Link>
-      <Link href="/tickets" prefetch className={pathname.startsWith("/tickets") ? styles.activeNav : ""}><Ticket /><span>تذاكري</span></Link>
-      <Link href="/favorites" prefetch className={pathname.startsWith("/favorites") ? styles.activeNav : ""}><Heart /><span>المفضلة</span></Link>
-    </nav>
   </>;
 }
