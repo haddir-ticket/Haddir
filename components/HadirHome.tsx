@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Bell, Search, CalendarDays, MapPin, Ticket,
-  ChevronLeft, X, LogIn, Settings, CircleHelp, UserRound, Music2,
+  ChevronLeft, X, LogIn, Settings, CircleHelp,  Music2,
   Bookmark, SlidersHorizontal, CalendarCheck, Sparkles, Wrench, Palette, ShoppingBag
 } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
