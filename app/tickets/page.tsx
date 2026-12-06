@@ -181,9 +181,7 @@ export default function TicketsPage() {
 
   return (
     <main className={styles.page} dir="rtl">
-      <header className={styles.header}>
-        <h1>تذاكري</h1>
-      </header>
+
       <section className={styles.content}>
         <div className={styles.tabs} role="tablist" aria-label="حالة التذاكر">
           <button type="button" role="tab" aria-selected={tab === "new"} className={tab === "new" ? styles.activeTab : ""} onClick={() => setTab("new")}>
