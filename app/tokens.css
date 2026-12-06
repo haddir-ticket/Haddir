@@ -34,10 +34,10 @@
   --white-05: rgba(255,255,255,.05);
   --white-035: rgba(255,255,255,.035);
   --white-06: rgba(255,255,255,.06);
+  --white-08: rgba(255,255,255,.08);
   --white-28: rgba(255,255,255,.28);
   --ticket-poster-gray: rgba(215,218,230,.24);
   --ticket-poster-shade: rgba(50,55,75,.18);
-  --white-07: rgba(255,255,255,.07);
   --white-70: rgba(255,255,255,.7);
   --white-36: rgba(255,255,255,.36);
   --blue-bright-14: rgba(51,164,250,.14);
@@ -93,6 +93,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --ticket-seam: var(--white-36);
   --page-bg: var(--navy);
   --surface: color-mix(in srgb, var(--navy) 86%, var(--white));
   --text-primary: var(--white);
