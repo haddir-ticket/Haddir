@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Bell, Search, CalendarDays, MapPin, Ticket,
-  ChevronLeft, X, LogIn, Settings, CircleHelp,  Music2,
+  ChevronLeft, X, ArrowLeft, LogIn, Settings, CircleHelp,  Music2,
   Bookmark, SlidersHorizontal, CalendarCheck, Sparkles, Wrench, Palette, ShoppingBag
 } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
@@ -212,7 +212,7 @@ export default function HadirHome() {
         <div className={`${s.layer} ${drawerClosing ? s.layerClosing : ""}`}>
           <button className={s.scrim} onClick={closeDrawer} aria-label="إغلاق" />
           <aside className={`${s.drawer} ${drawerClosing ? s.drawerClosing : ""}`} dir="rtl" onTouchStart={onDrawerTouchStart} onTouchEnd={onDrawerTouchEnd} onTouchCancel={onDrawerTouchEnd}>
-            <header><b className={s.drawerBrand}>حاضر <span /></b><button className={s.icon} onClick={closeDrawer} aria-label="إغلاق القائمة"><X /></button></header>
+            <header><b className={s.drawerBrand}>حاضر <span /></b><button className={`${s.icon} ${s.drawerClose}`} onClick={closeDrawer} aria-label="إغلاق القائمة"><ArrowLeft /></button></header>
             <div className={s.drawerIntro}><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p></div>
             <button className={s.loginButton}><LogIn /> تسجيل الدخول / إنشاء حساب</button>
             <div className={s.drawerGroup}>
