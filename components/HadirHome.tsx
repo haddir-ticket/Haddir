@@ -45,6 +45,12 @@ export default function HadirHome() {
   }, []);
 
   useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
     if (paused || mockEvents.length < 2) return;
     const timer = setInterval(() => setSlide((current) => (current + 1) % mockEvents.length), 3000);
     return () => clearInterval(timer);
