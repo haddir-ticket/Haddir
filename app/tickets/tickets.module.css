@@ -114,3 +114,38 @@
 .ticketDocFooter{margin:20px 0 0;padding-top:14px;border-top:1px solid rgba(37,41,67,.09);text-align:center;font-size:11px;line-height:1.6;color:#73788C}
 .sheet .saveTicket{margin:14px 0 0}
 @media(max-width:380px){.ticketDocument{padding:20px 14px 16px}.ticketDocBrand{font-size:15px}.ticketDocHeading h2{font-size:19px}.ticketDetailsGrid{column-gap:10px}.ticketDetailsGrid>div>b{font-size:11px}.ticketDocument .qr{width:196px;height:196px}.ticketDocCode b{font-size:22px;letter-spacing:1.5px}}
+
+
+/* Compact ticket detail and plain entry code */
+.sheet{max-height:95dvh;padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+.sheetHandle{margin:1px auto 10px}
+.ticketDocument{padding:16px 15px 12px;border-radius:20px}
+.ticketDocHeader{min-height:30px}
+.ticketDocBrand{font-size:15px}
+.ticketDocStatus{padding:4px 9px;font-size:10px}
+.ticketDocDashed{margin:11px 0}
+.ticketDocHeading>span{font-size:10px;margin-bottom:3px}
+.ticketDocHeading h2{font-size:18px;line-height:1.35}
+.ticketDetailsGrid{column-gap:12px;row-gap:9px;margin:14px 0 12px}
+.ticketDetailsGrid>div{gap:3px}
+.ticketDetailsGrid>div>span{font-size:9px}
+.ticketDetailsGrid>div>b{font-size:11px;line-height:1.35}
+.ticketDetailsGrid>div>b[dir="ltr"]{font-size:10px}
+.ticketDocument .qr{width:150px;height:150px;padding:7px;margin:0 auto}
+.ticketDocQrNote{font-size:9px;margin:3px 0}
+.ticketDocScanNote{font-size:9px;line-height:1.5;margin:0 auto 10px}
+.ticketDocCode{gap:5px}
+.ticketDocCode>span{font-size:10px}
+.ticketDocCode b{font-size:21px;letter-spacing:1.5px}
+.ticketDocCode>div{gap:0}
+.ticketDocFooter{margin:11px 0 0;padding-top:9px;font-size:10px}
+.sheet .saveTicket{margin:10px 0 0;min-height:44px}
+@media(max-width:380px){
+  .ticketDocument{padding:14px 12px 10px}
+  .ticketDocBrand{font-size:14px}
+  .ticketDocHeading h2{font-size:17px}
+  .ticketDetailsGrid{column-gap:8px;row-gap:8px;margin:12px 0 10px}
+  .ticketDetailsGrid>div>b{font-size:10px}
+  .ticketDocument .qr{width:140px;height:140px}
+  .ticketDocCode b{font-size:19px;letter-spacing:1px}
+}
