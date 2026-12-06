@@ -160,12 +160,19 @@ export default function TicketsPage() {
       ctx.font = "600 20px sans-serif"; ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(selected.ticketNumber, 250, 420);
 
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("PNG conversion failed")), "image/png"));
-      const safeNumber = selected.ticketNumber.replace(/[^a-zA-Z0-9-]/g, "_");
+      const safeNumber = selected.ticketNumber.replace(/^HD-/, "").replace(/[^a-zA-Z0-9-]/g, "_").replace(/-/g, "_");
       const fileName = "ticket-HD-" + safeNumber + ".png";
       const file = new File([blob], fileName, { type: "image/png" });
+      let shared = false;
       if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: "تذكرتي", text: "تذكرة فعالية — صورة معاينة غير صالحة للمسح" });
-      } else {
+        try {
+          await navigator.share({ files: [file], title: "تذكرتي", text: "تذكرة فعالية — صورة معاينة غير صالحة للمسح" });
+          shared = true;
+        } catch (shareError) {
+          if (shareError instanceof DOMException && shareError.name === "AbortError") throw shareError;
+        }
+      }
+      if (!shared) {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a"); anchor.href = url; anchor.download = fileName; anchor.click();
         setTimeout(() => URL.revokeObjectURL(url), 1500);
