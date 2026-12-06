@@ -70,3 +70,12 @@
 @supports ((backdrop-filter:blur(14px)) or (-webkit-backdrop-filter:blur(14px))){.header{background:var(--glass-bg);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}}
 @media(min-width:600px){.page{padding-inline:24px}.header{padding-inline:24px}.ticketCard{grid-template-columns:128px minmax(0,1fr)}.poster{min-height:156px}.ticketCard:before,.ticketCard:after{right:128px}.ticketCard .ticketInfo:before{right:128px}.ticketInfo{padding:16px 18px}.eventTitle{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.tabs button,.poster img,.bottom a,.bottom button,.sheetScrim,.sheet{animation:none;transition:none}.posterSkeleton{animation:none}}
+
+/* Shared-header alignment and ticket PNG action */
+.header{grid-template-columns:minmax(0,1fr);justify-items:stretch;position:sticky;top:0;z-index:20;background:var(--glass-fallback);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.header h1{text-align:right;font-size:20px;font-weight:700;padding-inline:0}
+.saveTicket{width:100%;min-height:48px;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:999px;background:#E3FF3B;color:#252943;font-size:13px;font-weight:700;cursor:pointer}
+.saveTicket svg{width:18px;height:18px}
+.saveTicket:disabled{opacity:.65}
+.toast{position:fixed;z-index:80;bottom:calc(94px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:999px;background:#252943;color:#fff;font-size:12px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.2);white-space:nowrap;animation:ticketFadeIn 160ms ease both}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
