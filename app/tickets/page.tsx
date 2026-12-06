@@ -51,8 +51,8 @@ function TicketQr({ value }: { value: string }) {
     });
   }, [value]);
   return <svg className={styles.qr} viewBox="0 0 25 25" role="img" aria-label="رمز QR تجريبي للتذكرة">
-    <rect width="25" height="25" fill="#fff" />
-    {cells.map((on, i) => on ? <rect key={i} x={i % 25} y={Math.floor(i / 25)} width="1" height="1" fill="#252943" /> : null)}
+    <rect width="25" height="25" fill="var(--white)" />
+    {cells.map((on, i) => on ? <rect key={i} x={i % 25} y={Math.floor(i / 25)} width="1" height="1" fill="var(--navy)" /> : null)}
   </svg>;
 }
 
@@ -125,7 +125,7 @@ export default function TicketsPage() {
       await document.fonts.ready;
       const blob = await toBlob(ticketImageRef.current, {
         pixelRatio: 2,
-        backgroundColor: "#FFFFFF",
+        backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--white").trim(),
         cacheBust: true,
       });
       if (!blob) throw new Error("PNG conversion failed");

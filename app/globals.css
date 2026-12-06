@@ -3,5 +3,5 @@
 button,a,[role="button"]{outline:none;user-select:none;-webkit-user-select:none;transition:transform 120ms ease}
 button:focus,a:focus,[role="button"]:focus{outline:none}
 button:active,a:active,[role="button"]:active{transform:scale(.94)}
-button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:1px solid #E3FF3B;outline-offset:2px}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:1px solid var(--lime);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){button,a,[role="button"]{transition:none}}
