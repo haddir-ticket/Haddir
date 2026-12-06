@@ -137,3 +137,16 @@
 .footer{font-size:var(--fs-xs)}
 .heading small{font-size:var(--fs-xs)}
 @media(min-width:600px){.event{grid-template-columns:92px minmax(0,1fr)}.thumb{width:92px;height:120px}.eventInfo h3{font-size:var(--fs-lg)}}
+
+
+/* Task 19: square event thumbnail and aligned card content */
+.event{grid-template-columns:88px minmax(0,1fr);gap:12px}
+.thumb{width:88px;height:88px;aspect-ratio:1 / 1;align-self:start;border-radius:16px}
+.eventInfo{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto;column-gap:10px;align-content:start;min-width:0}
+.eventInfo .categoryPill{grid-column:1;grid-row:1;align-self:start;justify-self:start;white-space:nowrap}
+.eventInfo h3{grid-column:2;grid-row:1;margin:0;min-width:0;text-align:right}
+.eventInfo p{grid-column:1 / -1}
+.eventInfo footer{grid-column:1 / -1;direction:ltr;justify-content:flex-start;align-items:flex-end;margin-top:auto;padding-top:8px;min-height:30px}
+.eventArrow{display:none!important}
+.eventInfo footer strong{direction:rtl;font-weight:700}
+@media(min-width:600px){.event{grid-template-columns:88px minmax(0,1fr)}.thumb{width:88px;height:88px}.eventInfo h3{font-size:var(--fs-lg)}}
