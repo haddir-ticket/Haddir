@@ -120,3 +120,20 @@
 
 .thumbSkeleton{position:absolute;inset:0;z-index:1;background:linear-gradient(105deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.25) 50%,rgba(255,255,255,.06) 75%);background-size:220% 100%;animation:thumbSkeleton 1.2s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.thumbSkeleton{animation:none}}
+
+/* Shared typography scale and compact event cards */
+.heading h2{font-size:var(--fs-xl)}
+.heading>div>small,.heading>small{font-size:var(--fs-sm)}
+.event{grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px}
+.thumb{width:92px;height:120px;aspect-ratio:auto;align-self:start}
+.eventInfo .categoryPill{font-size:var(--fs-xs)}
+.eventInfo h3{font-size:var(--fs-lg);line-height:1.4;font-weight:700}
+.eventInfo p{font-size:var(--fs-sm)}
+.eventInfo footer strong{font-size:var(--fs-md)}
+.eventInfo footer .freePrice{font-size:var(--fs-sm)}
+.eventInfo footer .price{font-size:var(--fs-md)}
+.eventInfo footer .freePrice{font-size:var(--fs-sm)}
+.featureText strong{font-size:var(--fs-sm)}
+.footer{font-size:var(--fs-xs)}
+.heading small{font-size:var(--fs-xs)}
+@media(min-width:600px){.event{grid-template-columns:92px minmax(0,1fr)}.thumb{width:92px;height:120px}.eventInfo h3{font-size:var(--fs-lg)}}
