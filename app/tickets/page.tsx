@@ -77,6 +77,11 @@ export default function TicketsPage() {
   }, []);
 
   useEffect(() => {
+    window.dispatchEvent(new CustomEvent("hadir:ticket-sheet", { detail: Boolean(selected) }));
+    return () => window.dispatchEvent(new CustomEvent("hadir:ticket-sheet", { detail: false }));
+  }, [selected]);
+
+  useEffect(() => {
     if (!selected) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";

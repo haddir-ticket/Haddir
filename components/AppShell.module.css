@@ -8,7 +8,7 @@
 @keyframes routeFadeIn{from{opacity:.72}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.bottom,.bottom a,.pageTransition{animation:none;transition:none}}
 
-.header{height:calc(72px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0;position:sticky;top:0;left:0;right:0;z-index:90;width:100vw;margin-inline:calc(50% - 50vw);display:grid;grid-template-columns:44px minmax(0,1fr) 88px;align-items:center;background:var(--glass-fallback);border:0;border-bottom:1px solid var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.header{height:calc(72px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0;position:sticky;top:0;left:0;right:0;z-index:90;width:100vw;margin-inline:calc(50% - 50vw);display:grid;grid-template-columns:44px minmax(0,1fr) 88px;align-items:center;background:var(--glass-bg);border:0;border-bottom:1px solid var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
 .header h1{grid-column:1/-1;width:100%;margin:0;text-align:right;font-size:20px;font-weight:700}
 .headerIcon{width:40px;height:40px;display:inline-grid;place-items:center;border:0;border-radius:14px;background:var(--transparent);cursor:pointer}
 .headerIcon svg{width:20px;height:20px}

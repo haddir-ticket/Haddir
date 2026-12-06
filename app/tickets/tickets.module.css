@@ -51,7 +51,7 @@
 :root[data-theme="dark"] .bottom{background:var(--glass-bg);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
 .sheetLayer{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheetScrim{position:absolute;inset:0;width:100%;border:0;background:rgba(10,12,25,.58);animation:ticketFadeIn 180ms ease both}
-.sheet{position:relative;z-index:1;width:min(100%,560px);max-height:90dvh;overflow:auto;border-radius:26px 26px 0 0;background:var(--surface);color:var(--text-primary);padding:10px 22px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.18);animation:ticketSheetIn 260ms cubic-bezier(.22,1,.36,1) both}
+.sheet{position:relative;z-index:1;width:min(100%,560px);max-height:90dvh;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;border-radius:26px 26px 0 0;background:var(--surface);color:var(--text-primary);padding:10px 22px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.18);animation:ticketSheetIn 260ms cubic-bezier(.22,1,.36,1) both}
 .sheetHandle{width:42px;height:4px;border-radius:99px;background:var(--text-muted);opacity:.35;margin:2px auto 16px}
 .closeSheet{position:absolute;top:12px;left:16px;width:36px;height:36px;border:0;border-radius:12px;background:var(--page-bg);display:grid;place-items:center}
 .closeSheet svg{width:18px;height:18px}
