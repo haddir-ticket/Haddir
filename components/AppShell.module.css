@@ -14,3 +14,12 @@
 .headerIcon svg{width:20px;height:20px}
 .brand{grid-column:2;justify-self:center;font-size:26px;display:block;text-align:center;line-height:1}
 .headerActions{grid-column:3;display:flex;justify-content:flex-end;align-items:center}
+
+.menuButton{position:relative;overflow:hidden}
+.menuGlyph{position:relative;width:22px;height:22px;display:block}
+.menuGlyph svg{position:absolute;inset:1px;width:20px;height:20px;transition:transform 260ms cubic-bezier(.22,1,.36,1),opacity 180ms ease}
+.menuGlyph svg:first-child{opacity:1;transform:rotate(0) scale(1)}
+.menuGlyph svg:last-child{opacity:0;transform:translateX(7px) rotate(-35deg) scale(.65)}
+.menuButtonOpen .menuGlyph svg:first-child{opacity:0;transform:translateX(-7px) rotate(35deg) scale(.65)}
+.menuButtonOpen .menuGlyph svg:last-child{opacity:1;transform:translateX(0) rotate(0) scale(1)}
+@media(prefers-reduced-motion:reduce){.menuGlyph svg{transition:none}}

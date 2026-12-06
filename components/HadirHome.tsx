@@ -59,10 +59,17 @@ export default function HadirHome() {
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const openDrawer = () => { setDrawerClosing(false); setDrawer(true); };
-    window.addEventListener("hadir:open-drawer", openDrawer);
-    return () => window.removeEventListener("hadir:open-drawer", openDrawer);
-  }, []);
+    const toggleDrawer = () => {
+      if (drawer) closeDrawer();
+      else {
+        setDrawerClosing(false);
+        setDrawer(true);
+        window.dispatchEvent(new CustomEvent("hadir:drawer-state", { detail: true }));
+      }
+    };
+    window.addEventListener("hadir:toggle-drawer", toggleDrawer);
+    return () => window.removeEventListener("hadir:toggle-drawer", toggleDrawer);
+  }, [drawer, drawerClosing]);
 
   useEffect(() => {
     if (!drawer) return;
@@ -81,6 +88,7 @@ export default function HadirHome() {
   const closeDrawer = () => {
     if (!drawer || drawerClosing) return;
     setDrawerClosing(true);
+    window.dispatchEvent(new CustomEvent("hadir:drawer-state", { detail: false }));
     if (drawerCloseTimer.current) clearTimeout(drawerCloseTimer.current);
     drawerCloseTimer.current = setTimeout(() => {
       setDrawer(false);

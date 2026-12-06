@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Ticket as TicketIcon, UserRound, MapPin, X, Download } from "lucide-react";
+import { CalendarDays, Ticket as TicketIcon, UserRound, MapPin, X, Download, Copy } from "lucide-react";
 import { mockTickets, ticketEvents, type TicketItem } from "@/data/mock-tickets";
 import styles from "./tickets.module.css";
 
@@ -25,6 +25,13 @@ function TicketPoster({ event, used }: { event: (typeof ticketEvents)[number]; u
     </div>
   );
 }
+
+function manualEntryCode(ticketNumber: string) {
+  let hash = 0n;
+  for (const char of ticketNumber) hash = (hash * 131n + BigInt(char.charCodeAt(0))) % 10000000000n;
+  return hash.toString().padStart(10, "0");
+}
+function formatManualCode(code: string) { return `${code.slice(0, 4)} ${code.slice(4, 7)} ${code.slice(7)}`; }
 
 function TicketQr({ value }: { value: string }) {
   const cells = useMemo(() => {
@@ -107,6 +114,7 @@ export default function TicketsPage() {
   const usedTickets = uniqueTickets.filter((ticket) => ticket.status === "used");
   const shownTickets = tab === "new" ? newTickets : usedTickets;
   const selectedEvent = selected ? ticketEvents.find((event) => event.id === selected.eventId) : null;
+  const manualCode = selected ? manualEntryCode(selected.ticketNumber) : "";
 
   const saveTicketImage = async () => {
     if (!selected || !selectedEvent || saving) return;
@@ -114,7 +122,7 @@ export default function TicketsPage() {
     try {
       await document.fonts.ready;
       const scale = 3;
-      const width = 900, height = 520;
+      const width = 900, height = 620;
       const canvas = document.createElement("canvas");
       canvas.width = width * scale;
       canvas.height = height * scale;
@@ -152,6 +160,8 @@ export default function TicketsPage() {
       ctx.fillText(selectedEvent.date + " · " + selectedEvent.time, 570, 255);
       ctx.fillText(selectedEvent.place, 570, 305);
       ctx.fillText(selected.attendees + (selected.attendees === 1 ? " شخص" : " أشخاص"), 570, 355);
+      ctx.fillText("نوع التذكرة: تذكرة عامة (تجريبية)", 570, 405);
+      ctx.fillText("السعر المدفوع: " + selectedEvent.price, 570, 455);
 
       const qrSize = 150, qx = 80, qy = 325, cell = qrSize / 25;
       ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(qx - 12, qy - 12, qrSize + 24, qrSize + 24, 14); ctx.fill();
@@ -163,8 +173,10 @@ export default function TicketsPage() {
       ctx.fillText("غير صالح للمسح", 390, 430);
       ctx.fillStyle = muted; ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText("رمز معاينة فقط", 390, 462);
       ctx.fillStyle = fg; ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl";
-      ctx.fillText("رقم التذكرة", 570, 420);
-      ctx.font = "600 20px sans-serif"; ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(selected.ticketNumber, 250, 420);
+      ctx.fillText("رقم التذكرة", 570, 505);
+      ctx.font = "600 20px sans-serif"; ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(selected.ticketNumber, 250, 505);
+      ctx.fillStyle = muted; ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillText("رقم الإدخال اليدوي", 570, 555);
+      ctx.fillStyle = fg; ctx.font = "700 24px monospace"; ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(formatManualCode(manualCode), 250, 555);
 
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("PNG conversion failed")), "image/png"));
       const safeNumber = selected.ticketNumber.replace(/^HD-/, "").replace(/[^a-zA-Z0-9-]/g, "_").replace(/-/g, "_");
@@ -236,7 +248,13 @@ export default function TicketsPage() {
             <div className={styles.sheetMeta}><CalendarDays /> {selectedEvent.date} · {selectedEvent.time}</div>
             <div className={styles.sheetMeta}><MapPin /> {selectedEvent.place}</div>
             <div className={styles.sheetMeta}><UserRound /> {selected.attendees} {selected.attendees === 1 ? "شخص" : "أشخاص"}</div>
+            <div className={styles.sheetMeta}><TicketIcon /> نوع التذكرة: تذكرة عامة (تجريبية)</div>
+            <div className={styles.sheetMeta}><TicketIcon /> السعر المدفوع: {selectedEvent.price}</div>
             <div className={styles.ticketNumber}><span>رقم التذكرة</span><b dir="ltr">{selected.ticketNumber}</b></div>
+            <div className={styles.manualEntryBox}>
+              <span>رقم الإدخال اليدوي</span>
+              <div className={styles.manualEntryValue} dir="ltr"><b>{formatManualCode(manualCode)}</b><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(manualCode); setToast("تم نسخ رقم الإدخال"); setTimeout(() => setToast(""), 2600); } catch { setToast("تعذّر نسخ الرقم"); setTimeout(() => setToast(""), 2600); } }} aria-label="نسخ رقم الإدخال اليدوي"><Copy /></button></div>
+            </div>
             <button type="button" className={styles.saveTicket} onClick={saveTicketImage} disabled={saving}>
               <Download /> <span>{saving ? "جارٍ تجهيز الصورة..." : "حفظ التذكرة كصورة"}</span>
             </button>
