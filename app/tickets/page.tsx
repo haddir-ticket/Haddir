@@ -85,9 +85,9 @@ export default function TicketsPage() {
   }, []);
 
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("hadir:ticket-sheet", { detail: Boolean(selected) }));
+    window.dispatchEvent(new CustomEvent("haddir:ticket-sheet", { detail: Boolean(selected) }));
     return () => {
-      window.dispatchEvent(new CustomEvent("hadir:ticket-sheet", { detail: false }));
+      window.dispatchEvent(new CustomEvent("haddir:ticket-sheet", { detail: false }));
     };
   }, [selected]);
 
