@@ -27,8 +27,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       setMenuOpen(open);
       setOverlayOpen(open);
     };
-    window.addEventListener("hadir:drawer-state", onDrawerState);
-    return () => window.removeEventListener("hadir:drawer-state", onDrawerState);
+    window.addEventListener("haddir:drawer-state", onDrawerState);
+    return () => window.removeEventListener("haddir:drawer-state", onDrawerState);
   }, []);
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return <>
     {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={styles.header} dir="rtl">
       {pathname === "/" ? <>
-        <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("hadir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
+        <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
         <b className={styles.brand}>حاضر</b>
         <div className={styles.headerActions}><button type="button" className={styles.headerIcon} aria-label="الإشعارات"><Bell /></button><button type="button" className={styles.headerIcon} onClick={toggleTheme} aria-label="تبديل الثيم">{theme === "dark" ? <Sun /> : <Moon />}</button></div>
       </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
