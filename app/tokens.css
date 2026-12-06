@@ -1,1 +1,37 @@
-:root{color-scheme:light;--blue-deep:#3A4EFB;--blue-bright:#33A4FA;--lime:#E3FF3B;--navy:#252943;--mist:#DEE0ED;--white:#FFFFFF;--black:#000000;--gradient-brand:linear-gradient(110deg,var(--blue-deep),var(--blue-bright));--page-bg:var(--mist);--surface:var(--white);--text-primary:var(--navy);--text-muted:color-mix(in srgb,var(--navy) 65%,transparent);--border-subtle:color-mix(in srgb,var(--navy) 15%,transparent)}:root[data-theme="dark"]{color-scheme:dark;--page-bg:var(--navy);--surface:color-mix(in srgb,var(--navy) 86%,var(--white));--text-primary:var(--white);--text-muted:color-mix(in srgb,var(--mist) 70%,transparent);--border-subtle:color-mix(in srgb,var(--mist) 18%,transparent)}
+:root {
+  color-scheme: light;
+  --blue-deep: #3A4EFB;
+  --blue-bright: #33A4FA;
+  --lime: #E3FF3B;
+  --navy: #252943;
+  --mist: #DEE0ED;
+  --white: #FFFFFF;
+  --black: #000000;
+  --transparent: transparent;
+  --logo-dot: #252943;
+  --category-label: #252943;
+  --gradient-brand: linear-gradient(110deg, var(--blue-deep), var(--blue-bright));
+  --page-bg: var(--mist);
+  --surface: var(--white);
+  --text-primary: var(--navy);
+  --text-muted: color-mix(in srgb, var(--navy) 65%, var(--transparent));
+  --border-subtle: color-mix(in srgb, var(--navy) 15%, var(--transparent));
+  --line-on-art: color-mix(in srgb, var(--white) 40%, var(--transparent));
+  --ring-soft: color-mix(in srgb, var(--white) 5%, var(--transparent));
+  --ring-faint: color-mix(in srgb, var(--white) 4%, var(--transparent));
+  --text-on-art: color-mix(in srgb, var(--white) 85%, var(--transparent));
+  --dot-inactive: color-mix(in srgb, var(--white) 60%, var(--transparent));
+  --scrim: color-mix(in srgb, var(--navy) 65%, var(--transparent));
+  --drawer-shadow: 0 10px 40px color-mix(in srgb, var(--black) 20%, var(--transparent));
+  --drawer-link-hover: var(--page-bg);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page-bg: var(--navy);
+  --surface: color-mix(in srgb, var(--navy) 86%, var(--white));
+  --text-primary: var(--white);
+  --text-muted: color-mix(in srgb, var(--mist) 70%, var(--transparent));
+  --border-subtle: color-mix(in srgb, var(--mist) 18%, var(--transparent));
+  --logo-dot: var(--lime);
+  --category-label: var(--blue-bright);
+}
