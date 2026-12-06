@@ -183,3 +183,7 @@
 .eventInfo p{margin:0}
 .eventInfo footer{margin-top:auto;padding-top:10px;min-height:24px}
 @media(min-width:600px){.event{grid-template-columns:120px minmax(0,1fr)}.thumb{width:120px;min-height:120px}}
+
+
+/* Task 23: compact category badge at the bottom-right of the thumbnail */
+.thumbCategory{position:absolute;bottom:8px;right:8px;left:auto;width:auto;max-width:calc(100% - 16px);padding:4px 10px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
