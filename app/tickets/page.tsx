@@ -121,8 +121,8 @@ export default function TicketsPage() {
     setSaving(true);
     try {
       await document.fonts.ready;
-      const scale = 3;
-      const width = 900, height = 620;
+      const scale = 2;
+      const width = 900, height = 1360;
       const canvas = document.createElement("canvas");
       canvas.width = width * scale;
       canvas.height = height * scale;
@@ -130,53 +130,65 @@ export default function TicketsPage() {
       if (!ctx) throw new Error("Canvas unavailable");
       ctx.scale(scale, scale);
       const dark = document.documentElement.dataset.theme === "dark";
-      const bg = dark ? "#2F3354" : "#FFFFFF";
-      const fg = dark ? "#FFFFFF" : "#252943";
-      const muted = dark ? "#D4D7E4" : "#70758B";
-      ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.roundRect(8, 8, width - 16, height - 16, 34); ctx.fill();
-      ctx.strokeStyle = dark ? "rgba(255,255,255,.12)" : "rgba(37,41,67,.09)";
-      ctx.lineWidth = 2; ctx.stroke();
+      const fg = "#252943";
+      const muted = "#73788C";
+      const card = "#FFFFFF";
+      ctx.fillStyle = dark ? "#20233B" : "#F4F5F9";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = card;
+      ctx.beginPath(); ctx.roundRect(24, 24, width - 48, height - 48, 34); ctx.fill();
+      ctx.strokeStyle = "rgba(37,41,67,.1)"; ctx.lineWidth = 2; ctx.stroke();
 
-      const posterGradient = ctx.createLinearGradient(620, 20, 890, 500);
-      posterGradient.addColorStop(0, "#3A4EFB"); posterGradient.addColorStop(.55, "#33A4FA"); posterGradient.addColorStop(1, "#252943");
-      ctx.fillStyle = posterGradient;
-      ctx.beginPath(); ctx.roundRect(620, 20, 270, 480, [0, 24, 24, 0]); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.font = "500 20px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
-      ctx.fillText("Haddir / حاضر", 755, 58);
+      ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.fillStyle = fg;
+      ctx.font = "700 30px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText("حاضر / Haddir", 820, 94);
+      const used = selected.status === "used";
+      ctx.fillStyle = used ? "#E1E3EA" : "#E3FF3B";
+      ctx.beginPath(); ctx.roundRect(60, 58, used ? 150 : 205, 48, 24); ctx.fill();
+      ctx.fillStyle = used ? "#555A70" : fg;
+      ctx.textAlign = "center"; ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText(used ? "مستخدمة" : "تذكرة صالحة", used ? 135 : 162, 89);
 
-      ctx.fillStyle = "#E3FF3B"; ctx.beginPath(); ctx.roundRect(52, 48, 120, 44, 22); ctx.fill();
-      ctx.fillStyle = "#252943"; ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(selected.status === "used" ? "مستخدمة" : "جديدة", 112, 77);
+      ctx.strokeStyle = "rgba(115,120,140,.55)"; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(60, 145); ctx.lineTo(840, 145); ctx.stroke(); ctx.setLineDash([]);
 
-      ctx.fillStyle = fg; ctx.font = "700 34px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl";
-      const title = selectedEvent.title;
-      const words = title.split(" "); let line = ""; const titleLines: string[] = [];
-      for (const word of words) { const test = line ? line + " " + word : word; if (ctx.measureText(test).width > 500 && line) { titleLines.push(line); line = word; } else line = test; }
-      if (line) titleLines.push(line);
-      titleLines.slice(0, 2).forEach((text, i) => ctx.fillText(text, 570, 150 + i * 48));
+      ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillStyle = muted;
+      ctx.font = "500 20px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText("تذكرة دخول", 820, 200);
+      ctx.fillStyle = fg; ctx.font = "700 36px 'IBM Plex Sans Arabic', sans-serif";
+      const titleWords = selectedEvent.title.split(" "); let titleLine = ""; const titleLines: string[] = [];
+      for (const word of titleWords) { const next = titleLine ? titleLine + " " + word : word; if (ctx.measureText(next).width > 760 && titleLine) { titleLines.push(titleLine); titleLine = word; } else titleLine = next; }
+      if (titleLine) titleLines.push(titleLine);
+      titleLines.slice(0, 2).forEach((line, i) => ctx.fillText(line, 820, 252 + i * 44));
 
-      ctx.fillStyle = muted; ctx.font = "500 24px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText(selectedEvent.date + " · " + selectedEvent.time, 570, 255);
-      ctx.fillText(selectedEvent.place, 570, 305);
-      ctx.fillText(selected.attendees + (selected.attendees === 1 ? " شخص" : " أشخاص"), 570, 355);
-      ctx.fillText("نوع التذكرة: تذكرة عامة (تجريبية)", 570, 405);
-      ctx.fillText("السعر المدفوع: " + selectedEvent.price, 570, 455);
+      const details = [
+        { label: "رقم الحجز", value: selected.ticketNumber, x: 820, y: 350 },
+        { label: "نوع التذكرة", value: "تذكرة عامة (معاينة)", x: 430, y: 350 },
+        { label: "الموقع", value: selectedEvent.place, x: 820, y: 450 },
+        { label: "التاريخ", value: selectedEvent.date + " · " + selectedEvent.time, x: 430, y: 450 },
+        { label: "عدد الأشخاص", value: String(selected.attendees) + (selected.attendees === 1 ? " شخص" : " أشخاص"), x: 820, y: 550 },
+      ];
+      for (const item of details) {
+        ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillStyle = muted;
+        ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText(item.label, item.x, item.y);
+        ctx.fillStyle = fg; ctx.font = "700 23px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText(item.value, item.x, item.y + 34);
+      }
 
-      const qrSize = 150, qx = 80, qy = 325, cell = qrSize / 25;
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(qx - 12, qy - 12, qrSize + 24, qrSize + 24, 14); ctx.fill();
+      const qrSize = 260, qx = (width - qrSize) / 2, qy = 650, cell = qrSize / 25;
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(qx - 18, qy - 18, qrSize + 36, qrSize + 36, 18); ctx.fill();
       let seed = [...selected.ticketNumber].reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) >>> 0, 17);
       const finder = (x: number, y: number, fx: number, fy: number) => { const dx=x-fx,dy=y-fy; if(dx<0||dx>6||dy<0||dy>6)return null; return dx===0||dx===6||dy===0||dy===6||(dx>=2&&dx<=4&&dy>=2&&dy<=4); };
-      ctx.fillStyle = "#252943";
+      ctx.fillStyle = fg;
       for(let i=0;i<625;i++){seed=(seed*1664525+1013904223)>>>0;const x=i%25,y=Math.floor(i/25);const on=finder(x,y,0,0)??finder(x,y,18,0)??finder(x,y,0,18)??((seed&3)===0);if(on)ctx.fillRect(qx+x*cell,qy+y*cell,cell,cell);}
-      ctx.fillStyle = "#D94848"; ctx.font = "700 20px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("غير صالح للمسح", 390, 430);
-      ctx.fillStyle = muted; ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText("رمز معاينة فقط", 390, 462);
-      ctx.fillStyle = fg; ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl";
-      ctx.fillText("رقم التذكرة", 570, 505);
-      ctx.font = "600 20px sans-serif"; ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(selected.ticketNumber, 250, 505);
-      ctx.fillStyle = muted; ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillText("رقم الإدخال اليدوي", 570, 555);
-      ctx.fillStyle = fg; ctx.font = "700 24px monospace"; ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(formatManualCode(manualCode), 250, 555);
+      ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.fillStyle = muted;
+      ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText("امسح الرمز للتحقق من التذكرة، أو أدخل الكود يدوياً عند البوابة", width / 2, 960);
+      ctx.fillStyle = fg; ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText("كود الدخول · 10 أرقام", width / 2, 1030);
+      ctx.direction = "ltr"; ctx.font = "700 38px monospace"; ctx.fillText(formatManualCode(manualCode), width / 2, 1090);
+      ctx.direction = "rtl"; ctx.fillStyle = muted; ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText("احتفظ بتذكرتك وأبرزها عند الدخول", width / 2, 1215);
+      ctx.fillStyle = muted; ctx.font = "500 15px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText("رمز معاينة — غير صالح للمسح أو الدخول", width / 2, 1260);
 
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("PNG conversion failed")), "image/png"));
       const safeNumber = selected.ticketNumber.replace(/^HD-/, "").replace(/[^a-zA-Z0-9-]/g, "_").replace(/-/g, "_");
@@ -196,8 +208,7 @@ export default function TicketsPage() {
         const anchor = document.createElement("a"); anchor.href = url; anchor.download = fileName; anchor.click();
         setTimeout(() => URL.revokeObjectURL(url), 1500);
       }
-      setToast("تم حفظ التذكرة");
-      setTimeout(() => setToast(""), 2600);
+      setToast("تم حفظ التذكرة"); setTimeout(() => setToast(""), 2600);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         setToast("تعذّر حفظ التذكرة"); setTimeout(() => setToast(""), 2600);
@@ -241,20 +252,35 @@ export default function TicketsPage() {
           <section className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="ticket-sheet-title" onClick={(event) => event.stopPropagation()}>
             <div className={styles.sheetHandle} />
             <button type="button" className={styles.closeSheet} onClick={() => setSelected(null)} aria-label="إغلاق"><X /></button>
-            <h2 id="ticket-sheet-title">تفاصيل التذكرة</h2>
-            <TicketQr value={selected.ticketNumber} />
-            <p className={styles.qrNote}>رمز معاينة · غير صالح للمسح أو الدخول</p>
-            <strong className={styles.sheetEvent}>{selectedEvent.title}</strong>
-            <div className={styles.sheetMeta}><CalendarDays /> {selectedEvent.date} · {selectedEvent.time}</div>
-            <div className={styles.sheetMeta}><MapPin /> {selectedEvent.place}</div>
-            <div className={styles.sheetMeta}><UserRound /> {selected.attendees} {selected.attendees === 1 ? "شخص" : "أشخاص"}</div>
-            <div className={styles.sheetMeta}><TicketIcon /> نوع التذكرة: تذكرة عامة (تجريبية)</div>
-            <div className={styles.sheetMeta}><TicketIcon /> السعر المدفوع: {selectedEvent.price}</div>
-            <div className={styles.ticketNumber}><span>رقم التذكرة</span><b dir="ltr">{selected.ticketNumber}</b></div>
-            <div className={styles.manualEntryBox}>
-              <span>رقم الإدخال اليدوي</span>
-              <div className={styles.manualEntryValue} dir="ltr"><b>{formatManualCode(manualCode)}</b><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(manualCode); setToast("تم نسخ رقم الإدخال"); setTimeout(() => setToast(""), 2600); } catch { setToast("تعذّر نسخ الرقم"); setTimeout(() => setToast(""), 2600); } }} aria-label="نسخ رقم الإدخال اليدوي"><Copy /></button></div>
-            </div>
+            <article className={styles.ticketDocument}>
+              <header className={styles.ticketDocHeader}>
+                <b className={styles.ticketDocBrand}>حاضر / Haddir</b>
+                <span className={`${styles.ticketDocStatus} ${selected.status === "used" ? styles.ticketDocUsed : ""}`}>{selected.status === "used" ? "مستخدمة" : "تذكرة صالحة"}</span>
+              </header>
+              <div className={styles.ticketDocDashed} />
+              <div className={styles.ticketDocHeading}>
+                <span>تذكرة دخول</span>
+                <h2 id="ticket-sheet-title">{selectedEvent.title}</h2>
+              </div>
+              <div className={styles.ticketDetailsGrid}>
+                <div><span>رقم الحجز</span><b dir="ltr">{selected.ticketNumber}</b></div>
+                <div><span>نوع التذكرة</span><b>تذكرة عامة (معاينة)</b></div>
+                <div><span>الموقع</span><b>{selectedEvent.place}</b></div>
+                <div><span>التاريخ</span><b>{selectedEvent.date} · {selectedEvent.time}</b></div>
+                <div><span>عدد الأشخاص</span><b>{selected.attendees} {selected.attendees === 1 ? "شخص" : "أشخاص"}</b></div>
+              </div>
+              <TicketQr value={selected.ticketNumber} />
+              <p className={styles.ticketDocQrNote}>رمز معاينة — غير صالح للمسح أو الدخول</p>
+              <p className={styles.ticketDocScanNote}>امسح الرمز للتحقق من التذكرة، أو أدخل الكود يدوياً عند البوابة</p>
+              <div className={styles.ticketDocCode}>
+                <span>كود الدخول · 10 أرقام</span>
+                <div dir="ltr">
+                  <b>{formatManualCode(manualCode)}</b>
+                  <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(manualCode); setToast("تم نسخ رقم الإدخال"); setTimeout(() => setToast(""), 2600); } catch { setToast("تعذّر نسخ الرقم"); setTimeout(() => setToast(""), 2600); } }} aria-label="نسخ كود الدخول"><Copy /></button>
+                </div>
+              </div>
+              <p className={styles.ticketDocFooter}>احتفظ بتذكرتك وأبرزها عند الدخول</p>
+            </article>
             <button type="button" className={styles.saveTicket} onClick={saveTicketImage} disabled={saving}>
               <Download /> <span>{saving ? "جارٍ تجهيز الصورة..." : "حفظ التذكرة كصورة"}</span>
             </button>
