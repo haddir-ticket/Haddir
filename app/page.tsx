@@ -1,1 +1,1 @@
-import HadirHome from "@/components/HadirHome"; export default function Page(){return <HadirHome/>}
+import HaddirHome from "@/components/HaddirHome"; export default function Page(){return <HaddirHome/>}
