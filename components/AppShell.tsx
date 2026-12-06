@@ -43,13 +43,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return <>
-    <header className={styles.header} dir="rtl">
+    {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={styles.header} dir="rtl">
       {pathname === "/" ? <>
         <button type="button" className={styles.headerIcon} aria-label="القائمة" onClick={() => window.dispatchEvent(new Event("hadir:open-drawer"))}><Menu /></button>
         <b className={styles.brand}>حاضر</b>
         <div className={styles.headerActions}><button type="button" className={styles.headerIcon} aria-label="الإشعارات"><Bell /></button><button type="button" className={styles.headerIcon} onClick={toggleTheme} aria-label="تبديل الثيم">{theme === "dark" ? <Sun /> : <Moon />}</button></div>
       </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
-    </header>
+    </header>}
     <div className={styles.pageTransition} key={pathname}>{children}</div>
     <nav className={`${styles.bottom} ${visible ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي">
       <Link href="/" prefetch className={pathname === "/" ? styles.activeNav : ""}><Home /><span>الرئيسية</span></Link>
