@@ -50,8 +50,23 @@ export default function HadirHome() {
     return () => clearInterval(timer);
   }, [paused]);
 
-  useEffect(() => () => {
-    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+  useEffect(() => {
+    let previousY = window.scrollY;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      if (currentY < 12 || currentY < previousY) setBottomVisible(true);
+      else if (currentY > previousY + 2) setBottomVisible(false);
+      previousY = currentY;
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => setBottomVisible(true), 400);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (idleTimer) clearTimeout(idleTimer);
+      if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    };
   }, []);
 
   const toggle = () => {
@@ -96,7 +111,7 @@ export default function HadirHome() {
     <main className={s.page}>
       <header className={s.top}>
         <button className={s.icon} onClick={() => setDrawer(true)} aria-label="القائمة"><Menu /></button>
-        <div className={s.brand}><b className={s.logo}>حاضر</b><small>حاضر... خليك حاضر</small></div>
+        <b className={s.logo}>حاضر</b>
         <div>
           <button className={s.icon} aria-label="الإشعارات"><Bell /></button>
           <button className={s.icon} onClick={toggle} aria-label="تبديل الثيم">{theme === "dark" ? <Sun /> : <Moon />}</button>
@@ -105,7 +120,7 @@ export default function HadirHome() {
 
       <section>
         <div className={s.heading}>
-          <div><small>لا تفوّت لحظتك</small><h1>رائج الآن <span className={s.trendDot} /></h1></div>
+          <div><small>لا تفوّت لحظتك</small><h1><span>رائج الآن</span><span className={s.trendDot} aria-hidden="true" /></h1></div>
           <a href="#events">كل الفعاليات ‹</a>
         </div>
         <div
@@ -155,7 +170,7 @@ export default function HadirHome() {
         </div>
       </section>
 
-      <footer className={s.footer}>حاضر · فعاليات تجمعنا</footer>
+      <footer className={s.footer}>حاضر... خليك حاضر</footer>
       <nav className={`${s.bottom} ${bottomVisible ? "" : s.bottomHidden}`}>
         <button><Home /><span>الرئيسية</span></button><button><Ticket /><span>تذاكري</span></button><button><Heart /><span>المفضلة</span></button>
       </nav>
@@ -174,9 +189,8 @@ export default function HadirHome() {
               {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }) => <button className={s.drawerLink} key={label}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
             </div>
             <footer className={s.drawerFooter}>
-              <span>نسخة تجريبية · الدور الحالي: {role}</span>
-              <strong>حاضر · فعاليات تجمعنا</strong>
-              <small>© حاضر 2026</small>
+              <strong>حاضر... خليك حاضر</strong>
+              <small>© 2026 حاضر</small>
             </footer>
           </aside>
         </div>
