@@ -17,6 +17,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     setTheme(saved);
   }, []);
 
+  useEffect(() => { setVisible(true); }, [pathname]);
+
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
