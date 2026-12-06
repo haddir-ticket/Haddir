@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Ticket as TicketIcon, UserRound, MapPin, X, ChevronRight, Home, Heart } from "lucide-react";
+import { CalendarDays, Ticket as TicketIcon, UserRound, MapPin, X, Download } from "lucide-react";
 import { mockTickets, ticketEvents, type TicketItem } from "@/data/mock-tickets";
 import styles from "./tickets.module.css";
 
@@ -67,7 +67,7 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketItem; onOpen: (ticket: T
 
 export default function TicketsPage() {
   const [tab, setTab] = useState<TicketTab>("new");
-  const [selected, setSelected] = useState<TicketItem | null>(null);
+  const [selected, setSelected] = useState<TicketItem | null>(null);\n  const [saving, setSaving] = useState(false);\n  const [toast, setToast] = useState("");
 
   useEffect(() => {
     const saved = localStorage.getItem("hadir-theme") === "dark" ? "dark" : "light";
@@ -99,15 +99,89 @@ export default function TicketsPage() {
   const shownTickets = tab === "new" ? newTickets : usedTickets;
   const selectedEvent = selected ? ticketEvents.find((event) => event.id === selected.eventId) : null;
 
+  const saveTicketImage = async () => {
+    if (!selected || !selectedEvent || saving) return;
+    setSaving(true);
+    try {
+      await document.fonts.ready;
+      const scale = 3;
+      const width = 900, height = 520;
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas unavailable");
+      ctx.scale(scale, scale);
+      const dark = document.documentElement.dataset.theme === "dark";
+      const bg = dark ? "#2F3354" : "#FFFFFF";
+      const fg = dark ? "#FFFFFF" : "#252943";
+      const muted = dark ? "#D4D7E4" : "#70758B";
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.roundRect(8, 8, width - 16, height - 16, 34); ctx.fill();
+      ctx.strokeStyle = dark ? "rgba(255,255,255,.12)" : "rgba(37,41,67,.09)";
+      ctx.lineWidth = 2; ctx.stroke();
+
+      const posterGradient = ctx.createLinearGradient(620, 20, 890, 500);
+      posterGradient.addColorStop(0, "#3A4EFB"); posterGradient.addColorStop(.55, "#33A4FA"); posterGradient.addColorStop(1, "#252943");
+      ctx.fillStyle = posterGradient;
+      ctx.beginPath(); ctx.roundRect(620, 20, 270, 480, [0, 24, 24, 0]); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.font = "500 20px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
+      ctx.fillText("HADIR / حاضر", 755, 58);
+
+      ctx.fillStyle = "#E3FF3B"; ctx.beginPath(); ctx.roundRect(52, 48, 120, 44, 22); ctx.fill();
+      ctx.fillStyle = "#252943"; ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(selected.status === "used" ? "مستخدمة" : "جديدة", 112, 77);
+
+      ctx.fillStyle = fg; ctx.font = "700 34px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl";
+      const title = selectedEvent.title;
+      const words = title.split(" "); let line = ""; const titleLines: string[] = [];
+      for (const word of words) { const test = line ? line + " " + word : word; if (ctx.measureText(test).width > 500 && line) { titleLines.push(line); line = word; } else line = test; }
+      if (line) titleLines.push(line);
+      titleLines.slice(0, 2).forEach((text, i) => ctx.fillText(text, 570, 150 + i * 48));
+
+      ctx.fillStyle = muted; ctx.font = "500 24px 'IBM Plex Sans Arabic', sans-serif";
+      ctx.fillText(selectedEvent.date + " · " + selectedEvent.time, 570, 255);
+      ctx.fillText(selectedEvent.place, 570, 305);
+      ctx.fillText(selected.attendees + (selected.attendees === 1 ? " شخص" : " أشخاص"), 570, 355);
+
+      const qrSize = 150, qx = 80, qy = 325, cell = qrSize / 25;
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(qx - 12, qy - 12, qrSize + 24, qrSize + 24, 14); ctx.fill();
+      let seed = [...selected.ticketNumber].reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) >>> 0, 17);
+      const finder = (x: number, y: number, fx: number, fy: number) => { const dx=x-fx,dy=y-fy; if(dx<0||dx>6||dy<0||dy>6)return null; return dx===0||dx===6||dy===0||dy===6||(dx>=2&&dx<=4&&dy>=2&&dy<=4); };
+      ctx.fillStyle = "#252943";
+      for(let i=0;i<625;i++){seed=(seed*1664525+1013904223)>>>0;const x=i%25,y=Math.floor(i/25);const on=finder(x,y,0,0)??finder(x,y,18,0)??finder(x,y,0,18)??((seed&3)===0);if(on)ctx.fillRect(qx+x*cell,qy+y*cell,cell,cell);}
+      ctx.fillStyle = "#D94848"; ctx.font = "700 20px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("غير صالح للمسح", 390, 430);
+      ctx.fillStyle = muted; ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText("رمز معاينة فقط", 390, 462);
+      ctx.fillStyle = fg; ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "right"; ctx.direction = "rtl";
+      ctx.fillText("رقم التذكرة", 570, 420);
+      ctx.font = "600 20px sans-serif"; ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(selected.ticketNumber, 250, 420);
+
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("PNG conversion failed")), "image/png"));
+      const safeNumber = selected.ticketNumber.replace(/[^a-zA-Z0-9-]/g, "_");
+      const fileName = "ticket-HD-" + safeNumber + ".png";
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "تذكرتي", text: "تذكرة فعالية — صورة معاينة غير صالحة للمسح" });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a"); anchor.href = url; anchor.download = fileName; anchor.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+      setToast("تم حفظ التذكرة");
+      setTimeout(() => setToast(""), 2600);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        setToast("تعذّر حفظ التذكرة"); setTimeout(() => setToast(""), 2600);
+      }
+    } finally { setSaving(false); }
+  };
+
   return (
     <main className={styles.page} dir="rtl">
       <header className={styles.header}>
-        <Link href="/" className={styles.back} aria-label="العودة للرئيسية"><ChevronRight /></Link>
         <h1>تذاكري</h1>
-        <span className={styles.headerSpacer} />
-      </header>
-
-      <section className={styles.content}>
+      </header>\n      <section className={styles.content}>
         <div className={styles.tabs} role="tablist" aria-label="حالة التذاكر">
           <button type="button" role="tab" aria-selected={tab === "new"} className={tab === "new" ? styles.activeTab : ""} onClick={() => setTab("new")}>
             تذاكر جديدة <span>{newTickets.length}</span>
@@ -131,13 +205,9 @@ export default function TicketsPage() {
         )}
       </section>
 
-      <nav className={styles.bottom} aria-label="التنقل الرئيسي">
-        <Link href="/"><Home /><span>الرئيسية</span></Link>
-        <Link href="/tickets" className={styles.activeNav}><TicketIcon /><span>تذاكري</span></Link>
-        <button type="button"><Heart /><span>المفضلة</span></button>
-      </nav>
 
-      {selected && selectedEvent && (
+
+      {toast && <div className={styles.toast} role="status">{toast}</div>}\n      {selected && selectedEvent && (
         <div className={styles.sheetLayer} role="presentation" onClick={() => setSelected(null)}>
           <button className={styles.sheetScrim} aria-label="إغلاق تفاصيل التذكرة" onClick={() => setSelected(null)} />
           <section className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="ticket-sheet-title" onClick={(event) => event.stopPropagation()}>
@@ -151,6 +221,9 @@ export default function TicketsPage() {
             <div className={styles.sheetMeta}><MapPin /> {selectedEvent.place}</div>
             <div className={styles.sheetMeta}><UserRound /> {selected.attendees} {selected.attendees === 1 ? "شخص" : "أشخاص"}</div>
             <div className={styles.ticketNumber}><span>رقم التذكرة</span><b dir="ltr">{selected.ticketNumber}</b></div>
+            <button type="button" className={styles.saveTicket} onClick={saveTicketImage} disabled={saving}>
+              <Download /> <span>{saving ? "جارٍ تجهيز الصورة..." : "حفظ التذكرة كصورة"}</span>
+            </button>
           </section>
         </div>
       )}
