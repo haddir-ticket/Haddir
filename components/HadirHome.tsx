@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Menu, Bell, Moon, Sun, Search, CalendarDays, MapPin, Heart, Ticket,
   Home, ChevronLeft, X, LogIn, Settings, CircleHelp, UserRound, Music2,
@@ -55,7 +56,6 @@ export default function HadirHome() {
   const [query, setQuery] = useState("");
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [bottomVisible, setBottomVisible] = useState(true);
   const touchStartX = useRef<number | null>(null);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -111,25 +111,6 @@ export default function HadirHome() {
     const timer = setInterval(() => setSlide((current) => (current + 1) % mockEvents.length), 3000);
     return () => clearInterval(timer);
   }, [paused]);
-
-  useEffect(() => {
-    let previousY = window.scrollY;
-    let idleTimer: ReturnType<typeof setTimeout> | null = null;
-    const onScroll = () => {
-      const currentY = window.scrollY;
-      if (currentY < 12 || currentY < previousY) setBottomVisible(true);
-      else if (currentY > previousY + 2) setBottomVisible(false);
-      previousY = currentY;
-      if (idleTimer) clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => setBottomVisible(true), 400);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (idleTimer) clearTimeout(idleTimer);
-      if (resumeTimer.current) clearTimeout(resumeTimer.current);
-    };
-  }, []);
 
   const toggle = () => {
     const v = theme === "dark" ? "light" : "dark";
@@ -220,7 +201,7 @@ export default function HadirHome() {
         <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
         <div className={s.list}>
           {items.map((e) => (
-            <a className={s.event} key={e.id} href={`/events/${e.id}`} aria-label={`تفاصيل فعالية ${e.title}`}>
+            <Link className={s.event} key={e.id} href={`/events/${e.id}`} prefetch aria-label={`تفاصيل فعالية ${e.title}`}>
               <EventThumb event={e} />
               <div className={s.eventInfo}>
                 <h3>{e.title}</h3>
@@ -232,9 +213,7 @@ export default function HadirHome() {
         </div>      </section>
 
       <footer className={s.footer}>حاضر... خليك حاضر</footer>
-      <nav className={`${s.bottom} ${bottomVisible ? "" : s.bottomHidden}`}>
-        <a className={s.activeNav} href="/"><Home /><span>الرئيسية</span></a><a href="/tickets"><Ticket /><span>تذاكري</span></a><button><Heart /><span>المفضلة</span></button>
-      </nav>
+
 
       {drawer && (
         <div className={`${s.layer} ${drawerClosing ? s.layerClosing : ""}`}>
