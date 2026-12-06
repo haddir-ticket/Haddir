@@ -14,7 +14,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState("light");
 
   useEffect(() => {
-    const saved = localStorage.getItem("hadir-theme") === "dark" ? "dark" : "light";
+    const saved = localStorage.getItem("haddir-theme") === "dark" ? "dark" : "light";
     document.documentElement.dataset.theme = saved;
     setTheme(saved);
   }, []);
@@ -44,7 +44,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    localStorage.setItem("hadir-theme", next);
+    localStorage.setItem("haddir-theme", next);
     setTheme(next);
   };
 
