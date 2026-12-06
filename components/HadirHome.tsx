@@ -31,12 +31,50 @@ const menuItems = [
 export default function HadirHome() {
   const [theme, setTheme] = useState("light");
   const [drawer, setDrawer] = useState(false);
+  const [drawerClosing, setDrawerClosing] = useState(false);
+  const drawerTouchStartX = useRef<number | null>(null);
+  const drawerCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [query, setQuery] = useState("");
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const [bottomVisible, setBottomVisible] = useState(true);
   const touchStartX = useRef<number | null>(null);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!drawer) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeDrawer();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [drawer]);
+
+  const closeDrawer = () => {
+    if (!drawer || drawerClosing) return;
+    setDrawerClosing(true);
+    if (drawerCloseTimer.current) clearTimeout(drawerCloseTimer.current);
+    drawerCloseTimer.current = setTimeout(() => {
+      setDrawer(false);
+      setDrawerClosing(false);
+    }, 240);
+  };
+
+  const onDrawerTouchStart = (event: React.TouchEvent<HTMLElement>) => {
+    drawerTouchStartX.current = event.touches[0]?.clientX ?? null;
+  };
+
+  const onDrawerTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
+    const start = drawerTouchStartX.current;
+    const end = event.changedTouches[0]?.clientX;
+    if (start !== null && end !== undefined && end - start > 65) closeDrawer();
+    drawerTouchStartX.current = null;
+  };
 
   useEffect(() => {
     const v = localStorage.getItem("hadir-theme") === "dark" ? "dark" : "light";
@@ -116,7 +154,7 @@ export default function HadirHome() {
   return (
     <main className={s.page}>
       <header className={s.top}>
-        <button className={s.icon} onClick={() => setDrawer(true)} aria-label="القائمة"><Menu /></button>
+        <button className={s.icon} onClick={() => { setDrawerClosing(false); setDrawer(true); }} aria-label="القائمة"><Menu /></button>
         <b className={s.logo}>حاضر</b>
         <div>
           <button className={s.icon} aria-label="الإشعارات"><Bell /></button>
@@ -182,10 +220,10 @@ export default function HadirHome() {
       </nav>
 
       {drawer && (
-        <div className={s.layer}>
-          <button className={s.scrim} onClick={() => setDrawer(false)} aria-label="إغلاق" />
-          <aside className={s.drawer} dir="rtl">
-            <header><b className={s.drawerBrand}>حاضر <span /></b><button className={s.icon} onClick={() => setDrawer(false)} aria-label="إغلاق القائمة"><X /></button></header>
+        <div className={`${s.layer} ${drawerClosing ? s.layerClosing : ""}`}>
+          <button className={s.scrim} onClick={closeDrawer} aria-label="إغلاق" />
+          <aside className={`${s.drawer} ${drawerClosing ? s.drawerClosing : ""}`} dir="rtl" onTouchStart={onDrawerTouchStart} onTouchEnd={onDrawerTouchEnd} onTouchCancel={onDrawerTouchEnd}>
+            <header><b className={s.drawerBrand}>حاضر <span /></b><button className={s.icon} onClick={closeDrawer} aria-label="إغلاق القائمة"><X /></button></header>
             <div className={s.drawerIntro}><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p></div>
             <button className={s.loginButton}><LogIn /> تسجيل الدخول / إنشاء حساب</button>
             <div className={s.drawerGroup}>
