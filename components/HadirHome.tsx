@@ -23,7 +23,8 @@ function EventThumb({ event }: { event: (typeof mockEvents)[number] }) {
     <div className={s.thumbArt}><CategoryIcon category={event.category} /></div>
     {event.image && !loaded && <span className={s.thumbSkeleton} />}
     {event.image && <img className={`${s.thumbImage} ${loaded ? s.thumbImageLoaded : ""}`} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />}
-    <span className={s.thumbNumber}>0{event.id}</span>
+    <span className={s.thumbNumber}>{String(event.id).padStart(2, "0")}</span>
+    <small className={s.thumbCategory}>{event.category}</small>
   </div>;
 }
 type DemoRole = "attendee" | "organizer" | "artist" | "venue";
@@ -222,7 +223,7 @@ export default function HadirHome() {
             <a className={s.event} key={e.id} href={`/events/${e.id}`} aria-label={`تفاصيل فعالية ${e.title}`}>
               <EventThumb event={e} />
               <div className={s.eventInfo}>
-                <small className={s.categoryPill}>{e.category}</small><h3>{e.title}</h3>
+                <h3>{e.title}</h3>
                 <p><CalendarDays /> <span>{e.date} · {e.time}</span></p><p><MapPin /> <span>{e.place}</span></p>
                 <footer><strong className={e.price === "مجانًا" ? s.freePrice : s.price}>{e.price}</strong></footer>
               </div>
