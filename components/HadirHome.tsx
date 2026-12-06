@@ -208,7 +208,7 @@ export default function HadirHome() {
                 <p><CalendarDays /> <span>{e.date} · {e.time}</span></p><p><MapPin /> <span>{e.place}</span></p>
                 <footer><strong className={e.price === "مجانًا" ? s.freePrice : s.price}>{e.price}</strong></footer>
               </div>
-            </a>
+            </Link>
           ))}
         </div>      </section>
 
