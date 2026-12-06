@@ -207,12 +207,6 @@ export default function HadirHome() {
   };
 
   useEffect(() => {
-    const v = localStorage.getItem("hadir-theme") === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = v;
-    setTheme(v);
-  }, []);
-
-  useEffect(() => {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
@@ -223,13 +217,6 @@ export default function HadirHome() {
     const timer = setInterval(() => setSlide((current) => (current + 1) % mockEvents.length), 3000);
     return () => clearInterval(timer);
   }, [paused]);
-
-  const toggle = () => {
-    const v = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = v;
-    localStorage.setItem("hadir-theme", v);
-    setTheme(v);
-  };
 
   const pauseAndResume = () => {
     setPaused(true);
