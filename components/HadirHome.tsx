@@ -21,6 +21,7 @@ function EventThumb({ event }: { event: (typeof mockEvents)[number] }) {
   const [loaded, setLoaded] = useState(false);
   return <div className={s.thumb} aria-hidden="true">
     <div className={s.thumbArt}><CategoryIcon category={event.category} /></div>
+    {event.image && !loaded && <span className={s.thumbSkeleton} />}
     {event.image && <img className={`${s.thumbImage} ${loaded ? s.thumbImageLoaded : ""}`} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />}
     <span className={s.thumbNumber}>0{event.id}</span>
   </div>;
