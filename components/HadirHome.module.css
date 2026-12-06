@@ -65,7 +65,7 @@
 .drawerGroup{border-top:1px solid var(--border-subtle);padding:7px 0}
 .drawerLink{text-align:right;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px;border:0;border-radius:12px;background:var(--transparent);font-size:13px}
 .drawerLink>svg{width:18px;height:18px;color:var(--text-muted);flex-shrink:0}
-.drawerLink:hover{background:var(--drawer-link-hover)}
+
 .drawerLink .linkArrow{width:14px;height:14px;margin-right:auto}
 .drawerFooter{margin-top:auto;border-top:1px solid var(--border-subtle);padding:14px 4px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--text-muted);text-align:center}
 .drawerFooter strong{font-size:12px;color:var(--text-primary);font-weight:500}
