@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   Bell, Search, CalendarDays, MapPin, Ticket,
@@ -208,7 +209,7 @@ export default function HadirHome() {
       <footer className={s.footer}>حاضر... خليك حاضر</footer>
 
 
-      {drawer && (
+      {drawer && typeof document !== "undefined" && createPortal((
         <div className={`${s.layer} ${drawerClosing ? s.layerClosing : ""}`}>
           <button className={s.scrim} onClick={closeDrawer} aria-label="إغلاق" />
           <aside className={`${s.drawer} ${drawerClosing ? s.drawerClosing : ""}`} dir="rtl" onTouchStart={onDrawerTouchStart} onTouchEnd={onDrawerTouchEnd} onTouchCancel={onDrawerTouchEnd}>
@@ -227,7 +228,7 @@ export default function HadirHome() {
             </footer>
           </aside>
         </div>
-      )}
+      ), document.body)}
     </main>
   );
 }
