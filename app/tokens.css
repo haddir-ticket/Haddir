@@ -1,4 +1,9 @@
 :root {
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 14px;
+  --fs-lg: 15px;
+  --fs-xl: 20px;
   color-scheme: light;
   --blue-deep: #3A4EFB;
   --blue-bright: #33A4FA;
