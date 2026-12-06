@@ -1,4 +1,4 @@
-const CACHE_NAME = "hadir-shell-v1";
+const CACHE_NAME = "haddir-shell-v1";
 const SHELL = ["/", "/manifest.webmanifest", "/offline.html", "/icons/icon-192.svg", "/icons/icon-512.svg"];
 
 self.addEventListener("install", (event) => {
