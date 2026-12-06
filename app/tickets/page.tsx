@@ -115,7 +115,8 @@ export default function TicketsPage() {
   const usedTickets = uniqueTickets.filter((ticket) => ticket.status === "used");
   const shownTickets = tab === "new" ? newTickets : usedTickets;
   const selectedEvent = selected ? ticketEvents.find((event) => event.id === selected.eventId) : null;
-  const manualCode = selected ? manu  const ticketImageRef = useRef<HTMLElement | null>(null);
+  const manualCode = selected ? manualEntryCode(selected.ticketNumber) : "";
+  const ticketImageRef = useRef<HTMLElement | null>(null);
 
   const saveTicketImage = async () => {
     if (!selected || !ticketImageRef.current || saving) return;
@@ -162,8 +163,6 @@ export default function TicketsPage() {
     } finally {
       setSaving(false);
     }
-  };}
-    } finally { setSaving(false); }
   };
 
   return (
