@@ -168,7 +168,7 @@ html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}}
 .eventInfo p svg{width:14px;height:14px;opacity:.75;width:13px;flex-shrink:0;width:14px;height:14px;justify-self:start;flex-shrink:0}
 .eventInfo p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 
-.eventInfo footer strong{direction:rtl;font-weight:700;font-size:12px;color:var(--navy);text-align:left}
+.eventInfo footer strong{direction:rtl;font-weight:700;font-size:var(--fs-md);color:var(--navy);text-align:left}
 .eventInfo footer .freePrice{font-size:var(--fs-sm);font-size:var(--fs-sm);background:var(--free-ticket-bg);color:var(--free-ticket-text);border-radius:999px;padding:3px 9px;font-size:12px;font-size:var(--fs-sm);font-weight:700}
 
 
@@ -176,12 +176,12 @@ html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}}
 
 /* Task 22: increase event card height while preserving the existing design */
 .list{gap:14px;padding-bottom:calc(76px + env(safe-area-inset-bottom));display:grid;gap:11px;gap:16px}
-.event{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;background:var(--surface);border:1px solid var(--border-subtle);border-radius:20px;padding:18px;box-shadow:0 3px 12px var(--navy-07);color:var(--text-primary);text-decoration:none;transition:transform 140ms ease,box-shadow 140ms ease;min-width:0;min-height:150px;align-items:stretch;position:relative}
-.thumb{width:120px;height:auto;min-height:120px;aspect-ratio:1 / 1;align-self:stretch;border-radius:16px;background:var(--gradient-brand);position:relative;overflow:hidden;color:var(--white);display:grid;place-items:center;isolation:isolate}
+.event{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;background:var(--surface);border:1px solid var(--navy-06);border-radius:20px;padding:18px;box-shadow:0 3px 12px var(--navy-07);color:var(--text-primary);text-decoration:none;transition:transform 140ms ease,box-shadow 140ms ease;min-width:0;min-height:150px;align-items:stretch;position:relative}
+.thumb{width:120px;height:auto;min-height:120px;aspect-ratio:1 / 1;align-self:stretch;border-radius:16px;background:linear-gradient(145deg,var(--blue-bright),var(--blue-deep) 55%,var(--navy));position:relative;overflow:hidden;color:var(--white);display:grid;place-items:center;isolation:isolate}
 .eventInfo{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;direction:rtl;text-align:right}
-.eventInfo h3{margin:0;align-self:stretch;text-align:right;line-height:1.45;min-height:2.8em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:15px;font-weight:700}
+.eventInfo h3{margin:0;align-self:stretch;text-align:right;line-height:1.4;min-height:2.8em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:15px;font-weight:700}
 .eventInfo p{display:grid;grid-template-columns:14px minmax(0,1fr);align-items:center;column-gap:6px;gap:6px;direction:rtl;text-align:right;margin:0;line-height:1.5;min-height:1.5em;grid-column:1 / -1;font-size:var(--fs-sm);color:var(--text-muted);min-width:0;white-space:nowrap;overflow:hidden}
-.eventInfo footer{direction:ltr;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;min-height:24px;display:flex;gap:8px;position:relative}
+.eventInfo footer{direction:ltr;justify-content:flex-start;align-items:flex-end;margin-top:auto;padding-top:10px;min-height:24px;display:flex;gap:8px;position:relative}
 @media(min-width:600px){.page{padding-inline:24px}.feature{min-height:390px}.eventInfo h3{font-size:16px}.event{grid-template-columns:120px minmax(0,1fr)}.thumb{height:88px;width:120px;min-height:120px}}
 
 
