@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Search, CalendarDays, MapPin, Heart, Ticket,
+  Search, CalendarDays, MapPin, Heart, Ticket, Bell,
   Home, ChevronLeft, X, LogIn, Settings, CircleHelp, UserRound, Music2,
   Bookmark, SlidersHorizontal, CalendarCheck, Sparkles, Wrench, Palette, ShoppingBag
 } from "lucide-react";
@@ -59,6 +59,12 @@ export default function HadirHome() {
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const openDrawer = () => { setDrawerClosing(false); setDrawer(true); };
+    window.addEventListener("hadir:open-drawer", openDrawer);
+    return () => window.removeEventListener("hadir:open-drawer", openDrawer);
+  }, []);
+
+  useEffect(() => {
     if (!drawer) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -92,12 +98,6 @@ export default function HadirHome() {
     if (start !== null && end !== undefined && end - start > 65) closeDrawer();
     drawerTouchStartX.current = null;
   };
-
-  useEffect(() => {
-    const v = localStorage.getItem("hadir-theme") === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = v;
-    setTheme(v);
-  }, []);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
