@@ -23,3 +23,10 @@
 .menuButtonOpen .menuGlyph svg:first-child{opacity:0;transform:translateX(-7px) rotate(35deg) scale(.65)}
 .menuButtonOpen .menuGlyph svg:last-child{opacity:1;transform:translateX(0) rotate(0) scale(1)}
 @media(prefers-reduced-motion:reduce){.menuGlyph svg{transition:none}}
+
+
+/* Restore visible hamburger at the RTL header's right edge */
+.menuButton{grid-column:1;justify-self:start}
+.menuGlyph svg:last-child{display:none!important}
+.menuGlyph svg:first-child{opacity:1!important;transform:none!important}
+.menuButtonOpen .menuGlyph svg:first-child{opacity:1!important;transform:none!important}

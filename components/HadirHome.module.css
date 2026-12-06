@@ -192,3 +192,11 @@
 .bottom button,.bottom a{display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:var(--transparent);border-radius:999px;padding:13px 4px;font-size:11px;min-width:0;text-decoration:none;transition:background 240ms ease,color 240ms ease,transform 180ms ease}
 .bottom button.activeNav,.bottom a.activeNav{background:var(--lime);color:var(--navy);font-weight:700}
 .bottom button:first-child{background:var(--transparent);color:inherit;font-weight:400}
+
+
+/* Drawer close control: same top/right footprint as the header menu */
+.drawer{background:var(--drawer-glass);-webkit-backdrop-filter:none;backdrop-filter:none}
+@supports ((backdrop-filter:blur(24px)) or (-webkit-backdrop-filter:blur(24px))){.drawer{background:var(--drawer-glass);-webkit-backdrop-filter:none;backdrop-filter:none}}
+.drawer header{position:relative;padding-top:56px}
+.drawerClose{position:absolute;top:16px;right:-2px;width:40px;height:40px}
+.drawerClose svg{width:20px;height:20px}
