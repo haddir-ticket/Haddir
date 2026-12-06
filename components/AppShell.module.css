@@ -6,7 +6,7 @@
 :root[data-theme="dark"] .bottom{background:var(--glass-bg);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
 .pageTransition{animation:routeFadeIn 180ms ease both}
 @keyframes routeFadeIn{from{opacity:.72}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.bottom,.bottom a,.pageTransition{animation:none;transition:none}}
+
 
 .header{height:calc(72px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0;position:sticky;top:0;left:0;right:0;z-index:40;width:100vw;margin-inline:calc(50% - 50vw);display:grid;grid-template-columns:44px minmax(0,1fr) 88px;align-items:center;background:var(--glass-bg);border:0;border-bottom:1px solid var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
 .header h1{grid-column:1/-1;width:100%;margin:0;text-align:right;font-size:20px;font-weight:700}
@@ -15,17 +15,17 @@
 .brand{grid-column:2;justify-self:center;font-size:26px;display:block;text-align:center;line-height:1}
 .headerActions{grid-column:3;display:flex;justify-content:flex-end;align-items:center}
 
-.menuButton{position:relative;overflow:hidden}
+
 .menuGlyph{position:relative;width:22px;height:22px;display:block}
 .menuGlyph svg{position:absolute;inset:1px;width:20px;height:20px;transition:transform 260ms cubic-bezier(.22,1,.36,1),opacity 180ms ease}
-.menuGlyph svg:first-child{opacity:1;transform:rotate(0) scale(1)}
+
 .menuGlyph svg:last-child{opacity:0;transform:translateX(7px) rotate(-35deg) scale(.65)}
-.menuButtonOpen .menuGlyph svg:first-child{opacity:0;transform:translateX(-7px) rotate(35deg) scale(.65)}
+
 .menuButtonOpen .menuGlyph svg:last-child{opacity:1;transform:translateX(0) rotate(0) scale(1)}
-@media(prefers-reduced-motion:reduce){.menuGlyph svg{transition:none}}
+@media(prefers-reduced-motion:reduce){.bottom,.bottom a,.pageTransition{animation:none;transition:none}.menuGlyph svg{transition:none}}
 
 
 /* Restore visible hamburger at the RTL header's right edge */
-.menuButton{grid-column:1;justify-self:start}
-.menuGlyph svg:first-child{opacity:1!important;transform:none!important}
-.menuButtonOpen .menuGlyph svg:first-child{opacity:1!important;transform:none!important}
+.menuButton{position:relative;overflow:hidden;grid-column:1;justify-self:start}
+.menuGlyph svg:first-child{opacity:1;transform:rotate(0) scale(1);opacity:1;transform:none}
+.menuButtonOpen .menuGlyph svg:first-child{opacity:0;transform:translateX(-7px) rotate(35deg) scale(.65);opacity:1;transform:none}

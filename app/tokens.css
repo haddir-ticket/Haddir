@@ -84,12 +84,12 @@
   --ring-faint: color-mix(in srgb, var(--white) 4%, var(--transparent));
   --text-on-art: color-mix(in srgb, var(--white) 85%, var(--transparent));
   --dot-inactive: color-mix(in srgb, var(--white) 60%, var(--transparent));
-  --scrim: rgba(10, 12, 25, 0.55);
+
   --drawer-shadow: 0 10px 40px color-mix(in srgb, var(--black) 20%, var(--transparent));
   --drawer-glass: #F4F5FC;
   --drawer-glass-supported: rgba(244, 245, 252, 0.94);
   --drawer-border: var(--navy-08);
-  --drawer-link-hover: var(--page-bg);
+
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
