@@ -13,7 +13,7 @@ function TicketPoster({ event, used }: { event: (typeof ticketEvents)[number]; u
   return (
     <div className={styles.poster}>
       <div className={styles.posterArt}><TicketIcon /></div>
-      <small>HADIR / حاضر</small>
+      <small>Haddir / حاضر</small>
       {event.image ? (
         <>
           {!loaded && <span className={styles.posterSkeleton} />}
@@ -143,7 +143,7 @@ export default function TicketsPage() {
       ctx.fillStyle = posterGradient;
       ctx.beginPath(); ctx.roundRect(620, 20, 270, 480, [0, 24, 24, 0]); ctx.fill();
       ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.font = "500 20px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center"; ctx.direction = "rtl";
-      ctx.fillText("HADIR / حاضر", 755, 58);
+      ctx.fillText("Haddir / حاضر", 755, 58);
 
       ctx.fillStyle = "#E3FF3B"; ctx.beginPath(); ctx.roundRect(52, 48, 120, 44, 22); ctx.fill();
       ctx.fillStyle = "#252943"; ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif"; ctx.textAlign = "center";

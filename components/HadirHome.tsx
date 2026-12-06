@@ -168,7 +168,7 @@ export default function HadirHome() {
           aria-roledescription="carousel"
           aria-label="الفعاليات الرائجة"
         >
-          <div className={s.art}><span>HADIR / حاضر</span><b>0{slide + 1}</b></div>
+          <div className={s.art}><span>Haddir / حاضر</span><b>0{slide + 1}</b></div>
           <div className={s.featureText}>
             <label>{current.category}</label>
             <h2>{current.title}</h2>
