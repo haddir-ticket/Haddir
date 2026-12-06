@@ -27,6 +27,5 @@
 
 /* Restore visible hamburger at the RTL header's right edge */
 .menuButton{grid-column:1;justify-self:start}
-.menuGlyph svg:last-child{display:none!important}
 .menuGlyph svg:first-child{opacity:1!important;transform:none!important}
 .menuButtonOpen .menuGlyph svg:first-child{opacity:1!important;transform:none!important}
