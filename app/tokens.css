@@ -8,6 +8,10 @@
   --white: #FFFFFF;
   --black: #000000;
   --transparent: transparent;
+  --glass-bg: color-mix(in srgb, var(--surface) 64%, var(--transparent));
+  --glass-fallback: var(--surface);
+  --glass-border: color-mix(in srgb, var(--text-primary) 13%, var(--transparent));
+  --glass-shadow: 0 4px 18px color-mix(in srgb, var(--black) 8%, var(--transparent));
   --trend-dot: var(--lime);
   --trend-dot-border: var(--navy);
   --trend-halo: color-mix(in srgb, var(--navy) 10%, var(--transparent));
@@ -33,6 +37,9 @@
   --page-bg: var(--navy);
   --surface: color-mix(in srgb, var(--navy) 86%, var(--white));
   --text-primary: var(--white);
+  --glass-bg: color-mix(in srgb, var(--surface) 62%, var(--transparent));
+  --glass-border: color-mix(in srgb, var(--white) 16%, var(--transparent));
+  --glass-shadow: 0 4px 18px color-mix(in srgb, var(--black) 22%, var(--transparent));
   --text-muted: color-mix(in srgb, var(--mist) 70%, var(--transparent));
   --border-subtle: color-mix(in srgb, var(--mist) 18%, var(--transparent));
   --trend-dot: var(--lime);
