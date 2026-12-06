@@ -150,3 +150,25 @@
 .eventArrow{display:none!important}
 .eventInfo footer strong{direction:rtl;font-weight:700}
 @media(min-width:600px){.event{grid-template-columns:88px minmax(0,1fr)}.thumb{width:88px;height:88px}.eventInfo h3{font-size:var(--fs-lg)}}
+
+
+/* Task 20: consistent event card dimensions and RTL layout */
+.event{grid-template-columns:104px minmax(0,1fr);gap:14px;padding:16px;min-height:128px;align-items:stretch}
+.thumb{width:104px;height:auto;min-height:104px;aspect-ratio:1 / 1;align-self:stretch;border-radius:16px;overflow:hidden}
+.thumbArt{position:relative;z-index:4}
+.thumbArt svg{width:34px;height:34px}
+.thumbNumber{top:8px;left:8px;right:auto;bottom:auto;z-index:5;font-size:11px;color:rgba(255,255,255,.82);text-shadow:0 1px 4px rgba(0,0,0,.3)}
+.thumbImage{z-index:1}
+.thumbSkeleton{z-index:2}
+.thumbCategory{position:absolute;z-index:5;left:6px;right:6px;bottom:7px;display:block;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;padding:4px 7px;background:rgba(37,41,67,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:11px;font-weight:500;line-height:1.35;border-radius:999px}
+.eventInfo{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;direction:rtl;text-align:right}
+.eventInfo .categoryPill{display:none}
+.eventInfo h3{margin:0;align-self:stretch;text-align:right;line-height:1.4;min-height:2.8em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.eventInfo p{display:grid;grid-template-columns:14px minmax(0,1fr);align-items:center;column-gap:6px;direction:rtl;text-align:right;margin:0;line-height:1.5;min-height:1.5em}
+.eventInfo p svg{width:14px;height:14px;justify-self:start;flex-shrink:0}
+.eventInfo p span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.eventInfo footer{direction:ltr;justify-content:flex-start;align-items:flex-end;margin-top:auto;padding-top:4px;min-height:24px}
+.eventInfo footer strong{font-weight:700;direction:rtl;text-align:left}
+.eventInfo footer .freePrice{font-size:var(--fs-sm);font-weight:700}
+.eventArrow{display:none!important}
+@media(min-width:600px){.event{grid-template-columns:104px minmax(0,1fr)}.thumb{width:104px;min-height:104px}.eventInfo h3{font-size:var(--fs-lg)}}
