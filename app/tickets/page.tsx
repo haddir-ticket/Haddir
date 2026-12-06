@@ -67,7 +67,9 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketItem; onOpen: (ticket: T
 
 export default function TicketsPage() {
   const [tab, setTab] = useState<TicketTab>("new");
-  const [selected, setSelected] = useState<TicketItem | null>(null);\n  const [saving, setSaving] = useState(false);\n  const [toast, setToast] = useState("");
+  const [selected, setSelected] = useState<TicketItem | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState("");
 
   useEffect(() => {
     const saved = localStorage.getItem("hadir-theme") === "dark" ? "dark" : "light";
@@ -181,7 +183,8 @@ export default function TicketsPage() {
     <main className={styles.page} dir="rtl">
       <header className={styles.header}>
         <h1>تذاكري</h1>
-      </header>\n      <section className={styles.content}>
+      </header>
+      <section className={styles.content}>
         <div className={styles.tabs} role="tablist" aria-label="حالة التذاكر">
           <button type="button" role="tab" aria-selected={tab === "new"} className={tab === "new" ? styles.activeTab : ""} onClick={() => setTab("new")}>
             تذاكر جديدة <span>{newTickets.length}</span>
@@ -207,7 +210,8 @@ export default function TicketsPage() {
 
 
 
-      {toast && <div className={styles.toast} role="status">{toast}</div>}\n      {selected && selectedEvent && (
+      {toast && <div className={styles.toast} role="status">{toast}</div>}
+      {selected && selectedEvent && (
         <div className={styles.sheetLayer} role="presentation" onClick={() => setSelected(null)}>
           <button className={styles.sheetScrim} aria-label="إغلاق تفاصيل التذكرة" onClick={() => setSelected(null)} />
           <section className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="ticket-sheet-title" onClick={(event) => event.stopPropagation()}>
