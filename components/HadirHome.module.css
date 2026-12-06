@@ -54,6 +54,7 @@
 .layer{position:fixed;inset:0;z-index:30;animation:drawerOverlayIn 250ms ease both}
 .layerClosing{animation:drawerOverlayOut 240ms ease both}
 .scrim{position:absolute;inset:0;width:100%;border:0;background:var(--scrim);opacity:.5;transition:opacity 250ms ease}
+.scrim:active{transform:none}
 .layerClosing .scrim{opacity:0}
 .drawer{position:absolute;right:0;top:0;bottom:0;width:min(86vw,350px);background:var(--drawer-glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);padding:16px 18px max(16px,env(safe-area-inset-bottom));box-shadow:var(--drawer-shadow);display:flex;flex-direction:column;overflow-y:auto;transform:translateX(100%);animation:drawerSlideIn 320ms cubic-bezier(.22,1,.36,1) both;will-change:transform}
 .drawerClosing{animation:drawerSlideOut 240ms cubic-bezier(.4,0,1,1) both}
