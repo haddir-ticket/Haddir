@@ -172,3 +172,14 @@
 .eventInfo footer .freePrice{font-size:var(--fs-sm);font-weight:700}
 .eventArrow{display:none!important}
 @media(min-width:600px){.event{grid-template-columns:104px minmax(0,1fr)}.thumb{width:104px;min-height:104px}.eventInfo h3{font-size:var(--fs-lg)}}
+
+
+/* Task 22: increase event card height while preserving the existing design */
+.list{gap:16px}
+.event{grid-template-columns:120px minmax(0,1fr);gap:14px;padding:18px;min-height:150px;align-items:stretch}
+.thumb{width:120px;height:auto;min-height:120px;aspect-ratio:1 / 1;align-self:stretch;border-radius:16px}
+.eventInfo{gap:8px}
+.eventInfo h3{margin:0;min-height:2.8em}
+.eventInfo p{margin:0}
+.eventInfo footer{margin-top:auto;padding-top:10px;min-height:24px}
+@media(min-width:600px){.event{grid-template-columns:120px minmax(0,1fr)}.thumb{width:120px;min-height:120px}}
