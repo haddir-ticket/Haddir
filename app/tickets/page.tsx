@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Ticket as TicketIcon, UserRound, MapPin, X, Download, Copy } from "lucide-react";
+import { CalendarDays, Ticket as TicketIcon, UserRound, X, Download, Copy } from "lucide-react";
 import { mockTickets, ticketEvents, type TicketItem } from "@/data/mock-tickets";
 import styles from "./tickets.module.css";
 
