@@ -27,9 +27,9 @@ function TicketPoster({ event, used }: { event: (typeof ticketEvents)[number]; u
 }
 
 function manualEntryCode(ticketNumber: string) {
-  let hash = 0n;
-  for (const char of ticketNumber) hash = (hash * 131n + BigInt(char.charCodeAt(0))) % 10000000000n;
-  return hash.toString().padStart(10, "0");
+  let hash = 0;
+  for (const char of ticketNumber) hash = (hash * 131 + char.charCodeAt(0)) % 10000000000;
+  return Math.floor(hash).toString().padStart(10, "0");
 }
 function formatManualCode(code: string) { return `${code.slice(0, 4)} ${code.slice(4, 7)} ${code.slice(7)}`; }
 
