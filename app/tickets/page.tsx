@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Ticket as TicketIcon, UserRound, X, Download, Copy } from "lucide-react";
+import { CalendarDays, Ticket as TicketIcon, UserRound, X, Download } from "lucide-react";
+import { toBlob } from "html-to-image";
 import { mockTickets, ticketEvents, type TicketItem } from "@/data/mock-tickets";
 import styles from "./tickets.module.css";
 
@@ -114,105 +115,54 @@ export default function TicketsPage() {
   const usedTickets = uniqueTickets.filter((ticket) => ticket.status === "used");
   const shownTickets = tab === "new" ? newTickets : usedTickets;
   const selectedEvent = selected ? ticketEvents.find((event) => event.id === selected.eventId) : null;
-  const manualCode = selected ? manualEntryCode(selected.ticketNumber) : "";
+  const manualCode = selected ? manu  const ticketImageRef = useRef<HTMLElement | null>(null);
 
   const saveTicketImage = async () => {
-    if (!selected || !selectedEvent || saving) return;
+    if (!selected || !ticketImageRef.current || saving) return;
     setSaving(true);
     try {
       await document.fonts.ready;
-      const scale = 2;
-      const width = 900, height = 1360;
-      const canvas = document.createElement("canvas");
-      canvas.width = width * scale;
-      canvas.height = height * scale;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas unavailable");
-      ctx.scale(scale, scale);
-      const dark = document.documentElement.dataset.theme === "dark";
-      const fg = "#252943";
-      const muted = "#73788C";
-      const card = "#FFFFFF";
-      ctx.fillStyle = dark ? "#20233B" : "#F4F5F9";
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = card;
-      ctx.beginPath(); ctx.roundRect(24, 24, width - 48, height - 48, 34); ctx.fill();
-      ctx.strokeStyle = "rgba(37,41,67,.1)"; ctx.lineWidth = 2; ctx.stroke();
+      const blob = await toBlob(ticketImageRef.current, {
+        pixelRatio: 2,
+        backgroundColor: "#FFFFFF",
+        cacheBust: true,
+      });
+      if (!blob) throw new Error("PNG conversion failed");
 
-      ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.fillStyle = fg;
-      ctx.font = "700 30px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText("حاضر / Haddir", 820, 94);
-      const used = selected.status === "used";
-      ctx.fillStyle = used ? "#E1E3EA" : "#E3FF3B";
-      ctx.beginPath(); ctx.roundRect(60, 58, used ? 150 : 205, 48, 24); ctx.fill();
-      ctx.fillStyle = used ? "#555A70" : fg;
-      ctx.textAlign = "center"; ctx.font = "700 22px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText(used ? "مستخدمة" : "تذكرة صالحة", used ? 135 : 162, 89);
-
-      ctx.strokeStyle = "rgba(115,120,140,.55)"; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
-      ctx.beginPath(); ctx.moveTo(60, 145); ctx.lineTo(840, 145); ctx.stroke(); ctx.setLineDash([]);
-
-      ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillStyle = muted;
-      ctx.font = "500 20px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText("تذكرة دخول", 820, 200);
-      ctx.fillStyle = fg; ctx.font = "700 36px 'IBM Plex Sans Arabic', sans-serif";
-      const titleWords = selectedEvent.title.split(" "); let titleLine = ""; const titleLines: string[] = [];
-      for (const word of titleWords) { const next = titleLine ? titleLine + " " + word : word; if (ctx.measureText(next).width > 760 && titleLine) { titleLines.push(titleLine); titleLine = word; } else titleLine = next; }
-      if (titleLine) titleLines.push(titleLine);
-      titleLines.slice(0, 2).forEach((line, i) => ctx.fillText(line, 820, 252 + i * 44));
-
-      const details = [
-        { label: "رقم الحجز", value: selected.ticketNumber, x: 820, y: 350 },
-        { label: "نوع التذكرة", value: "تذكرة عامة (معاينة)", x: 430, y: 350 },
-        { label: "الموقع", value: selectedEvent.place, x: 820, y: 450 },
-        { label: "التاريخ", value: selectedEvent.date + " · " + selectedEvent.time, x: 430, y: 450 },
-        { label: "عدد الأشخاص", value: String(selected.attendees) + (selected.attendees === 1 ? " شخص" : " أشخاص"), x: 820, y: 550 },
-      ];
-      for (const item of details) {
-        ctx.textAlign = "right"; ctx.direction = "rtl"; ctx.fillStyle = muted;
-        ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText(item.label, item.x, item.y);
-        ctx.fillStyle = fg; ctx.font = "700 23px 'IBM Plex Sans Arabic', sans-serif"; ctx.fillText(item.value, item.x, item.y + 34);
-      }
-
-      const qrSize = 260, qx = (width - qrSize) / 2, qy = 650, cell = qrSize / 25;
-      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(qx - 18, qy - 18, qrSize + 36, qrSize + 36, 18); ctx.fill();
-      let seed = [...selected.ticketNumber].reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) >>> 0, 17);
-      const finder = (x: number, y: number, fx: number, fy: number) => { const dx=x-fx,dy=y-fy; if(dx<0||dx>6||dy<0||dy>6)return null; return dx===0||dx===6||dy===0||dy===6||(dx>=2&&dx<=4&&dy>=2&&dy<=4); };
-      ctx.fillStyle = fg;
-      for(let i=0;i<625;i++){seed=(seed*1664525+1013904223)>>>0;const x=i%25,y=Math.floor(i/25);const on=finder(x,y,0,0)??finder(x,y,18,0)??finder(x,y,0,18)??((seed&3)===0);if(on)ctx.fillRect(qx+x*cell,qy+y*cell,cell,cell);}
-      ctx.textAlign = "center"; ctx.direction = "rtl"; ctx.fillStyle = muted;
-      ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText("امسح الرمز للتحقق من التذكرة، أو أدخل الكود يدوياً عند البوابة", width / 2, 960);
-      ctx.fillStyle = fg; ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText("كود الدخول · 10 أرقام", width / 2, 1030);
-      ctx.direction = "ltr"; ctx.font = "700 38px monospace"; ctx.fillText(formatManualCode(manualCode), width / 2, 1090);
-      ctx.direction = "rtl"; ctx.fillStyle = muted; ctx.font = "500 18px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText("احتفظ بتذكرتك وأبرزها عند الدخول", width / 2, 1215);
-      ctx.fillStyle = muted; ctx.font = "500 15px 'IBM Plex Sans Arabic', sans-serif";
-      ctx.fillText("رمز معاينة — غير صالح للمسح أو الدخول", width / 2, 1260);
-
-      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("PNG conversion failed")), "image/png"));
       const safeNumber = selected.ticketNumber.replace(/^HD-/, "").replace(/[^a-zA-Z0-9-]/g, "_").replace(/-/g, "_");
       const fileName = "ticket-HD-" + safeNumber + ".png";
       const file = new File([blob], fileName, { type: "image/png" });
-      let shared = false;
-      if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: "تذكرتي", text: "تذكرة فعالية — صورة معاينة غير صالحة للمسح" });
-          shared = true;
-        } catch (shareError) {
-          if (shareError instanceof DOMException && shareError.name === "AbortError") throw shareError;
-        }
-      }
-      if (!shared) {
+
+      const canShareFile = typeof navigator.share === "function"
+        && typeof navigator.canShare === "function"
+        && navigator.canShare({ files: [file] });
+      const supportsDownload = "download" in HTMLAnchorElement.prototype;
+
+      if (!supportsDownload && canShareFile) {
+        await navigator.share({ files: [file], title: "تذكرتي" });
+      } else {
         const url = URL.createObjectURL(blob);
-        const anchor = document.createElement("a"); anchor.href = url; anchor.download = fileName; anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = fileName;
+        anchor.style.display = "none";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       }
-      setToast("تم حفظ التذكرة"); setTimeout(() => setToast(""), 2600);
+
+      setToast("تم حفظ التذكرة");
+      window.setTimeout(() => setToast(""), 2600);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
-        setToast("تعذّر حفظ التذكرة"); setTimeout(() => setToast(""), 2600);
+        setToast("تعذّر حفظ التذكرة");
+        window.setTimeout(() => setToast(""), 2600);
       }
+    } finally {
+      setSaving(false);
+    }
+  };}
     } finally { setSaving(false); }
   };
 
@@ -252,7 +202,7 @@ export default function TicketsPage() {
           <section className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="ticket-sheet-title" onClick={(event) => event.stopPropagation()}>
             <div className={styles.sheetHandle} />
             <button type="button" className={styles.closeSheet} onClick={() => setSelected(null)} aria-label="إغلاق"><X /></button>
-            <article className={styles.ticketDocument}>
+            <article className={styles.ticketDocument} ref={ticketImageRef}>
               <header className={styles.ticketDocHeader}>
                 <b className={styles.ticketDocBrand}>حاضر / Haddir</b>
                 <span className={`${styles.ticketDocStatus} ${selected.status === "used" ? styles.ticketDocUsed : ""}`}>{selected.status === "used" ? "مستخدمة" : "تذكرة صالحة"}</span>
@@ -276,7 +226,6 @@ export default function TicketsPage() {
                 <span>كود الدخول · 10 أرقام</span>
                 <div dir="ltr">
                   <b>{formatManualCode(manualCode)}</b>
-                  <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(manualCode); setToast("تم نسخ رقم الإدخال"); setTimeout(() => setToast(""), 2600); } catch { setToast("تعذّر نسخ الرقم"); setTimeout(() => setToast(""), 2600); } }} aria-label="نسخ كود الدخول"><Copy /></button>
                 </div>
               </div>
               <p className={styles.ticketDocFooter}>احتفظ بتذكرتك وأبرزها عند الدخول</p>
