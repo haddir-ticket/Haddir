@@ -117,3 +117,6 @@
 :root[data-theme='dark'] .event{background:#2F3354;border-color:rgba(255,255,255,.08);box-shadow:0 5px 18px rgba(0,0,0,.16)}:root[data-theme='dark'] .eventInfo .categoryPill{color:#70C5FF;background:rgba(51,164,250,.16);border-color:rgba(51,164,250,.2)}:root[data-theme='dark'] .eventInfo footer .price{color:var(--lime)}:root[data-theme='dark'] .eventInfo footer .freePrice{color:#315D1B;background:#E7F8D9}
 @media(min-width:600px){.event{grid-template-columns:104px minmax(0,1fr)}.thumb{width:104px}.eventInfo h3{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.event,.eventArrow,.thumbImage{transition:none}.thumbImage{animation:none}}
+
+.thumbSkeleton{position:absolute;inset:0;z-index:1;background:linear-gradient(105deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.25) 50%,rgba(255,255,255,.06) 75%);background-size:220% 100%;animation:thumbSkeleton 1.2s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.thumbSkeleton{animation:none}}
