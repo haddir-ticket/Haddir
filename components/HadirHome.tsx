@@ -224,7 +224,7 @@ export default function HadirHome() {
               <div className={s.eventInfo}>
                 <small className={s.categoryPill}>{e.category}</small><h3>{e.title}</h3>
                 <p><CalendarDays /> <span>{e.date} · {e.time}</span></p><p><MapPin /> <span>{e.place}</span></p>
-                <footer><strong className={e.price === "مجانًا" ? s.freePrice : s.price}>{e.price}</strong><span className={s.eventArrow} aria-hidden="true"><ChevronLeft /></span></footer>
+                <footer><strong className={e.price === "مجانًا" ? s.freePrice : s.price}>{e.price}</strong></footer>
               </div>
             </a>
           ))}
