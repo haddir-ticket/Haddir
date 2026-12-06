@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Menu, Bell, Moon, Sun, Search, CalendarDays, MapPin, Heart, Ticket,
-  Home, ChevronLeft, X, LogIn, Settings, CircleHelp, UserRound, Music2,
+  Bell, Search, CalendarDays, MapPin, Ticket,
+  ChevronLeft, X, LogIn, Settings, CircleHelp, UserRound, Music2,
   Bookmark, SlidersHorizontal, CalendarCheck, Sparkles, Wrench, Palette, ShoppingBag
 } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
@@ -48,7 +48,6 @@ const menuItems = [
 ];
 
 export default function HadirHome() {
-  const [theme, setTheme] = useState("light");
   const [drawer, setDrawer] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
   const drawerTouchStartX = useRef<number | null>(null);
