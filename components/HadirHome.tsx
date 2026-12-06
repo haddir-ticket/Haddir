@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Search, CalendarDays, MapPin, Heart, Ticket, Bell,
+  Menu, Bell, Moon, Sun, Search, CalendarDays, MapPin, Heart, Ticket,
   Home, ChevronLeft, X, LogIn, Settings, CircleHelp, UserRound, Music2,
   Bookmark, SlidersHorizontal, CalendarCheck, Sparkles, Wrench, Palette, ShoppingBag
 } from "lucide-react";
@@ -48,6 +48,7 @@ const menuItems = [
 ];
 
 export default function HadirHome() {
+  const [theme, setTheme] = useState("light");
   const [drawer, setDrawer] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
   const drawerTouchStartX = useRef<number | null>(null);
@@ -63,113 +64,6 @@ export default function HadirHome() {
     window.addEventListener("hadir:open-drawer", openDrawer);
     return () => window.removeEventListener("hadir:open-drawer", openDrawer);
   }, []);
-
-  useEffect(() => {
-    if (!drawer) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeDrawer();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [drawer]);
-
-  const closeDrawer = () => {
-    if (!drawer || drawerClosing) return;
-    setDrawerClosing(true);
-    if (drawerCloseTimer.current) clearTimeout(drawerCloseTimer.current);
-    drawerCloseTimer.current = setTimeout(() => {
-      setDrawer(false);
-      setDrawerClosing(false);
-    }, 240);
-  };
-
-  const onDrawerTouchStart = (event: React.TouchEvent<HTMLElement>) => {
-    drawerTouchStartX.current = event.touches[0]?.clientX ?? null;
-  };
-
-  const onDrawerTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
-    const start = drawerTouchStartX.current;
-    const end = event.changedTouches[0]?.clientX;
-    if (start !== null && end !== undefined && end - start > 65) closeDrawer();
-    drawerTouchStartX.current = null;
-  };
-
-  useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
-  }, []);
-
-  useEffect(() => {
-    if (paused || mockEvents.length < 2) return;
-    const timer = setInterval(() => setSlide((current) => (current + 1) % mockEvents.length), 3000);
-    return () => clearInterval(timer);
-  }, [paused]);
-
-use client';
-
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import {
-  Search, CalendarDays, MapPin, Heart, Ticket,
-  Home, ChevronLeft, X, LogIn, Settings, CircleHelp, UserRound, Music2,
-  Bookmark, SlidersHorizontal, CalendarCheck, Sparkles, Wrench, Palette, ShoppingBag
-} from "lucide-react";
-import { mockEvents } from "@/data/mock-events";
-import s from "./HadirHome.module.css";
-
-function CategoryIcon({ category }: { category: string }) {
-  if (category.includes("موسيقى")) return <Music2 />;
-  if (category.includes("ورشة")) return <Wrench />;
-  if (category.includes("معرض")) return <Palette />;
-  if (category.includes("سوق")) return <ShoppingBag />;
-  return <Sparkles />;
-}
-
-function EventThumb({ event }: { event: (typeof mockEvents)[number] }) {
-  const [loaded, setLoaded] = useState(false);
-  return <div className={s.thumb} aria-hidden="true">
-    <div className={s.thumbArt}><CategoryIcon category={event.category} /></div>
-    {event.image && !loaded && <span className={s.thumbSkeleton} />}
-    {event.image && <img className={`${s.thumbImage} ${loaded ? s.thumbImageLoaded : ""}`} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />}
-    <span className={s.thumbNumber}>{String(event.id).padStart(2, "0")}</span>
-    <small className={s.thumbCategory}>{event.category}</small>
-  </div>;
-}
-type DemoRole = "attendee" | "organizer" | "artist" | "venue";
-
-const role = "organizer" satisfies DemoRole;
-
-const roleActions: { role: DemoRole; label: string; icon: typeof CalendarCheck }[] = [
-  { role: "attendee", label: "تذاكري", icon: Ticket },
-  { role: "organizer", label: "إدارة فعالياتي", icon: CalendarCheck },
-  { role: "artist", label: "ملف الفنان", icon: Music2 },
-  { role: "venue", label: "إدارة المكان", icon: Settings },
-];
-
-const menuItems = [
-  { label: "تذاكري", icon: Ticket },
-  { label: "المفضلة", icon: Bookmark },
-  { label: "الإشعارات", icon: Bell },
-  { label: "الإعدادات", icon: SlidersHorizontal },
-  { label: "مركز المساعدة", icon: CircleHelp },
-];
-
-export default function HadirHome() {
-  const [drawer, setDrawer] = useState(false);
-  const [drawerClosing, setDrawerClosing] = useState(false);
-  const drawerTouchStartX = useRef<number | null>(null);
-  const drawerCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [query, setQuery] = useState("");
-  const [slide, setSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const touchStartX = useRef<number | null>(null);
-  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!drawer) return;
