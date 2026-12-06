@@ -117,7 +117,7 @@
 
 
 /* Compact ticket detail and plain entry code */
-.sheet{width:min(100%,560px);max-height:92dvh;padding:10px 16px calc(20px + env(safe-area-inset-bottom));background:transparent;box-shadow:none;overflow-y:auto;position:relative;z-index:1;width:min(100%,560px);max-height:90dvh;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;border-radius:26px 26px 0 0;background:var(--surface);color:var(--text-primary);padding:10px 22px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px var(--black-18);animation:ticketSheetIn 260ms cubic-bezier(.22,1,.36,1) both;max-height:95dvh;padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+.sheet{position:relative;z-index:1;width:min(100%,560px);max-height:95dvh;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;border-radius:26px 26px 0 0;background:transparent;color:var(--text-primary);padding:8px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:none;animation:ticketSheetIn 260ms cubic-bezier(.22,1,.36,1) both}
 .sheetHandle{width:42px;height:4px;border-radius:99px;background:var(--text-muted);opacity:.35;margin:2px auto 16px;margin:1px auto 10px}
 .ticketDocument{width:100%;padding:22px 18px 18px;border-radius:24px;background:var(--white);color:var(--navy);box-shadow:0 8px 28px var(--black-14);direction:rtl;padding:16px 15px 12px;border-radius:20px}
 .ticketDocHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;min-height:30px}
@@ -131,7 +131,7 @@
 .ticketDetailsGrid>div>span{font-size:10px;color:var(--ticket-detail-muted);line-height:1.4;font-size:9px}
 .ticketDetailsGrid>div>b{font-size:12px;font-weight:700;color:var(--navy);line-height:1.5;overflow-wrap:anywhere;font-size:11px;line-height:1.35}
 .ticketDetailsGrid>div>b[dir="ltr"]{text-align:right;font-size:11px;font-size:10px}
-.ticketDocument .qr{width:150px;height:150px;padding:7px;margin:0 auto}
+.ticketDocument .qr{width:150px;height:150px;padding:7px;margin:0 auto;border-radius:12px}
 .ticketDocQrNote{text-align:center;color:var(--ticket-detail-muted);font-size:10px;margin:6px 0 4px;font-size:9px;margin:3px 0}
 .ticketDocScanNote{text-align:center;color:var(--ticket-detail-muted);font-size:10px;line-height:1.7;margin:0 auto 20px;max-width:330px;font-size:9px;line-height:1.5;margin:0 auto 10px}
 .ticketDocCode{display:flex;flex-direction:column;align-items:center;gap:9px;gap:5px}
