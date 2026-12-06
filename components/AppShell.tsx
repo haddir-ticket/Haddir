@@ -22,6 +22,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { setVisible(true); }, [pathname]);
 
   useEffect(() => {
+    const onDrawerState = (event: Event) => setMenuOpen(Boolean((event as CustomEvent<boolean>).detail));
+    window.addEventListener("hadir:drawer-state", onDrawerState);
+    return () => window.removeEventListener("hadir:drawer-state", onDrawerState);
+  }, []);
+
+  useEffect(() => {
     const onTicketSheetChange = (event: Event) => {
       const open = (event as CustomEvent<boolean>).detail;
       setSheetOpen(open);
