@@ -4,11 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import {
   Menu, Bell, Moon, Sun, Search, CalendarDays, MapPin, Heart, Ticket,
   Home, ChevronLeft, X, LogIn, Settings, CircleHelp, UserRound, Music2,
-  Bookmark, SlidersHorizontal, CalendarCheck, Sparkles
+  Bookmark, SlidersHorizontal, CalendarCheck, Sparkles, Wrench, Palette, ShoppingBag
 } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
 import s from "./HadirHome.module.css";
 
+function CategoryIcon({ category }: { category: string }) {
+  if (category.includes("موسيقى")) return <Music2 />;
+  if (category.includes("ورشة")) return <Wrench />;
+  if (category.includes("معرض")) return <Palette />;
+  if (category.includes("سوق")) return <ShoppingBag />;
+  return <Sparkles />;
+}
+
+function EventThumb({ event }: { event: (typeof mockEvents)[number] }) {
+  const [loaded, setLoaded] = useState(false);
+  return <div className={s.thumb} aria-hidden="true">
+    <div className={s.thumbArt}><CategoryIcon category={event.category} /></div>
+    {event.image && <img className={`${s.thumbImage} ${loaded ? s.thumbImageLoaded : ""}`} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />}
+    <span className={s.thumbNumber}>0{event.id}</span>
+  </div>;
+}
 type DemoRole = "attendee" | "organizer" | "artist" | "venue";
 
 const role = "organizer" satisfies DemoRole;
@@ -201,18 +217,17 @@ export default function HadirHome() {
       <section id="events">
         <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
         <div className={s.list}>
-          {items.map((e, i) => (
-            <article className={s.event} key={e.id}>
-              <div className={`${s.thumb} ${s["c" + (i % 4)]}`}><b>حاضر</b><span>0{e.id}</span></div>
+          {items.map((e) => (
+            <a className={s.event} key={e.id} href={`/events/${e.id}`} aria-label={`تفاصيل فعالية ${e.title}`}>
+              <EventThumb event={e} />
               <div className={s.eventInfo}>
-                <small>{e.category}</small><h3>{e.title}</h3>
-                <p><CalendarDays /> {e.date} · {e.time}</p><p><MapPin /> {e.place}</p>
-                <footer><strong>{e.price}</strong><button aria-label="تفاصيل"><ChevronLeft /></button></footer>
+                <small className={s.categoryPill}>{e.category}</small><h3>{e.title}</h3>
+                <p><CalendarDays /> <span>{e.date} · {e.time}</span></p><p><MapPin /> <span>{e.place}</span></p>
+                <footer><strong className={e.price === "مجانًا" ? s.freePrice : s.price}>{e.price}</strong><span className={s.eventArrow} aria-hidden="true"><ChevronLeft /></span></footer>
               </div>
-            </article>
+            </a>
           ))}
-        </div>
-      </section>
+        </div>      </section>
 
       <footer className={s.footer}>حاضر... خليك حاضر</footer>
       <nav className={`${s.bottom} ${bottomVisible ? "" : s.bottomHidden}`}>
