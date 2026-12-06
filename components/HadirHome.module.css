@@ -187,3 +187,8 @@
 
 /* Task 23: compact category badge at the bottom-right of the thumbnail */
 .thumbCategory{position:absolute;bottom:8px;right:8px;left:auto;width:auto;max-width:calc(100% - 16px);padding:4px 10px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+
+/* Task 24: shared active bottom-navigation pill */
+.bottom button,.bottom a{display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:var(--transparent);border-radius:999px;padding:13px 4px;font-size:11px;min-width:0;text-decoration:none;transition:background 240ms ease,color 240ms ease,transform 180ms ease}
+.bottom button.activeNav,.bottom a.activeNav{background:var(--lime);color:var(--navy);font-weight:700}
+.bottom button:first-child{background:var(--transparent);color:inherit;font-weight:400}
