@@ -8,7 +8,8 @@
   --white: #FFFFFF;
   --black: #000000;
   --transparent: transparent;
-  --logo-dot: #252943;
+  --trend-dot: #252943;
+  --trend-dot-border: #252943;
   --category-label: #252943;
   --gradient-brand: linear-gradient(110deg, var(--blue-deep), var(--blue-bright));
   --page-bg: var(--mist);
@@ -32,6 +33,7 @@
   --text-primary: var(--white);
   --text-muted: color-mix(in srgb, var(--mist) 70%, var(--transparent));
   --border-subtle: color-mix(in srgb, var(--mist) 18%, var(--transparent));
-  --logo-dot: var(--lime);
+  --trend-dot: var(--lime);
+  --trend-dot-border: var(--lime);
   --category-label: var(--blue-bright);
 }
