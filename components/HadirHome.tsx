@@ -233,7 +233,7 @@ export default function HadirHome() {
 
       <footer className={s.footer}>حاضر... خليك حاضر</footer>
       <nav className={`${s.bottom} ${bottomVisible ? "" : s.bottomHidden}`}>
-        <button><Home /><span>الرئيسية</span></button><button><Ticket /><span>تذاكري</span></button><button><Heart /><span>المفضلة</span></button>
+        <a className={s.activeNav} href="/"><Home /><span>الرئيسية</span></a><a href="/tickets"><Ticket /><span>تذاكري</span></a><button><Heart /><span>المفضلة</span></button>
       </nav>
 
       {drawer && (
