@@ -34,6 +34,7 @@ export default function HadirHome() {
   const [query, setQuery] = useState("");
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [bottomVisible, setBottomVisible] = useState(true);
   const touchStartX = useRef<number | null>(null);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -95,7 +96,7 @@ export default function HadirHome() {
     <main className={s.page}>
       <header className={s.top}>
         <button className={s.icon} onClick={() => setDrawer(true)} aria-label="القائمة"><Menu /></button>
-        <b className={s.logo}>حاضر<span /></b>
+        <div className={s.brand}><b className={s.logo}>حاضر</b><small>حاضر... خليك حاضر</small></div>
         <div>
           <button className={s.icon} aria-label="الإشعارات"><Bell /></button>
           <button className={s.icon} onClick={toggle} aria-label="تبديل الثيم">{theme === "dark" ? <Sun /> : <Moon />}</button>
@@ -104,7 +105,7 @@ export default function HadirHome() {
 
       <section>
         <div className={s.heading}>
-          <div><small>لا تفوّت لحظتك</small><h1>رائج الآن</h1></div>
+          <div><small>لا تفوّت لحظتك</small><h1>رائج الآن <span className={s.trendDot} /></h1></div>
           <a href="#events">كل الفعاليات ‹</a>
         </div>
         <div
@@ -155,7 +156,7 @@ export default function HadirHome() {
       </section>
 
       <footer className={s.footer}>حاضر · فعاليات تجمعنا</footer>
-      <nav className={s.bottom}>
+      <nav className={`${s.bottom} ${bottomVisible ? "" : s.bottomHidden}`}>
         <button><Home /><span>الرئيسية</span></button><button><Ticket /><span>تذاكري</span></button><button><Heart /><span>المفضلة</span></button>
       </nav>
 
