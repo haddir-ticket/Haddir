@@ -1,1 +1,185 @@
-'use client'; import {useEffect,useState} from "react"; import {Menu,Bell,Moon,Sun,Search,CalendarDays,MapPin,Heart,Ticket,Home,ChevronLeft,X} from "lucide-react"; import {mockEvents} from "@/data/mock-events"; import s from "./HadirHome.module.css"; export default function HadirHome(){const [theme,setTheme]=useState("light"),[drawer,setDrawer]=useState(false),[query,setQuery]=useState(""),[slide,setSlide]=useState(0);useEffect(()=>{const v=localStorage.getItem("hadir-theme")==="dark"?"dark":"light";document.documentElement.dataset.theme=v;setTheme(v)},[]);const toggle=()=>{const v=theme==="dark"?"light":"dark";document.documentElement.dataset.theme=v;localStorage.setItem("hadir-theme",v);setTheme(v)};const items=mockEvents.filter(e=>(e.title+e.category+e.place).includes(query));return <main className={s.page}><header className={s.top}><button className={s.icon} onClick={()=>setDrawer(true)} aria-label="القائمة"><Menu/></button><b className={s.logo}>حاضر<span/></b><div><button className={s.icon} aria-label="الإشعارات"><Bell/></button><button className={s.icon} onClick={toggle} aria-label="تبديل الثيم">{theme==="dark"?<Sun/>:<Moon/>}</button></div></header><section><div className={s.heading}><div><small>لا تفوّت لحظتك</small><h1>رائج الآن</h1></div><a href="#events">كل الفعاليات ‹</a></div><div className={s.feature}><div className={s.art}><span>HADIR / حاضر</span><b>0{slide+1}</b></div><div className={s.featureText}><label>{mockEvents[slide].category}</label><h2>{mockEvents[slide].title}</h2><p><CalendarDays/> {mockEvents[slide].date} · {mockEvents[slide].time}</p><p><MapPin/> {mockEvents[slide].place}</p><strong>{mockEvents[slide].price}</strong></div><div className={s.dots}>{mockEvents.slice(0,5).map((e,i)=><button key={e.id} className={i===slide?s.activeDot:s.dot} onClick={()=>setSlide(i)} aria-label={`شريحة ${i+1}`}/>)}</div></div></section><section className={s.search}><label><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="ابحث عن فعالية أو مكان..."/>{query&&<button onClick={()=>setQuery("")}><X/></button>}</label><div className={s.filters}>اقتراحات: <button onClick={()=>setQuery("موسيقى")}>موسيقى</button><button onClick={()=>setQuery("ورشة")}>ورش</button><button onClick={()=>setQuery("الخرطوم")}>الخرطوم</button></div></section><section id="events"><div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div><div className={s.list}>{items.map((e,i)=><article className={s.event} key={e.id}><div className={`${s.thumb} ${s["c"+(i%4)]}`}><b>حاضر</b><span>0{e.id}</span></div><div className={s.eventInfo}><small>{e.category}</small><h3>{e.title}</h3><p><CalendarDays/> {e.date} · {e.time}</p><p><MapPin/> {e.place}</p><footer><strong>{e.price}</strong><button aria-label="تفاصيل"><ChevronLeft/></button></footer></div></article>)}</div></section><footer className={s.footer}>حاضر · فعاليات تجمعنا</footer><nav className={s.bottom}><button><Home/><span>الرئيسية</span></button><button><Ticket/><span>تذاكري</span></button><button><Heart/><span>المفضلة</span></button></nav>{drawer&&<div className={s.layer}><button className={s.scrim} onClick={()=>setDrawer(false)} aria-label="إغلاق"/><aside className={s.drawer}><header><b>حاضر</b><button className={s.icon} onClick={()=>setDrawer(false)}><X/></button></header><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p>{["تذاكري","المفضلة","الإشعارات","الإعدادات","أزرار الأدوار (تجريبي)"].map(x=><button className={s.drawerLink} key={x}>{x}</button>)}<small>روابط تجريبية · لا يوجد تسجيل دخول فعلي</small></aside></div>}</main>}
+'use client';
+
+import { useEffect, useRef, useState } from "react";
+import {
+  Menu, Bell, Moon, Sun, Search, CalendarDays, MapPin, Heart, Ticket,
+  Home, ChevronLeft, X, LogIn, Settings, CircleHelp, UserRound, Music2,
+  Bookmark, SlidersHorizontal, CalendarCheck, Sparkles
+} from "lucide-react";
+import { mockEvents } from "@/data/mock-events";
+import s from "./HadirHome.module.css";
+
+type DemoRole = "attendee" | "organizer" | "artist" | "venue";
+
+const role = "organizer" satisfies DemoRole;
+
+const roleActions: { role: DemoRole; label: string; icon: typeof CalendarCheck }[] = [
+  { role: "attendee", label: "تذاكري", icon: Ticket },
+  { role: "organizer", label: "إدارة فعالياتي", icon: CalendarCheck },
+  { role: "artist", label: "ملف الفنان", icon: Music2 },
+  { role: "venue", label: "إدارة المكان", icon: Settings },
+];
+
+const menuItems = [
+  { label: "تذاكري", icon: Ticket },
+  { label: "المفضلة", icon: Bookmark },
+  { label: "الإشعارات", icon: Bell },
+  { label: "الإعدادات", icon: SlidersHorizontal },
+  { label: "مركز المساعدة", icon: CircleHelp },
+];
+
+export default function HadirHome() {
+  const [theme, setTheme] = useState("light");
+  const [drawer, setDrawer] = useState(false);
+  const [query, setQuery] = useState("");
+  const [slide, setSlide] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const v = localStorage.getItem("hadir-theme") === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = v;
+    setTheme(v);
+  }, []);
+
+  useEffect(() => {
+    if (paused || mockEvents.length < 2) return;
+    const timer = setInterval(() => setSlide((current) => (current + 1) % mockEvents.length), 3000);
+    return () => clearInterval(timer);
+  }, [paused]);
+
+  useEffect(() => () => {
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+  }, []);
+
+  const toggle = () => {
+    const v = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = v;
+    localStorage.setItem("hadir-theme", v);
+    setTheme(v);
+  };
+
+  const pauseAndResume = () => {
+    setPaused(true);
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => setPaused(false), 3500);
+  };
+
+  const nextSlide = () => setSlide((current) => (current + 1) % mockEvents.length);
+  const previousSlide = () => setSlide((current) => (current - 1 + mockEvents.length) % mockEvents.length);
+
+  const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = event.touches[0]?.clientX ?? null;
+    setPaused(true);
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+  };
+
+  const onTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartX.current;
+    const end = event.changedTouches[0]?.clientX;
+    if (start !== null && end !== undefined) {
+      const distance = end - start;
+      if (distance < -45) nextSlide();
+      if (distance > 45) previousSlide();
+    }
+    touchStartX.current = null;
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => setPaused(false), 3500);
+  };
+
+  const items = mockEvents.filter((e) => (e.title + e.category + e.place).includes(query));
+  const current = mockEvents[slide];
+
+  return (
+    <main className={s.page}>
+      <header className={s.top}>
+        <button className={s.icon} onClick={() => setDrawer(true)} aria-label="القائمة"><Menu /></button>
+        <b className={s.logo}>حاضر<span /></b>
+        <div>
+          <button className={s.icon} aria-label="الإشعارات"><Bell /></button>
+          <button className={s.icon} onClick={toggle} aria-label="تبديل الثيم">{theme === "dark" ? <Sun /> : <Moon />}</button>
+        </div>
+      </header>
+
+      <section>
+        <div className={s.heading}>
+          <div><small>لا تفوّت لحظتك</small><h1>رائج الآن</h1></div>
+          <a href="#events">كل الفعاليات ‹</a>
+        </div>
+        <div
+          className={s.feature}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchEnd}
+          aria-roledescription="carousel"
+          aria-label="الفعاليات الرائجة"
+        >
+          <div className={s.art}><span>HADIR / حاضر</span><b>0{slide + 1}</b></div>
+          <div className={s.featureText}>
+            <label>{current.category}</label>
+            <h2>{current.title}</h2>
+            <p><CalendarDays /> {current.date} · {current.time}</p>
+            <p><MapPin /> {current.place}</p>
+            <strong>{current.price}</strong>
+          </div>
+          <div className={s.dots}>
+            {mockEvents.map((event, i) => (
+              <button key={event.id} className={i === slide ? s.activeDot : s.dot}
+                onClick={() => { setSlide(i); pauseAndResume(); }}
+                aria-label={`الشريحة ${i + 1}`} aria-current={i === slide ? "true" : undefined} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className={s.search}>
+        <label><Search /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث عن فعالية أو مكان..." />{query && <button onClick={() => setQuery("")}><X /></button>}</label>
+        <div className={s.filters}>اقتراحات: <button onClick={() => setQuery("موسيقى")}>موسيقى</button><button onClick={() => setQuery("ورشة")}>ورش</button><button onClick={() => setQuery("الخرطوم")}>الخرطوم</button></div>
+      </section>
+
+      <section id="events">
+        <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
+        <div className={s.list}>
+          {items.map((e, i) => (
+            <article className={s.event} key={e.id}>
+              <div className={`${s.thumb} ${s["c" + (i % 4)]}`}><b>حاضر</b><span>0{e.id}</span></div>
+              <div className={s.eventInfo}>
+                <small>{e.category}</small><h3>{e.title}</h3>
+                <p><CalendarDays /> {e.date} · {e.time}</p><p><MapPin /> {e.place}</p>
+                <footer><strong>{e.price}</strong><button aria-label="تفاصيل"><ChevronLeft /></button></footer>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <footer className={s.footer}>حاضر · فعاليات تجمعنا</footer>
+      <nav className={s.bottom}>
+        <button><Home /><span>الرئيسية</span></button><button><Ticket /><span>تذاكري</span></button><button><Heart /><span>المفضلة</span></button>
+      </nav>
+
+      {drawer && (
+        <div className={s.layer}>
+          <button className={s.scrim} onClick={() => setDrawer(false)} aria-label="إغلاق" />
+          <aside className={s.drawer} dir="rtl">
+            <header><b className={s.drawerBrand}>حاضر <span /></b><button className={s.icon} onClick={() => setDrawer(false)} aria-label="إغلاق القائمة"><X /></button></header>
+            <div className={s.drawerIntro}><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p></div>
+            <button className={s.loginButton}><LogIn /> تسجيل الدخول / إنشاء حساب</button>
+            <div className={s.drawerGroup}>
+              {menuItems.map(({ label, icon: Icon }) => <button className={s.drawerLink} key={label}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
+            </div>
+            <div className={s.drawerGroup}>
+              {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }) => <button className={s.drawerLink} key={label}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
+            </div>
+            <footer className={s.drawerFooter}>
+              <span>نسخة تجريبية · الدور الحالي: {role}</span>
+              <strong>حاضر · فعاليات تجمعنا</strong>
+              <small>© حاضر 2026</small>
+            </footer>
+          </aside>
+        </div>
+      )}
+    </main>
+  );
+}
