@@ -227,10 +227,10 @@ export default function HadirHome() {
             <div className={s.drawerIntro}><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p></div>
             <button className={s.loginButton}><LogIn /> تسجيل الدخول / إنشاء حساب</button>
             <div className={s.drawerGroup}>
-              {menuItems.map(({ label, icon: Icon }) => <button className={s.drawerLink} key={label}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
+              {menuItems.map(({ label, icon: Icon }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
             </div>
             <div className={s.drawerGroup}>
-              {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }) => <button className={s.drawerLink} key={label}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
+              {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${(menuItems.length + i) * 40}ms` } as React.CSSProperties} key={label}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
             </div>
             <footer className={s.drawerFooter}>
               <strong>حاضر... خليك حاضر</strong>
