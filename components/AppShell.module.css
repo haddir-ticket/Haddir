@@ -23,7 +23,6 @@
 @keyframes notificationBellShake{0%,20%,100%{transform:rotate(0)}2%{transform:rotate(-14deg)}4%{transform:rotate(14deg)}6%{transform:rotate(-11deg)}8%{transform:rotate(8deg)}10%{transform:rotate(-5deg)}12%{transform:rotate(3deg)}15%{transform:rotate(-1deg)}17%{transform:rotate(0)}}
 @keyframes notificationDotPulse{0%,20%,100%{transform:scale(1)}6%{transform:scale(1.12)}12%{transform:scale(1.04)}}
 @keyframes notificationDotRing{0%{opacity:.65;transform:scale(.7)}12%{opacity:.35;transform:scale(1.25)}20%{opacity:0;transform:scale(1.8)}100%{opacity:0;transform:scale(1.8)}}
-.brand{grid-column:2;justify-self:center;font-size:26px;display:block;text-align:center;line-height:1}
 .brandLogo{grid-column:2;justify-self:center;height:32px;width:auto}
 .headerActions{grid-column:3;display:flex;justify-content:flex-end;align-items:center}
 
