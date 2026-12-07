@@ -49,6 +49,7 @@ export default function EventDetailPage() {
   const [favoriteOff, setFavoriteOff] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(ticketCategories.length === 1 ? ticketCategories[0].id : null);
   const [count, setCount] = useState(1);
+  const countRef = useRef(count);
   const [rolling, setRolling] = useState(false);
   const [rollingFrom, setRollingFrom] = useState(1);
   const [rollDirection, setRollDirection] = useState<"up" | "down">("up");
@@ -70,6 +71,8 @@ export default function EventDetailPage() {
     return () => window.clearTimeout(timer);
   }, [count]);
 
+  useEffect(() => () => { if (holdTimer.current) window.clearTimeout(holdTimer.current); }, []);
+
   const stopHold = () => {
     if (holdTimer.current) window.clearTimeout(holdTimer.current);
     holdTimer.current = null;
@@ -77,11 +80,11 @@ export default function EventDetailPage() {
   };
 
   const stepCount = (direction: -1 | 1) => {
-    setCount((value) => {
-      const next = Math.max(1, Math.min(5, value + direction));
-      if (next === value || next === 1 || next === 5) setBumpTick((tick) => tick + 1);
-      return next;
-    });
+    const value = countRef.current;
+    const next = Math.max(1, Math.min(5, value + direction));
+    countRef.current = next;
+    setCount(next);
+    if (next === value || next === 1 || next === 5) setBumpTick((tick) => tick + 1);
   };
 
   const scheduleHoldStep = () => {
@@ -108,10 +111,10 @@ export default function EventDetailPage() {
   const onCounterKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.key === "ArrowUp") { event.preventDefault(); stepCount(1); }
     else if (event.key === "ArrowDown") { event.preventDefault(); stepCount(-1); }
-    else if (event.key === "PageUp") { event.preventDefault(); setCount(5); if (count === 5) setBumpTick((tick) => tick + 1); }
-    else if (event.key === "PageDown") { event.preventDefault(); setCount(1); if (count === 1) setBumpTick((tick) => tick + 1); }
-    else if (event.key === "Home") { event.preventDefault(); setCount(1); if (count === 1) setBumpTick((tick) => tick + 1); }
-    else if (event.key === "End") { event.preventDefault(); setCount(5); if (count === 5) setBumpTick((tick) => tick + 1); }
+    else if (event.key === "PageUp") { event.preventDefault(); if (countRef.current === 5) setBumpTick((tick) => tick + 1); countRef.current = 5; setCount(5); }
+    else if (event.key === "PageDown") { event.preventDefault(); if (countRef.current === 1) setBumpTick((tick) => tick + 1); countRef.current = 1; setCount(1); }
+    else if (event.key === "Home") { event.preventDefault(); if (countRef.current === 1) setBumpTick((tick) => tick + 1); countRef.current = 1; setCount(1); }
+    else if (event.key === "End") { event.preventDefault(); if (countRef.current === 5) setBumpTick((tick) => tick + 1); countRef.current = 5; setCount(5); }
   };
 
   useEffect(() => {
@@ -172,7 +175,7 @@ export default function EventDetailPage() {
           <div className={styles.ticketList}>
             {ticketCategories.map((ticket) => {
               const active = selectedCategory === ticket.id;
-              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { setSelectedCategory(ticket.id); setCount(1); }} aria-pressed={active}>
+              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { setSelectedCategory(ticket.id); countRef.current = 1; setCount(1); }} aria-pressed={active}>
                 <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
                 <strong>{ticket.name}</strong>
                 <b>{formatPrice(ticket.price)}</b>
