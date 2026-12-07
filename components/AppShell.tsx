@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Ticket, Heart, Menu, Bell, Moon, Sun } from "lucide-react";
+import { Home, Ticket, Heart, Menu, Bell } from "lucide-react";
 import styles from "./AppShell.module.css";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -12,6 +12,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("light");
+  const [coinFlipping, setCoinFlipping] = useState(false);
+  const [coinFlipFromDark, setCoinFlipFromDark] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("haddir-theme") === "dark" ? "dark" : "light";
@@ -71,7 +73,50 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
         <img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" />
-        <div className={styles.headerActions}><button type="button" className={styles.headerIcon} aria-label="الإشعارات"><Bell /></button><button type="button" className={styles.headerIcon} onClick={toggleTheme} aria-label="تبديل الثيم">{theme === "dark" ? <Sun /> : <Moon />}</button></div>
+        <div className={styles.headerActions}><button type="button" className={styles.headerIcon} aria-label="الإشعارات"><Bell /></button><button
+          type="button"
+          className={`${styles.headerIcon} ${styles.themeToggle}`}
+          onClick={() => {
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              setCoinFlipping(false);
+              toggleTheme();
+              return;
+            }
+            setCoinFlipFromDark(theme === "dark");
+            setCoinFlipping(true);
+            toggleTheme();
+          }}
+          onAnimationEnd={() => setCoinFlipping(false)}
+          aria-pressed={theme === "dark"}
+          aria-label={theme === "dark" ? "الوضع الفاتح" : "الوضع الداكن"}
+        >
+          <span className={styles.coinShadow} aria-hidden="true" />
+          <span className={`${styles.themeCoin} ${theme === "dark" ? styles.themeCoinDark : ""} ${coinFlipping ? styles.themeCoinFlipping : ""} ${coinFlipFromDark ? styles.themeCoinFromDark : ""}`} aria-hidden="true">
+            <span className={styles.coinFaceFront}>
+              <svg viewBox="0 0 40 40" focusable="false">
+                <circle cx="20" cy="20" r="19" fill="url(#haddirSunCoinGradient)" />
+                <defs>
+                  <linearGradient id="haddirSunCoinGradient" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="var(--blue-deep, #174A9C)" />
+                    <stop offset="100%" stopColor="var(--blue-bright, #287BFA)" />
+                  </linearGradient>
+                </defs>
+                <g fill="#E3FF3B">
+                  <circle cx="20" cy="20" r="6" />
+                  <path d="M18.5 4h3v6h-3zM18.5 30h3v6h-3zM4 18.5h6v3H4zM30 18.5h6v3h-6zM8.1 6l4.2 4.2-2.1 2.1L6 8.1zM27.7 25.6l4.2 4.2-2.1 2.1-4.2-4.2zM31.9 6l2.1 2.1-4.2 4.2-2.1-2.1zM12.3 25.6l2.1 2.1-4.2 4.2-2.1-2.1z" />
+                </g>
+              </svg>
+            </span>
+            <span className={styles.coinFaceBack}>
+              <svg viewBox="0 0 40 40" focusable="false">
+                <circle cx="20" cy="20" r="19" fill="#252943" />
+                <path d="M26.8 5.8A15 15 0 1 0 34 29.2 13.2 13.2 0 0 1 26.8 5.8Z" fill="#fff" />
+                <circle cx="27.5" cy="10" r="1.3" fill="#fff" />
+                <circle cx="32" cy="15" r=".9" fill="#fff" />
+              </svg>
+            </span>
+          </span>
+        </button></div>
       </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
     </header>}
     <div className={styles.pageTransition} key={pathname}>{children}</div>
