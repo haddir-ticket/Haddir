@@ -77,7 +77,7 @@ export default function EventDetailPage() {
             <button type="button" className={styles.heroButton} onClick={() => router.replace("/")} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
             <div className={styles.heroActionGroup}>
               <button type="button" className={styles.heroButton} onClick={shareEvent} aria-label="مشاركة الفعالية"><EventIcon name="share" /></button>
-              <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""}`} onClick={() => setFavorite((value) => !value)} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} /></button>
+              <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""}`} onClick={() => setFavorite((value) => !value)} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} />{favorite && <><span className={styles.favoriteRing} aria-hidden="true" /><span className={styles.favoriteSparks} aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span></>}</button>
             </div>
           </div>
           <div className={styles.heroCaption}>
