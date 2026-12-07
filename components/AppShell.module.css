@@ -110,7 +110,7 @@
 @media(prefers-reduced-motion:reduce){.notificationsHeader,.notificationTabs button{transition:none}}
 
 /* Bottom navigation active capsule transition */
-.bottom{direction:rtl;background:#fff;border:0;box-shadow:0 4px 16px rgba(37,41,67,.1);border-radius:999px;-webkit-backdrop-filter:none;backdrop-filter:none;isolation:isolate}
+.bottom{direction:rtl;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.45);box-shadow:0 4px 16px rgba(37,41,67,.1);border-radius:999px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);isolation:isolate}
 :root[data-theme="dark"] .bottom{background:rgba(47,51,84,.8);border:0;box-shadow:0 4px 18px rgba(0,0,0,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .bottom::before{content:"";position:absolute;z-index:0;top:6px;bottom:6px;right:8px;width:calc((100% - 16px)/3);border-radius:999px;background:#E3FF3B;transform:translateX(0);transition:transform 250ms ease,width 250ms ease;pointer-events:none}
 .bottom.navTickets::before{transform:translateX(-100%)}
