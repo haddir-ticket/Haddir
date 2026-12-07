@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -154,9 +154,9 @@ export default function HaddirHome() {
     if (paused || !featureVisible || !documentVisible || mockEvents.length < 2) return;
     const timer = setInterval(() => changeFeatureSlide((slide + 1) % mockEvents.length, "next"), 3000);
     return () => clearInterval(timer);
-  }, [paused, featureVisible, documentVisible, slide]);
+  }, [paused, featureVisible, documentVisible, changeFeatureSlide]);
 
-  function changeFeatureSlide(next: number, direction: "next" | "previous") {
+  const changeFeatureSlide = useCallback((next: number, direction: "next" | "previous") => {
     if (next === slide) return;
     if (slideTransitionTimer.current) clearTimeout(slideTransitionTimer.current);
     setPreviousSlideIndex(slide);
@@ -168,7 +168,7 @@ export default function HaddirHome() {
       setPreviousSlideIndex(null);
       slideTransitionTimer.current = null;
     }, 450);
-  }
+  }, [slide]);
 
   useEffect(() => () => {
     if (slideTransitionTimer.current) clearTimeout(slideTransitionTimer.current);
