@@ -288,6 +288,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => () => {
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     holdTimerRef.current = null;
+    if (capsuleCleanupTimerRef.current) clearTimeout(capsuleCleanupTimerRef.current);
+    capsuleCleanupTimerRef.current = null;
     if (capsuleRafRef.current !== null) cancelAnimationFrame(capsuleRafRef.current);
   }, []);
 
