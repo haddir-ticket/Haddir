@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { notFound, useParams, useRouter } from "next/navigation";
-import { CalendarDays, MapPin } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
 import homeStyles from "@/components/HaddirHome.module.css";
 import styles from "./event-detail.module.css";
