@@ -145,12 +145,19 @@ export default function EventDetailPage() {
   };
 
   return (
-    <main className={styles.page} dir="rtl">
+    <>
+      <style jsx global>{`
+        :root[data-theme="dark"] .${styles.infoIcon} {
+          background: rgba(227, 255, 59, 0.16);
+          color: #E3FF3B;
+        }
+      `}</style>
+      <main className={styles.page} dir="rtl">
       <div className={styles.content}>
-        <section className={styles.hero} aria-label={event.title}>
+        <section className={styles.hero} aria-label={event.title} style={{ width: "100vw", marginInline: "calc(50% - 50vw)", height: "clamp(290px, 54vh, 400px)", minHeight: 290, borderRadius: "0 0 26px 26px" }}>
           {event.image ? <img className={styles.heroImage} src={event.image} alt={event.title} /> : <div className={styles.heroArtwork} aria-hidden="true"><span>HADDIR</span><b>{String(event.id).padStart(2, "0")}</b></div>}
           <div className={styles.heroShade} />
-          <div className={styles.heroActions}>
+          <div className={styles.heroActions} style={{ top: "calc(16px + env(safe-area-inset-top))" }}>
             <button type="button" className={styles.heroButton} onClick={() => router.replace("/")} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
             <div className={styles.heroActionGroup}>
               <button type="button" className={styles.heroButton} onClick={shareEvent} aria-label="مشاركة الفعالية"><EventIcon name="share" /></button>
@@ -220,6 +227,7 @@ export default function EventDetailPage() {
       </div>
 
       <button type="button" className={`${styles.bookButton} ${selectedTicket ? styles.bookButtonActive : ""}`} disabled={!selectedTicket} onClick={() => {}}>احجز الآن</button>
-    </main>
+      </main>
+    </>
   );
 }
