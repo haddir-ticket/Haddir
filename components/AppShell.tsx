@@ -70,7 +70,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={styles.header} dir="rtl">
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
-        <b className={styles.brand}>حاضر</b>
+        <img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" />
         <div className={styles.headerActions}><button type="button" className={styles.headerIcon} aria-label="الإشعارات"><Bell /></button><button type="button" className={styles.headerIcon} onClick={toggleTheme} aria-label="تبديل الثيم">{theme === "dark" ? <Sun /> : <Moon />}</button></div>
       </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
     </header>}
