@@ -124,3 +124,9 @@
 .bottom a span{display:block;flex:0 0 auto;width:0;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transform:translateX(4px);transition:width 250ms ease,max-width 250ms ease,opacity 250ms ease,transform 250ms ease}
 .bottom .activeNav span{width:70px;max-width:70px;opacity:1;transform:translateX(0)}
 @media(prefers-reduced-motion:reduce){.bottom::before,.bottom a span{transition:none!important}}
+
+
+/* Bottom navigation capsule drag mechanics */
+.bottom{touch-action:pan-y}
+.bottom::before{will-change:transform}
+.bottom.bottomDragging::before{transition:none!important;transform:translateX(var(--capsule-translate,0px))}
