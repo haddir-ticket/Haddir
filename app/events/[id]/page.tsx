@@ -201,6 +201,7 @@ export default function EventDetailPage() {
               className={`${styles.odometer} ${rolling ? (rollDirection === "up" ? styles.rollUp : styles.rollDown) : ""} ${bumpTick ? styles.counterBump : ""}`}
               key={bumpTick}
               role="spinbutton"
+              aria-label="عدد التذاكر"
               tabIndex={0}
               aria-valuemin={1}
               aria-valuemax={5}
