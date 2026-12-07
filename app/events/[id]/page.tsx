@@ -58,6 +58,7 @@ export default function EventDetailPage() {
   const holdStartedAt = useRef(0);
   const holdDirection = useRef(-1);
   const pointerStepActive = useRef(false);
+  const pointerStopHandler = useRef<(() => void) | null>(null);
   const suppressPointerClick = useRef(false);
   const previousCount = useRef(count);
 
@@ -77,6 +78,11 @@ export default function EventDetailPage() {
     if (holdTimer.current) window.clearTimeout(holdTimer.current);
     holdTimer.current = null;
     pointerStepActive.current = false;
+    if (pointerStopHandler.current) {
+      window.removeEventListener("pointerup", pointerStopHandler.current);
+      window.removeEventListener("pointercancel", pointerStopHandler.current);
+      pointerStopHandler.current = null;
+    }
   };
 
   const stepCount = (direction: -1 | 1) => {
@@ -101,6 +107,10 @@ export default function EventDetailPage() {
     event.preventDefault();
     stopHold();
     pointerStepActive.current = true;
+    const releaseHold = () => stopHold();
+    pointerStopHandler.current = releaseHold;
+    window.addEventListener("pointerup", releaseHold, { once: true });
+    window.addEventListener("pointercancel", releaseHold, { once: true });
     suppressPointerClick.current = true;
     holdDirection.current = direction;
     holdStartedAt.current = Date.now();
