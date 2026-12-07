@@ -300,7 +300,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" />
         <div className={styles.headerActions}><button type="button" className={`${styles.headerIcon} ${unreadNotifications > 0 ? styles.notificationsUnread : ""}`} aria-label={unreadNotifications > 0 ? "الإشعارات، لديك إشعارات غير مقروءة" : "الإشعارات"} onClick={() => router.push("/notifications")}><span className={styles.notificationBell}><Bell /></span>{unreadNotifications > 0 && <span className={styles.notificationDot} aria-hidden="true" />}</button><button
           type="button"
-          className={`${styles.headerIcon} ${styles.themeToggle} ${coinFlipping ? styles.themeToggleFlipping : ""}`}
+          className={`${styles.headerIcon} ${styles.themeToggle}`}
           onClick={() => {
             if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
               setCoinFlipping(false);
