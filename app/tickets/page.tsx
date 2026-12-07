@@ -77,6 +77,9 @@ export default function TicketsPage() {
   const [tab, setTab] = useState<TicketTab>("new");
   const [selected, setSelected] = useState<TicketItem | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveDone, setSaveDone] = useState(false);
+  const saveAttemptRef = useRef(0);
+  const saveDoneTimerRef = useRef<number | null>(null);
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -119,15 +122,27 @@ export default function TicketsPage() {
   const ticketImageRef = useRef<HTMLElement | null>(null);
 
   const saveTicketImage = async () => {
-    if (!selected || !ticketImageRef.current || saving) return;
+    if (saving) {
+      saveAttemptRef.current += 1;
+      setSaving(false);
+      setSaveDone(false);
+      if (saveDoneTimerRef.current !== null) window.clearTimeout(saveDoneTimerRef.current);
+      return;
+    }
+    if (!selected || !ticketImageRef.current) return;
+    const attempt = ++saveAttemptRef.current;
+    const isCurrentAttempt = () => saveAttemptRef.current === attempt;
+    setSaveDone(false);
     setSaving(true);
     try {
       await document.fonts.ready;
+      if (!isCurrentAttempt()) return;
       const blob = await toBlob(ticketImageRef.current, {
         pixelRatio: 2,
         backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--white").trim(),
         cacheBust: true,
       });
+      if (!isCurrentAttempt()) return;
       if (!blob) throw new Error("PNG conversion failed");
 
       const safeNumber = selected.ticketNumber.replace(/^HD-/, "").replace(/[^a-zA-Z0-9-]/g, "_").replace(/-/g, "_");
@@ -142,6 +157,7 @@ export default function TicketsPage() {
       if (!supportsDownload && canShareFile) {
         await navigator.share({ files: [file], title: "تذكرتي" });
       } else {
+        if (!isCurrentAttempt()) return;
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
         anchor.href = url;
@@ -153,15 +169,19 @@ export default function TicketsPage() {
         window.setTimeout(() => URL.revokeObjectURL(url), 1500);
       }
 
+      if (!isCurrentAttempt()) return;
       setToast("تم حفظ التذكرة");
       window.setTimeout(() => setToast(""), 2600);
+      setSaving(false);
+      setSaveDone(true);
+      saveDoneTimerRef.current = window.setTimeout(() => setSaveDone(false), 1500);
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
+      if (isCurrentAttempt() && !(error instanceof DOMException && error.name === "AbortError")) {
         setToast("تعذّر حفظ التذكرة");
         window.setTimeout(() => setToast(""), 2600);
       }
     } finally {
-      setSaving(false);
+      if (isCurrentAttempt()) setSaving(false);
     }
   };
 
@@ -229,8 +249,9 @@ export default function TicketsPage() {
               </div>
               <p className={styles.ticketDocFooter}>احتفظ بتذكرتك وأبرزها عند الدخول</p>
             </article>
-            <button type="button" className={styles.saveTicket} onClick={saveTicketImage} disabled={saving}>
-              <Download /> <span>{saving ? "جارٍ تجهيز الصورة..." : "حفظ التذكرة كصورة"}</span>
+            <button type="button" className={`${styles.saveTicket} ${saving ? styles.saveTicketSaving : ""} ${saveDone ? styles.saveTicketDone : ""}`} onClick={saveTicketImage} aria-label={saving ? "إلغاء حفظ التذكرة" : saveDone ? "تم حفظ التذكرة" : "حفظ التذكرة كصورة"}>
+              {saving ? <svg className={styles.downloadRing} viewBox="0 0 36 36" aria-hidden="true"><circle className={styles.downloadRingTrack} cx="18" cy="18" r="15.5" /><circle className={styles.downloadRingProgress} cx="18" cy="18" r="15.5" /></svg> : saveDone ? <span className={styles.downloadDoneIcon} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4L19 7" /></svg></span> : <><Download /> <span>حفظ التذكرة كصورة</span></>}
+              <span className={styles.saveTicketLive} aria-live="polite">{saving ? "جارٍ حفظ الصورة، اضغط للإلغاء" : saveDone ? "تم حفظ التذكرة" : ""}</span>
             </button>
           </section>
         </div>
