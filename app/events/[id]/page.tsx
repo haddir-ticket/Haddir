@@ -53,7 +53,7 @@ export default function EventDetailPage() {
   const [rollingFrom, setRollingFrom] = useState(1);
   const [rollDirection, setRollDirection] = useState<"up" | "down">("up");
   const [bumpTick, setBumpTick] = useState(0);
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdTimer = useRef<number | null>(null);
   const holdStartedAt = useRef(0);
   const holdDirection = useRef(-1);
   const pointerStepActive = useRef(false);
