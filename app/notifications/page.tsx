@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket } from "lucide-react";
 import styles from "@/components/AppShell.module.css";
@@ -12,7 +11,7 @@ type Notice = { id: number; kind: NoticeKind; title: string; body: string; ageMi
 const sampleNotices: Notice[] = [
   { id: 1, kind: "accepted", title: "تم قبول الحجز", body: "تم تأكيد حجزك بنجاح. تذكرتك جاهزة في تذاكري.", ageMinutes: 12, unread: true, ticket: "HD-2026-001842" },
   { id: 2, kind: "rejected", title: "تم رفض الحجز", body: "تعذّر تأكيد الحجز بسبب عدم اكتمال الدفع.", ageMinutes: 94, unread: true, ticket: "HD-2026-001790", reason: "لم يتم استلام الدفع خلال المهلة المحددة." },
-  { id: 3, kind: "تذكير", title: "تذكير بفعالية", body: "لا تنسَ فعاليتك القادمة. نتمنى لك وقتاً ممتعاً!", ageMinutes: 165, unread: true },
+  { id: 3, kind: "reminder", title: "تذكير بفعالية", body: "لا تنسَ فعاليتك القادمة. نتمنى لك وقتاً ممتعاً!", ageMinutes: 165, unread: true },
   { id: 4, kind: "reminder", title: "تذكير بفعالية", body: "باقي يوم واحد على موعد الفعالية.", ageMinutes: 275, unread: false },
   { id: 5, kind: "system", title: "إشعار من النظام", body: "تم تحديث سياسة الخصوصية الخاصة بحاضر.", ageMinutes: 490, unread: false },
   { id: 6, kind: "accepted", title: "تم قبول الحجز", body: "تم قبول حجزك وإضافة التذكرة إلى حسابك.", ageMinutes: 720, unread: false, ticket: "HD-2026-001396" },
