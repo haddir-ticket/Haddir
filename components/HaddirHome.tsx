@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Bell, Search, CalendarDays, MapPin, Ticket,
   ChevronLeft, X, ArrowLeft, LogIn, Settings, CircleHelp,  Music2,
@@ -49,6 +50,7 @@ const menuItems = [
 ];
 
 export default function HaddirHome() {
+  const router = useRouter();
   const [drawer, setDrawer] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
   const drawerTouchStartX = useRef<number | null>(null);
@@ -167,6 +169,10 @@ export default function HaddirHome() {
           onTouchCancel={onTouchEnd}
           aria-roledescription="carousel"
           aria-label="الفعاليات الرائجة"
+          role="link"
+          tabIndex={0}
+          onClick={() => router.push(`/events/${current.id}`)}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); router.push(`/events/${current.id}`); } }}
         >
           <div className={s.art}><span>Haddir / حاضر</span><b>0{slide + 1}</b></div>
           <div className={s.featureText}>
@@ -179,7 +185,7 @@ export default function HaddirHome() {
           <div className={s.dots}>
             {mockEvents.map((event, i) => (
               <button key={event.id} className={i === slide ? s.activeDot : s.dot}
-                onClick={() => { setSlide(i); pauseAndResume(); }}
+                onClick={(event) => { event.stopPropagation(); setSlide(i); pauseAndResume(); }}
                 aria-label={`الشريحة ${i + 1}`} aria-current={i === slide ? "true" : undefined} />
             ))}
           </div>
