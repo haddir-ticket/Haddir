@@ -30,3 +30,23 @@
 .menuButton{position:relative;overflow:hidden;grid-column:1;justify-self:start}
 .menuGlyph svg:first-child{opacity:1;transform:rotate(0) scale(1);opacity:1;transform:none}
 .menuButtonOpen .menuGlyph svg:first-child{opacity:0;transform:translateX(-7px) rotate(35deg) scale(.65);opacity:1;transform:none}
+
+
+/* Home theme switch: a compact, non-layout-shifting flip coin */
+.themeToggle{position:relative;isolation:isolate;overflow:visible;border-radius:50%;flex:0 0 40px;width:40px;height:40px;padding:0;background:transparent;touch-action:manipulation}
+.themeToggle:focus-visible{outline:2px solid var(--lime,#E3FF3B);outline-offset:3px}
+.themeToggle .coinShadow{position:absolute;inset-inline:8px;bottom:2px;height:4px;border-radius:50%;background:rgba(8,16,40,.42);filter:blur(2px);transform:scaleX(1);opacity:.62;pointer-events:none;z-index:0}
+.themeCoin{position:absolute;inset:2px;width:36px;height:36px;display:block;border-radius:50%;transform:rotateY(0deg);transform-style:preserve-3d;transition:transform 160ms ease;z-index:1}
+.themeCoinDark{transform:rotateY(180deg)}
+.coinFaceFront,.coinFaceBack{position:absolute;inset:0;display:block;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.coinFaceFront{transform:rotateY(0deg)}
+.coinFaceBack{transform:rotateY(180deg)}
+.coinFaceFront svg,.coinFaceBack svg{display:block;width:100%;height:100%;overflow:visible}
+.themeCoinFlipping{transition:none}
+.themeCoinFlipping:not(.themeCoinFromDark){animation:themeCoinFlipLight 700ms cubic-bezier(.2,.8,.2,1) both}
+.themeCoinFlipping.themeCoinFromDark{animation:themeCoinFlipDark 700ms cubic-bezier(.2,.8,.2,1) both}
+.themeToggle:has(.themeCoinFlipping) .coinShadow{animation:themeCoinShadow 700ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes themeCoinFlipLight{0%{transform:translateY(0) rotateY(0deg)}18%{transform:translateY(-7px) rotateY(110deg)}55%{transform:translateY(-8px) rotateY(390deg)}100%{transform:translateY(0) rotateY(540deg)}}
+@keyframes themeCoinFlipDark{0%{transform:translateY(0) rotateY(180deg)}18%{transform:translateY(-7px) rotateY(290deg)}55%{transform:translateY(-8px) rotateY(570deg)}100%{transform:translateY(0) rotateY(720deg)}}
+@keyframes themeCoinShadow{0%,100%{transform:scaleX(1);opacity:.62}18%,55%{transform:scaleX(.52);opacity:.22}}
+@media(prefers-reduced-motion:reduce){.themeCoinFlipping,.themeCoinFlipping:not(.themeCoinFromDark),.themeCoinFlipping.themeCoinFromDark,.themeToggle:has(.themeCoinFlipping) .coinShadow{animation:none!important}.themeCoin,.themeCoinDark{transition:none}}
