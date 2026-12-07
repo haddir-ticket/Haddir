@@ -161,10 +161,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
     const startedAt = performance.now();
-    const duration = 280;
+    const duration = 200;
     const animate = (now: number) => {
       const progress = Math.min(1, (now - startedAt) / duration);
-      const eased = cubicBezierProgress(progress, 0.22, 1, 0.36, 1);
+      const eased = cubicBezierProgress(progress, 0.25, 0.1, 0.25, 1);
       const shift = startShift + (targetShift - startShift) * eased;
       nav.style.setProperty("--capsule-translate", `${shift}px`);
       pointer.currentShift = shift;
