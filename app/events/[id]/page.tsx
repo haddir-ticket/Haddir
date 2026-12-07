@@ -1,36 +1,132 @@
 "use client";
 
-import Link from "next/link";
-import { notFound, useParams } from "next/navigation";
-import { CalendarDays, MapPin, ChevronRight, Ticket } from "lucide-react";
+import { useEffect, useState } from "react";
+import { notFound, useParams, useRouter } from "next/navigation";
+import { CalendarDays, MapPin } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
+import homeStyles from "@/components/HaddirHome.module.css";
 import styles from "./event-detail.module.css";
+
+type IconName = "back" | "favorite" | "share" | "navigate" | "location";
+
+function EventIcon({ name, filled = false }: { name: IconName; filled?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill={name === "favorite" && filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {name === "back" && <path d="M9 6l6 6-6 6" />}
+      {name === "favorite" && <path d="M12 20.5s-7.5-4.6-9.2-9.4C1.7 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.4 0 5.3 3.4 4.2 6.6-1.7 4.8-9.2 9.4-9.2 9.4z" />}
+      {name === "share" && <>
+        <circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" />
+        <path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" />
+      </>}
+      {name === "navigate" && <path d="M3.5 11.5L20.5 3.5l-8 17-2-7.5z" />}
+      {name === "location" && <>
+        <path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z" />
+        <circle cx="12" cy="9.5" r="2.5" />
+      </>}
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3.5" y="5" width="17" height="16" rx="2" /><path d="M7.5 3v4M16.5 3v4M3.5 10h17" />
+  </svg>;
+}
+
+const ticketCategories = [
+  { id: "regular", name: "تذكرة عادية", price: 10500 },
+  { id: "special", name: "تذكرة خاصة", price: 20000 },
+  { id: "platinum", name: "تذكرة بلاتينية", price: 50000 },
+].sort((a, b) => a.price - b.price);
+
+const formatPrice = (price: number) => new Intl.NumberFormat("en-US").format(price) + " ج.س";
 
 export default function EventDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const event = mockEvents.find((item) => item.id === Number(params.id));
+  const [favorite, setFavorite] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(ticketCategories.length === 1 ? ticketCategories[0].id : null);
+  const [count, setCount] = useState(1);
+
+  useEffect(() => {
+    window.history.pushState({ eventDetailGuard: true }, "", window.location.href);
+    const onPopState = () => router.replace("/");
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [router]);
+
   if (!event) notFound();
+
+  const selectedTicket = ticketCategories.find((ticket) => ticket.id === selectedCategory);
+  const mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(event.place);
+
+  const shareEvent = async () => {
+    const shareData = { title: event.title, text: event.title, url: window.location.href };
+    if (navigator.share) await navigator.share(shareData);
+    else if (navigator.clipboard) await navigator.clipboard.writeText(window.location.href);
+  };
 
   return (
     <main className={styles.page} dir="rtl">
-      <header className={styles.header}>
-        <Link href="/" className={styles.back}><ChevronRight /> العودة للفعاليات</Link>
-        <b>حاضر</b>
-      </header>
-      <section className={styles.hero}>
-        <div className={styles.art}><Ticket /></div>
-        <small>{event.category}</small>
-        <h1>{event.title}</h1>
-      </section>
-      <section className={styles.details}>
-        <p><CalendarDays /> <span>{event.date} · {event.time}</span></p>
-        <p><MapPin /> <span>{event.place}</span></p>
-        <div className={styles.bottom}>
-          <strong className={event.price === "مجانًا" ? styles.free : ""}>{event.price}</strong>
-          <button type="button">احجز مكانك</button>
-        </div>
-      </section>
-      <p className={styles.note}>تفاصيل الفعالية ومعلومات الحجز ستظهر هنا.</p>
+      <div className={styles.content}>
+        <section className={styles.hero} aria-label={event.title}>
+          {event.image ? <img className={styles.heroImage} src={event.image} alt={event.title} /> : <div className={styles.heroArtwork} aria-hidden="true"><span>HADDIR</span><b>{String(event.id).padStart(2, "0")}</b></div>}
+          <div className={styles.heroShade} />
+          <div className={styles.heroActions}>
+            <button type="button" className={styles.heroButton} onClick={() => router.replace("/")} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
+            <div className={styles.heroActionGroup}>
+              <button type="button" className={styles.heroButton} onClick={shareEvent} aria-label="مشاركة الفعالية"><EventIcon name="share" /></button>
+              <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""}`} onClick={() => setFavorite((value) => !value)} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} /></button>
+            </div>
+          </div>
+          <div className={styles.heroCaption}>
+            <h1>{event.title}</h1>
+            <small className={`${homeStyles.thumbCategory} ${styles.heroCategory}`}>{event.category}</small>
+          </div>
+        </section>
+
+        <section className={styles.infoCard} aria-label="موعد الفعالية">
+          <div className={styles.infoIcon}><CalendarIcon /></div>
+          <div><strong>{event.date}</strong><span>{event.time}</span></div>
+        </section>
+
+        <a className={styles.locationCard} href={mapUrl} target="_blank" rel="noopener noreferrer">
+          <div className={styles.infoIcon}><EventIcon name="location" /></div>
+          <div className={styles.locationText}><strong>{event.place}</strong><span>عرض الموقع على الخريطة</span></div>
+          <EventIcon name="navigate" />
+        </a>
+
+        <section className={styles.description}>
+          <h2>عن الفعالية</h2>
+          <p>عيشوا تجربة مميزة تجمعكم بأجواء مليئة بالإبداع والتواصل. تعرّفوا على تفاصيل الفعالية واستمتعوا بلحظات لا تُنسى مع حاضر.</p>
+        </section>
+
+        <section className={styles.ticketSection}>
+          <h2>فئات التذاكر</h2>
+          <div className={styles.ticketList}>
+            {ticketCategories.map((ticket) => {
+              const active = selectedCategory === ticket.id;
+              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { setSelectedCategory(ticket.id); setCount(1); }} aria-pressed={active}>
+                <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
+                <strong>{ticket.name}</strong>
+                <b>{formatPrice(ticket.price)}</b>
+              </button>;
+            })}
+          </div>
+        </section>
+
+        {selectedTicket && <section className={styles.quantityCard} aria-label="عدد التذاكر والإجمالي">
+          <div className={styles.counter}>
+            <button type="button" onClick={() => setCount((value) => Math.max(1, value - 1))} disabled={count <= 1} aria-label="تقليل العدد">−</button>
+            <strong>{count}</strong>
+            <button type="button" onClick={() => setCount((value) => Math.min(5, value + 1))} disabled={count >= 5} aria-label="زيادة العدد">+</button>
+          </div>
+          <div className={styles.total}><span>الإجمالي</span><strong>{formatPrice(selectedTicket.price * count)}</strong></div>
+        </section>}
+      </div>
+
+      <button type="button" className={`${styles.bookButton} ${selectedTicket ? styles.bookButtonActive : ""}`} disabled={!selectedTicket} onClick={() => {}}>احجز الآن</button>
     </main>
   );
 }
