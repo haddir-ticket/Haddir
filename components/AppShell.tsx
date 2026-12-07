@@ -2,19 +2,20 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Home, Ticket, Heart, Menu, Bell } from "lucide-react";
 import styles from "./AppShell.module.css";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [visible, setVisible] = useState(true);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("light");
   const [coinFlipping, setCoinFlipping] = useState(false);
   const [coinFlipFromDark, setCoinFlipFromDark] = useState(false);
-  const [unreadNotifications, setUnreadNotifications] = useState(1);
+  const [unreadNotifications, setUnreadNotifications] = useState(3);
 
   useEffect(() => {
     const saved = localStorage.getItem("haddir-theme") === "dark" ? "dark" : "light";
@@ -23,6 +24,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => { setVisible(true); }, [pathname]);
+
+  useEffect(() => {
+    const onUnreadCount = (event: Event) => setUnreadNotifications(Math.max(0, Number((event as CustomEvent<number>).detail) || 0));
+    window.addEventListener("haddir:unread-notifications", onUnreadCount);
+    return () => window.removeEventListener("haddir:unread-notifications", onUnreadCount);
+  }, []);
 
   useEffect(() => {
     const onDrawerState = (event: Event) => {
@@ -74,7 +81,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
         <img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" />
-        <div className={styles.headerActions}><button type="button" className={`${styles.headerIcon} ${unreadNotifications > 0 ? styles.notificationsUnread : ""}`} aria-label={unreadNotifications > 0 ? "الإشعارات، لديك إشعارات غير مقروءة" : "الإشعارات"} onClick={() => setUnreadNotifications(0)}><span className={styles.notificationBell}><Bell /></span>{unreadNotifications > 0 && <span className={styles.notificationDot} aria-hidden="true" />}</button><button
+        <div className={styles.headerActions}><button type="button" className={`${styles.headerIcon} ${unreadNotifications > 0 ? styles.notificationsUnread : ""}`} aria-label={unreadNotifications > 0 ? "الإشعارات، لديك إشعارات غير مقروءة" : "الإشعارات"} onClick={() => router.push("/notifications")}><span className={styles.notificationBell}><Bell /></span>{unreadNotifications > 0 && <span className={styles.notificationDot} aria-hidden="true" />}</button><button
           type="button"
           className={`${styles.headerIcon} ${styles.themeToggle} ${coinFlipping ? styles.themeToggleFlipping : ""}`}
           onClick={() => {
@@ -121,7 +128,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
     </header>}
     <div className={styles.pageTransition} key={pathname}>{children}</div>
-    {!pathname.startsWith("/events/") && <nav className={`${styles.bottom} ${visible && !overlayOpen ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي">
+    {!pathname.startsWith("/events/") && pathname !== "/notifications" && <nav className={`${styles.bottom} ${visible && !overlayOpen ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي">
       <Link href="/" prefetch className={pathname === "/" ? styles.activeNav : ""}><Home /><span>الرئيسية</span></Link>
       <Link href="/tickets" prefetch className={pathname.startsWith("/tickets") ? styles.activeNav : ""}><Ticket /><span>تذاكري</span></Link>
       <Link href="/favorites" prefetch className={pathname.startsWith("/favorites") ? styles.activeNav : ""}><Heart /><span>المفضلة</span></Link>
