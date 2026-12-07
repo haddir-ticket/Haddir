@@ -11,6 +11,13 @@
 .trendDot{display:inline-block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--trend-dot);border:1px solid var(--trend-dot-border);box-shadow:0 0 0 2px var(--trend-halo),0 0 9px 2px var(--trend-glow)}
 .heading>a{font-size:12px}
 .feature{position:relative;min-height:320px;border-radius:26px;overflow:hidden;background:linear-gradient(140deg,var(--blue-bright),var(--blue-deep) 55%,var(--navy));color:var(--white);padding:16px;display:flex;flex-direction:column;justify-content:space-between}
+.featureContent{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;pointer-events:none;will-change:transform,opacity}
+.featureContentEnter{animation:featureSlideEnter 450ms cubic-bezier(.22,1,.36,1) both}
+.featureContentExit{animation:featureSlideExit 450ms cubic-bezier(.22,1,.36,1) both}
+.featureEnterNext{--feature-enter-x:-24px}.featureEnterPrevious{--feature-enter-x:24px}
+.featureExitNext{--feature-exit-x:24px}.featureExitPrevious{--feature-exit-x:-24px}
+@keyframes featureSlideEnter{from{transform:translateX(var(--feature-enter-x));opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes featureSlideExit{from{transform:translateX(0);opacity:1}to{transform:translateX(var(--feature-exit-x));opacity:0}}
 .art{position:absolute;inset:0;pointer-events:none}
 .art:before{content:'';position:absolute;width:230px;height:230px;border:1px solid var(--line-on-art);border-radius:50%;top:12%;left:15%;box-shadow:0 0 0 30px var(--ring-soft),0 0 0 60px var(--ring-faint)}
 .art span,.art b{position:absolute;top:16px;font-size:11px;letter-spacing:2px}
@@ -112,7 +119,10 @@
 
 
 
-@media(prefers-reduced-motion:reduce){.event,.thumbImage{transition:none}.thumbImage{animation:none}
+@media(prefers-reduced-motion:reduce){.featureContentEnter{animation:featureFadeIn 450ms ease both}.featureContentExit{animation:featureFadeOut 450ms ease both}
+@keyframes featureFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes featureFadeOut{from{opacity:1}to{opacity:0}}
+.event,.thumbImage{transition:none}.thumbImage{animation:none}
 .layer{animation:drawerOverlayIn 250ms ease both}
 .layerClosing{animation:drawerOverlayOut 240ms ease both}
 .drawer{animation:drawerOverlayIn 250ms ease both}
