@@ -45,8 +45,8 @@
 .themeCoinFlipping{transition:none}
 .themeCoinFlipping:not(.themeCoinFromDark){animation:themeCoinFlipLight 700ms cubic-bezier(.2,.8,.2,1) both}
 .themeCoinFlipping.themeCoinFromDark{animation:themeCoinFlipDark 700ms cubic-bezier(.2,.8,.2,1) both}
-.themeToggle:has(.themeCoinFlipping) .coinShadow{animation:themeCoinShadow 700ms cubic-bezier(.2,.8,.2,1) both}
+.themeToggleFlipping .coinShadow{animation:themeCoinShadow 700ms cubic-bezier(.2,.8,.2,1) both}
 @keyframes themeCoinFlipLight{0%{transform:translateY(0) rotateY(0deg)}18%{transform:translateY(-7px) rotateY(110deg)}55%{transform:translateY(-8px) rotateY(390deg)}100%{transform:translateY(0) rotateY(540deg)}}
 @keyframes themeCoinFlipDark{0%{transform:translateY(0) rotateY(180deg)}18%{transform:translateY(-7px) rotateY(290deg)}55%{transform:translateY(-8px) rotateY(570deg)}100%{transform:translateY(0) rotateY(720deg)}}
 @keyframes themeCoinShadow{0%,100%{transform:scaleX(1);opacity:.62}18%,55%{transform:scaleX(.52);opacity:.22}}
-@media(prefers-reduced-motion:reduce){.themeCoinFlipping,.themeCoinFlipping:not(.themeCoinFromDark),.themeCoinFlipping.themeCoinFromDark,.themeToggle:has(.themeCoinFlipping) .coinShadow{animation:none!important}.themeCoin,.themeCoinDark{transition:none}}
+@media(prefers-reduced-motion:reduce){.themeCoinFlipping,.themeCoinFlipping:not(.themeCoinFromDark),.themeCoinFlipping.themeCoinFromDark,.themeToggleFlipping .coinShadow{animation:none!important}.themeCoin,.themeCoinDark{transition:none}}
