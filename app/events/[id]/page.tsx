@@ -60,6 +60,12 @@ export default function EventDetailPage() {
   const pointerStopHandler = useRef<(() => void) | null>(null);
   const suppressPointerClick = useRef(false);
   const previousCount = useRef(count);
+  const quantityCardRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedCategory) return;
+    quantityCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [selectedCategory]);
 
   useEffect(() => {
     if (count === previousCount.current) return;
@@ -191,7 +197,7 @@ export default function EventDetailPage() {
           <div className={styles.ticketList}>
             {ticketCategories.map((ticket) => {
               const active = selectedCategory === ticket.id;
-              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { setSelectedCategory(ticket.id); countRef.current = 1; setCount(1); }} aria-pressed={active}>
+              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { setSelectedCategory(active ? null : ticket.id); countRef.current = 1; setCount(1); }} aria-pressed={active}>
                 <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
                 <strong>{ticket.name}</strong>
                 <b>{formatPrice(ticket.price)}</b>
@@ -200,7 +206,7 @@ export default function EventDetailPage() {
           </div>
         </section>
 
-        {selectedTicket && <section className={styles.quantityCard} aria-label="عدد التذاكر والإجمالي">
+        {selectedTicket && <section ref={quantityCardRef} className={styles.quantityCard} aria-label="عدد التذاكر والإجمالي">
           <div className={styles.counter}>
             <button type="button" onPointerDown={(event) => startHold(-1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(-1); }} disabled={count <= 1} aria-label="تقليل العدد">−</button>
             <strong
