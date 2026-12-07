@@ -58,11 +58,9 @@ export default function NotificationsPage() {
 
   const markRead = (id: number) => {
     setNotices((current) => current.map((notice) => notice.id === id ? { ...notice, unread: false } : notice));
-    setTab("read");
   };
   const markAllRead = () => {
     setNotices((current) => current.map((notice) => ({ ...notice, unread: false })));
-    setTab("read");
   };
   const openAccepted = (notice: Notice) => {
     if (notice.unread) setNotices((current) => current.map((item) => item.id === notice.id ? { ...item, unread: false } : item));
