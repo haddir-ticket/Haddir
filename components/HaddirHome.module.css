@@ -8,7 +8,9 @@
 
 .heading h1,.heading h2{margin:3px 0;font-size:25px}
 .heading h1{display:flex;align-items:center;gap:12px}
-.trendDot{display:inline-block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--trend-dot);border:1px solid var(--trend-dot-border);box-shadow:0 0 0 2px var(--trend-halo),0 0 9px 2px var(--trend-glow)}
+.trendDot{display:inline-block;position:relative;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--trend-dot);border:1px solid var(--trend-dot-border);box-shadow:0 0 0 2px var(--trend-halo),0 0 9px 2px var(--trend-glow)}
+.trendDot::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--trend-halo),0 0 9px 2px var(--trend-glow);pointer-events:none;animation:trendDotPulse 1.8s ease-out infinite}
+@keyframes trendDotPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(3);opacity:0}}
 .heading>a{font-size:12px}
 .feature{position:relative;min-height:320px;border-radius:26px;overflow:hidden;background:linear-gradient(140deg,var(--blue-bright),var(--blue-deep) 55%,var(--navy));color:var(--white);padding:16px;display:flex;flex-direction:column;justify-content:space-between}
 .featureContent{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;pointer-events:none;will-change:transform,opacity}
@@ -129,7 +131,7 @@
 .drawerClosing{animation:drawerOverlayOut 240ms ease both}
 .drawerItem{animation:drawerOverlayIn 250ms ease both;animation-delay:var(--stagger,0ms)}
 .drawerClosing .drawerItem{animation:none;opacity:1}
-html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}}
+html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}.trendDot::before{animation:none}}
 
 /* Shared typography scale and compact event cards */
 .heading h2{font-size:var(--fs-xl)}
