@@ -90,7 +90,6 @@ export default function NotificationsPage() {
             {notice.reason && <span className={styles.notificationReason}>السبب: {notice.reason}</span>}
             {notice.unread && <span className={styles.markOneRead} role="button" tabIndex={0} onClick={(event) => { event.stopPropagation(); markRead(notice.id); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); markRead(notice.id); } }}>تعليم كمقروء</span>}
           </span>
-          {notice.unread && <span className={styles.notificationUnreadDot} aria-hidden="true" />}
         </article>;
         return notice.kind === "accepted" ? <div role="button" tabIndex={0} className={styles.notificationActionCard} key={notice.id} onClick={() => openAccepted(notice)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openAccepted(notice); } }} aria-label={notice.title + "، فتح التذكرة"}>{card}<span className={styles.notificationTicketHint}><Ticket aria-hidden="true" /> عرض التذكرة</span></div> : <div key={notice.id}>{card}</div>;
       })}
