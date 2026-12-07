@@ -114,6 +114,17 @@ export default function TicketsPage() {
       return true;
     });
   }, []);
+  useEffect(() => {
+    const requestedTicket = new URLSearchParams(window.location.search).get("ticket");
+    if (!requestedTicket) return;
+    const ticket = uniqueTickets.find((item) => item.ticketNumber === requestedTicket);
+    if (ticket) {
+      setTab(ticket.status === "new" ? "new" : "used");
+      setSelected(ticket);
+    }
+    window.history.replaceState(null, "", "/tickets");
+  }, [uniqueTickets]);
+
   const newTickets = uniqueTickets.filter((ticket) => ticket.status === "new");
   const usedTickets = uniqueTickets.filter((ticket) => ticket.status === "used");
   const shownTickets = tab === "new" ? newTickets : usedTickets;
