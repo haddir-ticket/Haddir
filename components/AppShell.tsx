@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, Ticket, Heart, Menu, Bell } from "lucide-react";
@@ -10,6 +10,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [visible, setVisible] = useState(true);
+  const visibleRef = useRef(true);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("light");
@@ -23,7 +24,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     setTheme(saved);
   }, []);
 
-  useEffect(() => { setVisible(true); }, [pathname]);
+  useEffect(() => { visibleRef.current = true; setVisible(true); }, [pathname]);
 
   useEffect(() => {
     const onUnreadCount = (event: Event) => setUnreadNotifications(Math.max(0, Number((event as CustomEvent<number>).detail) || 0));
@@ -45,7 +46,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const onTicketSheetChange = (event: Event) => {
       const open = (event as CustomEvent<boolean>).detail;
       setOverlayOpen(open);
-      if (!open) setVisible(true);
+      if (!open) { visibleRef.current = true; setVisible(true); }
     };
     window.addEventListener("haddir:ticket-sheet", onTicketSheetChange);
     return () => window.removeEventListener("haddir:ticket-sheet", onTicketSheetChange);
@@ -61,13 +62,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let previousY = window.scrollY;
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
+    const updateVisible = (next: boolean) => {
+      if (visibleRef.current === next) return;
+      visibleRef.current = next;
+      setVisible(next);
+    };
     const onScroll = () => {
       const currentY = window.scrollY;
-      if (currentY < 12 || currentY < previousY) setVisible(true);
-      else if (currentY > previousY + 2) setVisible(false);
+      if (currentY < 12 || currentY < previousY) updateVisible(true);
+      else if (currentY > previousY + 2) updateVisible(false);
       previousY = currentY;
       if (idleTimer) clearTimeout(idleTimer);
-      idleTimer = setTimeout(() => setVisible(true), 400);
+      idleTimer = setTimeout(() => updateVisible(true), 400);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
