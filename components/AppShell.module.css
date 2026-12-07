@@ -12,6 +12,17 @@
 .header h1{grid-column:1/-1;width:100%;margin:0;text-align:right;font-size:20px;font-weight:700}
 .headerIcon{width:40px;height:40px;display:inline-grid;place-items:center;border:0;border-radius:14px;background:var(--transparent);cursor:pointer}
 .headerIcon svg{width:20px;height:20px}
+.headerIcon:focus-visible{outline:2px solid var(--lime,#E3FF3B);outline-offset:3px}
+.headerIcon.notificationsUnread{position:relative;overflow:visible;touch-action:manipulation}
+.notificationBell{display:inline-flex;align-items:center;justify-content:center;transform-origin:50% 15%}
+.notificationsUnread .notificationBell{animation:notificationBellShake 3s linear infinite}
+.notificationDot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#E5484D;box-shadow:0 0 5px rgba(229,72,77,.45);pointer-events:none}
+.notificationsUnread .notificationDot{animation:notificationDotPulse 3s ease-in-out infinite}
+.notificationDot:before{content:"";position:absolute;inset:-2px;border:1px solid #E5484D;border-radius:50%;opacity:0;transform:scale(.7);pointer-events:none}
+.notificationsUnread .notificationDot:before{animation:notificationDotRing 3s ease-out infinite}
+@keyframes notificationBellShake{0%,20%,100%{transform:rotate(0)}2%{transform:rotate(-14deg)}4%{transform:rotate(14deg)}6%{transform:rotate(-11deg)}8%{transform:rotate(8deg)}10%{transform:rotate(-5deg)}12%{transform:rotate(3deg)}15%{transform:rotate(-1deg)}17%{transform:rotate(0)}}
+@keyframes notificationDotPulse{0%,20%,100%{transform:scale(1)}6%{transform:scale(1.12)}12%{transform:scale(1.04)}}
+@keyframes notificationDotRing{0%{opacity:.65;transform:scale(.7)}12%{opacity:.35;transform:scale(1.25)}20%{opacity:0;transform:scale(1.8)}100%{opacity:0;transform:scale(1.8)}}
 .brand{grid-column:2;justify-self:center;font-size:26px;display:block;text-align:center;line-height:1}
 .brandLogo{grid-column:2;justify-self:center;height:32px;width:auto}
 .headerActions{grid-column:3;display:flex;justify-content:flex-end;align-items:center}
@@ -49,4 +60,4 @@
 @keyframes themeCoinFlipLight{0%{transform:translateY(0) rotateY(0deg)}18%{transform:translateY(-7px) rotateY(110deg)}55%{transform:translateY(-8px) rotateY(390deg)}100%{transform:translateY(0) rotateY(540deg)}}
 @keyframes themeCoinFlipDark{0%{transform:translateY(0) rotateY(180deg)}18%{transform:translateY(-7px) rotateY(290deg)}55%{transform:translateY(-8px) rotateY(570deg)}100%{transform:translateY(0) rotateY(720deg)}}
 @keyframes themeCoinShadow{0%,100%{transform:scaleX(1);opacity:.62}18%,55%{transform:scaleX(.52);opacity:.22}}
-@media(prefers-reduced-motion:reduce){.themeCoinFlipping,.themeCoinFlipping:not(.themeCoinFromDark),.themeCoinFlipping.themeCoinFromDark,.themeToggleFlipping .coinShadow{animation:none!important}.themeCoin,.themeCoinDark{transition:none}}
+@media(prefers-reduced-motion:reduce){.notificationsUnread .notificationBell,.notificationsUnread .notificationDot,.notificationsUnread .notificationDot:before{animation:none!important}.notificationDot:before{display:none}.themeCoinFlipping,.themeCoinFlipping:not(.themeCoinFromDark),.themeCoinFlipping.themeCoinFromDark,.themeToggleFlipping .coinShadow{animation:none!important}.themeCoin,.themeCoinDark{transition:none}}
