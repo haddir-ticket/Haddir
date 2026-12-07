@@ -228,7 +228,7 @@ export default function HaddirHome() {
           onClick={() => router.push(`/events/${current.id}`)}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); router.push(`/events/${current.id}`); } }}
         >
-          <div className={`${s.featureContent} ${slideAnimating ? s.featureContentEnter : ""} ${slideDirection === "next" ? s.featureEnterNext : s.featureEnterPrevious}`}>
+          <div key={`current-${slide}`} className={`${s.featureContent} ${slideAnimating ? s.featureContentEnter : ""} ${slideDirection === "next" ? s.featureEnterNext : s.featureEnterPrevious}`}>
             <div className={s.art}><span>Haddir / حاضر</span><b>0{slide + 1}</b></div>
             <div className={s.featureText}>
               <label>{current.category}</label>
