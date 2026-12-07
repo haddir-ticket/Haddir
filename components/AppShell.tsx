@@ -14,6 +14,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState("light");
   const [coinFlipping, setCoinFlipping] = useState(false);
   const [coinFlipFromDark, setCoinFlipFromDark] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(1);
 
   useEffect(() => {
     const saved = localStorage.getItem("haddir-theme") === "dark" ? "dark" : "light";
@@ -73,7 +74,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
         <img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" />
-        <div className={styles.headerActions}><button type="button" className={styles.headerIcon} aria-label="الإشعارات"><Bell /></button><button
+        <div className={styles.headerActions}><button type="button" className={`${styles.headerIcon} ${unreadNotifications > 0 ? styles.notificationsUnread : ""}`} aria-label={unreadNotifications > 0 ? "الإشعارات، لديك إشعارات غير مقروءة" : "الإشعارات"} onClick={() => setUnreadNotifications(0)}><span className={styles.notificationBell}><Bell /></span>{unreadNotifications > 0 && <span className={styles.notificationDot} aria-hidden="true" />}</button><button
           type="button"
           className={`${styles.headerIcon} ${styles.themeToggle} ${coinFlipping ? styles.themeToggleFlipping : ""}`}
           onClick={() => {
