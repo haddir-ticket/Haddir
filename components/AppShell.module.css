@@ -81,6 +81,8 @@
 .notificationActionCard{position:relative;display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:inherit;cursor:pointer}
 .notificationCard{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;gap:11px;padding:15px 13px;border:1px solid var(--glass-border);border-radius:19px;background:var(--white);color:var(--navy);box-shadow:0 5px 17px rgba(37,41,67,.06);text-align:right}
 :root[data-theme="dark"] .notificationCard{background:#252943;color:#fff;border-color:rgba(255,255,255,.1);box-shadow:0 6px 18px rgba(0,0,0,.16)}
+.notificationCardUnread{background:color-mix(in srgb,#33A4FA 7%,var(--white));border-color:rgba(51,164,250,.2)}
+:root[data-theme="dark"] .notificationCardUnread{background:color-mix(in srgb,#33A4FA 12%,#252943);border-color:rgba(51,164,250,.2)}
 .notificationActionCard .notificationCard{padding-bottom:43px}
 .notificationCardContent{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
 .notificationCardTop{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
@@ -94,9 +96,6 @@
 .notificationTypeIcon[data-kind="rejected"]{background:rgba(229,72,77,.12);color:#E5484D}
 .notificationTypeIcon[data-kind="reminder"]{background:rgba(51,164,250,.13);color:#33A4FA}
 .notificationTypeIcon[data-kind="system"]{background:rgba(140,146,166,.14);color:#8C92A6}
-.notificationCard:has(.notificationUnreadDot){background:color-mix(in srgb,#33A4FA 7%,var(--white));border-color:rgba(51,164,250,.2)}
-:root[data-theme="dark"] .notificationCard:has(.notificationUnreadDot){background:color-mix(in srgb,#33A4FA 12%,#252943);border-color:rgba(51,164,250,.2)}
-.notificationUnreadDot{position:absolute;top:17px;left:13px;width:8px;height:8px;border-radius:50%;background:#E3FF3B;box-shadow:0 0 0 3px rgba(227,255,59,.12)}
 .markOneRead{display:inline-flex;align-items:center;min-height:27px;margin-top:2px;color:#3A4EFB;font-size:11px;font-weight:800;cursor:pointer}
 :root[data-theme="dark"] .markOneRead{color:#8DA8FF}
 .notificationBooking{font-size:11px;font-weight:700;color:var(--text-primary);font-variant-numeric:tabular-nums}
