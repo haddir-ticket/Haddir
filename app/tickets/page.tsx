@@ -234,7 +234,7 @@ export default function TicketsPage() {
             <button type="button" className={styles.closeSheet} onClick={() => setSelected(null)} aria-label="إغلاق"><X /></button>
             <article className={styles.ticketDocument} ref={ticketImageRef}>
               <header className={styles.ticketDocHeader}>
-                <b className={styles.ticketDocBrand}>حاضر / Haddir</b>
+                <img className={styles.ticketDocLogo} src="/logo/haddir-logo-print.png" alt="شعار حاضر" />
                 <span className={`${styles.ticketDocStatus} ${selected.status === "used" ? styles.ticketDocUsed : ""}`}>{selected.status === "used" ? "مستخدمة" : "تذكرة صالحة"}</span>
               </header>
               <div className={styles.ticketDocDashed} />
