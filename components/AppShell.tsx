@@ -26,6 +26,8 @@ function cubicBezierProgress(progress: number, x1: number, y1: number, x2: numbe
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const capsulePathnameRef = useRef(pathname);
+  const capsuleCleanupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [visible, setVisible] = useState(true);
   const visibleRef = useRef(true);
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -57,6 +59,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => { visibleRef.current = true; setVisible(true); }, [pathname]);
+
+  useEffect(() => {
+    if (capsulePathnameRef.current === pathname) return;
+    capsulePathnameRef.current = pathname;
+    if (capsuleCleanupTimerRef.current) clearTimeout(capsuleCleanupTimerRef.current);
+    capsuleCleanupTimerRef.current = null;
+    bottomNavRef.current?.style.removeProperty("--capsule-translate");
+    setCapsuleDragging(false);
+  }, [pathname]);
 
   useEffect(() => {
     const onUnreadCount = (event: Event) => setUnreadNotifications(Math.max(0, Number((event as CustomEvent<number>).detail) || 0));
@@ -135,10 +146,33 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const finishCapsule = (targetIndex: number, navigate: boolean) => {
     const nav = bottomNavRef.current;
+    const targetPath = ["/", "/tickets", "/favorites"][targetIndex];
     pointerRef.current = null;
-    setCapsuleDragging(false);
-    if (nav) nav.style.removeProperty("--capsule-translate");
-    if (navigate) router.push(["/", "/tickets", "/favorites"][targetIndex]);
+    if (!navigate || targetPath === pathname) {
+      if (capsuleCleanupTimerRef.current) clearTimeout(capsuleCleanupTimerRef.current);
+      capsuleCleanupTimerRef.current = null;
+      setCapsuleDragging(false);
+      if (nav) nav.style.removeProperty("--capsule-translate");
+      return;
+    }
+
+    if (capsuleCleanupTimerRef.current) clearTimeout(capsuleCleanupTimerRef.current);
+    capsuleCleanupTimerRef.current = setTimeout(() => {
+      capsuleCleanupTimerRef.current = null;
+      if (capsulePathnameRef.current === pathname) {
+        nav?.style.removeProperty("--capsule-translate");
+        setCapsuleDragging(false);
+      }
+    }, 1200);
+
+    try {
+      router.push(targetPath);
+    } catch {
+      if (capsuleCleanupTimerRef.current) clearTimeout(capsuleCleanupTimerRef.current);
+      capsuleCleanupTimerRef.current = null;
+      setCapsuleDragging(false);
+      if (nav) nav.style.removeProperty("--capsule-translate");
+    }
   };
 
   const settleCapsule = (targetIndex: number, navigate: boolean) => {
