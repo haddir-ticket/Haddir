@@ -46,6 +46,7 @@ export default function EventDetailPage() {
   const router = useRouter();
   const event = mockEvents.find((item) => item.id === Number(params.id));
   const [favorite, setFavorite] = useState(false);
+  const [favoriteOff, setFavoriteOff] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(ticketCategories.length === 1 ? ticketCategories[0].id : null);
   const [count, setCount] = useState(1);
 
@@ -77,7 +78,7 @@ export default function EventDetailPage() {
             <button type="button" className={styles.heroButton} onClick={() => router.replace("/")} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
             <div className={styles.heroActionGroup}>
               <button type="button" className={styles.heroButton} onClick={shareEvent} aria-label="مشاركة الفعالية"><EventIcon name="share" /></button>
-              <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""}`} onClick={() => setFavorite((value) => !value)} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} />{favorite && <><span className={styles.favoriteRing} aria-hidden="true" /><span className={styles.favoriteSparks} aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span></>}</button>
+              <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""} ${favoriteOff ? styles.favoriteOff : ""}`} onClick={() => { if (favorite) { setFavoriteOff(true); window.setTimeout(() => setFavoriteOff(false), 180); } else { setFavoriteOff(false); } setFavorite((value) => !value); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} />{favorite && <><span className={styles.favoriteRing} aria-hidden="true" /><span className={styles.favoriteSparks} aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span></>}</button>
             </div>
           </div>
           <div className={styles.heroCaption}>
