@@ -94,7 +94,7 @@ export default function NotificationsPage() {
           </span>
           {notice.unread && <span className={styles.notificationUnreadDot} aria-hidden="true" />}
         </article>;
-        return notice.kind === "accepted" ? <button type="button" className={styles.notificationActionCard} key={notice.id} onClick={() => openAccepted(notice)} aria-label={notice.title + "، فتح التذكرة"}>{card}<span className={styles.notificationTicketHint}><Ticket aria-hidden="true" /> عرض التذكرة</span></button> : <div key={notice.id}>{card}</div>;
+        return notice.kind === "accepted" ? <div role="button" tabIndex={0} className={styles.notificationActionCard} key={notice.id} onClick={() => openAccepted(notice)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openAccepted(notice); } }} aria-label={notice.title + "، فتح التذكرة"}>{card}<span className={styles.notificationTicketHint}><Ticket aria-hidden="true" /> عرض التذكرة</span></div> : <div key={notice.id}>{card}</div>;
       })}
     </div> : <div className={styles.notificationsEmpty}><Bell aria-hidden="true" /><p>{tab === "unread" ? "لا توجد إشعارات غير مقروءة" : "لا توجد إشعارات مقروءة"}</p></div>}
   </main>;
