@@ -22,7 +22,19 @@ function CategoryIcon({ category }: { category: string }) {
 
 function EventThumb({ event }: { event: (typeof mockEvents)[number] }) {
   const [loaded, setLoaded] = useState(false);
-  return <div className={s.thumb} aria-hidden="true">
+  const [isVisible, setIsVisible] = useState(false);
+  const thumbRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = thumbRef.current;
+    if (!node || !("IntersectionObserver" in window)) {
+      setIsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setIsVisible(Boolean(entry?.isIntersecting)), { rootMargin: "100px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={thumbRef} data-visible={isVisible} className={s.thumb} aria-hidden="true">
     <div className={s.thumbArt}><CategoryIcon category={event.category} /></div>
     {event.image && !loaded && <span className={s.thumbSkeleton} />}
     {event.image && <img className={`${s.thumbImage} ${loaded ? s.thumbImageLoaded : ""}`} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />}
@@ -58,6 +70,9 @@ export default function HaddirHome() {
   const [query, setQuery] = useState("");
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [featureVisible, setFeatureVisible] = useState(true);
+  const [documentVisible, setDocumentVisible] = useState(true);
+  const featureRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -117,10 +132,25 @@ export default function HaddirHome() {
   }, []);
 
   useEffect(() => {
-    if (paused || mockEvents.length < 2) return;
+    const node = featureRef.current;
+    if (!node || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setFeatureVisible(Boolean(entry?.isIntersecting)));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const updateVisibility = () => setDocumentVisible(document.visibilityState === "visible");
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
+
+  useEffect(() => {
+    if (paused || !featureVisible || !documentVisible || mockEvents.length < 2) return;
     const timer = setInterval(() => setSlide((current) => (current + 1) % mockEvents.length), 3000);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, [paused, featureVisible, documentVisible]);
 
   const pauseAndResume = () => {
     setPaused(true);
@@ -163,6 +193,7 @@ export default function HaddirHome() {
           <a href="#events">كل الفعاليات ‹</a>
         </div>
         <div
+          ref={featureRef}
           className={s.feature}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
