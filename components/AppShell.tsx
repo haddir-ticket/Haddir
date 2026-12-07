@@ -239,6 +239,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const pointer = pointerRef.current;
     if (!pointer || pointer.pointerId !== event.pointerId) return;
     clearCapsuleHold();
+    suppressNavClickRef.current = false;
     if (pointer.started) settleCapsule(pointer.originalIndex, false);
     else pointerRef.current = null;
   };
@@ -251,7 +252,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => () => {
-    clearCapsuleHold();
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = null;
     if (capsuleRafRef.current !== null) cancelAnimationFrame(capsuleRafRef.current);
   }, []);
 
