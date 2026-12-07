@@ -7,7 +7,7 @@
 .heroArtwork span{font-size:clamp(26px,8vw,54px);font-weight:800;letter-spacing:8px;opacity:.2}
 .heroArtwork b{position:absolute;top:35%;right:12%;font-size:14px;letter-spacing:3px;color:var(--white-55)}
 .heroShade{position:absolute;inset:0;background:linear-gradient(180deg,var(--black-20) 0%,transparent 34%,var(--black-18) 52%,rgba(10,12,25,.82) 100%);pointer-events:none}
-.heroActions{position:absolute;top:16px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;z-index:2;direction:ltr}
+.heroActions{position:absolute;top:16px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;z-index:2}
 .heroActionGroup{display:flex;gap:9px}
 .heroButton{width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.94);color:var(--navy);box-shadow:0 3px 12px var(--black-18);cursor:pointer}
 .heroButton svg{width:22px;height:22px}
