@@ -54,11 +54,11 @@ const roleActions: { role: DemoRole; label: string; icon: typeof CalendarCheck }
 ];
 
 const menuItems = [
-  { label: "تذاكري", icon: Ticket },
-  { label: "المفضلة", icon: Bookmark },
-  { label: "الإشعارات", icon: Bell },
-  { label: "الإعدادات", icon: SlidersHorizontal },
-  { label: "مركز المساعدة", icon: CircleHelp },
+  { label: "تذاكري", icon: Ticket, href: "/tickets" },
+  { label: "المفضلة", icon: Bookmark, href: "/favorites" },
+  { label: "الإشعارات", icon: Bell, href: "/notifications" },
+  { label: "الإعدادات", icon: SlidersHorizontal, href: "" },
+  { label: "مركز المساعدة", icon: CircleHelp, href: "" },
 ];
 
 export default function HaddirHome() {
@@ -254,7 +254,7 @@ export default function HaddirHome() {
             <div className={s.drawerIntro}><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p></div>
             <button className={s.loginButton}><LogIn /> تسجيل الدخول / إنشاء حساب</button>
             <div className={s.drawerGroup}>
-              {menuItems.map(({ label, icon: Icon }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
+              {menuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
             </div>
             <div className={s.drawerGroup}>
               {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${(menuItems.length + i) * 40}ms` } as React.CSSProperties} key={label}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
