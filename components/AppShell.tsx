@@ -75,7 +75,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" />
         <div className={styles.headerActions}><button type="button" className={styles.headerIcon} aria-label="الإشعارات"><Bell /></button><button
           type="button"
-          className={`${styles.headerIcon} ${styles.themeToggle}`}
+          className={`${styles.headerIcon} ${styles.themeToggle} ${coinFlipping ? styles.themeToggleFlipping : ""}`}
           onClick={() => {
             if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
               setCoinFlipping(false);
