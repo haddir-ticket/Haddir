@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { CalendarDays, MapPin } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
@@ -49,6 +49,70 @@ export default function EventDetailPage() {
   const [favoriteOff, setFavoriteOff] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(ticketCategories.length === 1 ? ticketCategories[0].id : null);
   const [count, setCount] = useState(1);
+  const [rolling, setRolling] = useState(false);
+  const [rollingFrom, setRollingFrom] = useState(1);
+  const [rollDirection, setRollDirection] = useState<"up" | "down">("up");
+  const [bumpTick, setBumpTick] = useState(0);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdStartedAt = useRef(0);
+  const holdDirection = useRef(-1);
+  const pointerStepActive = useRef(false);
+  const suppressPointerClick = useRef(false);
+  const previousCount = useRef(count);
+
+  useEffect(() => {
+    if (count === previousCount.current) return;
+    setRollingFrom(previousCount.current);
+    setRollDirection(count > previousCount.current ? "up" : "down");
+    previousCount.current = count;
+    setRolling(true);
+    const timer = window.setTimeout(() => setRolling(false), 250);
+    return () => window.clearTimeout(timer);
+  }, [count]);
+
+  const stopHold = () => {
+    if (holdTimer.current) window.clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    pointerStepActive.current = false;
+  };
+
+  const stepCount = (direction: -1 | 1) => {
+    setCount((value) => {
+      const next = Math.max(1, Math.min(5, value + direction));
+      if (next === value || next === 1 || next === 5) setBumpTick((tick) => tick + 1);
+      return next;
+    });
+  };
+
+  const scheduleHoldStep = () => {
+    const elapsed = Date.now() - holdStartedAt.current;
+    const delay = Math.max(65, 280 - Math.floor(elapsed / 550) * 35);
+    holdTimer.current = window.setTimeout(() => {
+      stepCount(holdDirection.current as -1 | 1);
+      if (pointerStepActive.current) scheduleHoldStep();
+    }, delay);
+  };
+
+  const startHold = (direction: -1 | 1, event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    stopHold();
+    pointerStepActive.current = true;
+    suppressPointerClick.current = true;
+    holdDirection.current = direction;
+    holdStartedAt.current = Date.now();
+    stepCount(direction);
+    holdTimer.current = window.setTimeout(scheduleHoldStep, 360);
+  };
+
+  const onCounterKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key === "ArrowUp") { event.preventDefault(); stepCount(1); }
+    else if (event.key === "ArrowDown") { event.preventDefault(); stepCount(-1); }
+    else if (event.key === "PageUp") { event.preventDefault(); setCount(5); if (count === 5) setBumpTick((tick) => tick + 1); }
+    else if (event.key === "PageDown") { event.preventDefault(); setCount(1); if (count === 1) setBumpTick((tick) => tick + 1); }
+    else if (event.key === "Home") { event.preventDefault(); setCount(1); if (count === 1) setBumpTick((tick) => tick + 1); }
+    else if (event.key === "End") { event.preventDefault(); setCount(5); if (count === 5) setBumpTick((tick) => tick + 1); }
+  };
 
   useEffect(() => {
     window.history.pushState({ eventDetailGuard: true }, "", window.location.href);
@@ -119,11 +183,26 @@ export default function EventDetailPage() {
 
         {selectedTicket && <section className={styles.quantityCard} aria-label="عدد التذاكر والإجمالي">
           <div className={styles.counter}>
-            <button type="button" onClick={() => setCount((value) => Math.max(1, value - 1))} disabled={count <= 1} aria-label="تقليل العدد">−</button>
-            <strong>{count}</strong>
-            <button type="button" onClick={() => setCount((value) => Math.min(5, value + 1))} disabled={count >= 5} aria-label="زيادة العدد">+</button>
+            <button type="button" onPointerDown={(event) => startHold(-1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(-1); }} disabled={count <= 1} aria-label="تقليل العدد">−</button>
+            <strong
+              className={`${styles.odometer} ${rolling ? (rollDirection === "up" ? styles.rollUp : styles.rollDown) : ""} ${bumpTick ? styles.counterBump : ""}`}
+              key={bumpTick}
+              role="spinbutton"
+              tabIndex={0}
+              aria-valuemin={1}
+              aria-valuemax={5}
+              aria-valuenow={count}
+              onKeyDown={onCounterKeyDown}
+            >
+              <span className={styles.digitWindow} aria-hidden="true">
+                {rolling && <span className={styles.digitOld}>{rollingFrom}</span>}
+                <span className={styles.digitNew}>{count}</span>
+              </span>
+              <span className={styles.counterAccessibleValue}>{count}</span>
+            </strong>
+            <button type="button" onPointerDown={(event) => startHold(1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(1); }} disabled={count >= 5} aria-label="زيادة العدد">+</button>
           </div>
-          <div className={styles.total}><span>الإجمالي</span><strong>{formatPrice(selectedTicket.price * count)}</strong></div>
+          <div className={styles.total}><span>الإجمالي</span><strong key={`${selectedTicket.id}-${count}`} className={styles.totalAmount}>{formatPrice(selectedTicket.price * count)}</strong></div>
         </section>}
       </div>
 
