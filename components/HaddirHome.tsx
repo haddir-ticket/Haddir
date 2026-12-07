@@ -224,7 +224,7 @@ export default function HaddirHome() {
             </div>
             <footer className={s.drawerFooter}>
               <strong>حاضر... خليك حاضر</strong>
-              <small>© 2026 حاضر</small>
+              <small>© <a href="https://haddir.net" target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>haddir.net</a> 2026</small>
             </footer>
           </aside>
         </div>
