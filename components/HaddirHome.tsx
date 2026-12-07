@@ -150,12 +150,6 @@ export default function HaddirHome() {
     return () => document.removeEventListener("visibilitychange", updateVisibility);
   }, []);
 
-  useEffect(() => {
-    if (paused || !featureVisible || !documentVisible || mockEvents.length < 2) return;
-    const timer = setInterval(() => changeFeatureSlide((slide + 1) % mockEvents.length, "next"), 3000);
-    return () => clearInterval(timer);
-  }, [paused, featureVisible, documentVisible, changeFeatureSlide]);
-
   const changeFeatureSlide = useCallback((next: number, direction: "next" | "previous") => {
     if (next === slide) return;
     if (slideTransitionTimer.current) clearTimeout(slideTransitionTimer.current);
@@ -169,6 +163,12 @@ export default function HaddirHome() {
       slideTransitionTimer.current = null;
     }, 450);
   }, [slide]);
+
+  useEffect(() => {
+    if (paused || !featureVisible || !documentVisible || mockEvents.length < 2) return;
+    const timer = setInterval(() => changeFeatureSlide((slide + 1) % mockEvents.length, "next"), 3000);
+    return () => clearInterval(timer);
+  }, [paused, featureVisible, documentVisible, changeFeatureSlide]);
 
   useEffect(() => () => {
     if (slideTransitionTimer.current) clearTimeout(slideTransitionTimer.current);
