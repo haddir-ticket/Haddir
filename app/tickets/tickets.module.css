@@ -121,7 +121,6 @@
 .sheetHandle{width:42px;height:4px;border-radius:99px;background:var(--text-muted);opacity:.35;margin:2px auto 16px;margin:1px auto 10px}
 .ticketDocument{width:100%;padding:22px 18px 18px;border-radius:24px;background:var(--white);color:var(--navy);box-shadow:0 8px 28px var(--black-14);direction:rtl;padding:16px 15px 12px;border-radius:20px}
 .ticketDocHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;min-height:30px}
-.ticketDocBrand{font-size:17px;font-weight:800;letter-spacing:.1px;color:var(--navy);font-size:15px}
 .ticketDocLogo{display:block;height:24px;width:auto;max-width:112px;object-fit:contain;flex:0 0 auto}
 .ticketDocStatus{display:inline-flex;align-items:center;justify-content:center;padding:6px 11px;border-radius:999px;background:var(--lime);color:var(--navy);font-size:11px;line-height:1.4;font-weight:700;white-space:nowrap;padding:4px 9px;font-size:10px}
 .ticketDocDashed{margin:17px 0;border-top:1px dashed var(--ticket-doc-divider);margin:11px 0}
@@ -143,7 +142,6 @@
 .sheet .saveTicket{margin:14px 0 0;margin:10px 0 0;min-height:44px}
 @media(max-width:380px){
   .ticketDocument{padding:20px 14px 16px;padding:14px 12px 10px}
-  .ticketDocBrand{font-size:15px;font-size:14px}
   .ticketDocHeading h2{font-size:19px;font-size:17px}
   .ticketDetailsGrid{column-gap:10px;column-gap:8px;row-gap:8px;margin:12px 0 10px}
   .ticketDetailsGrid>div>b{font-size:11px;font-size:10px}
