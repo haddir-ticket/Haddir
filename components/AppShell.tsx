@@ -134,10 +134,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
     </header>}
     <div className={styles.pageTransition} key={pathname}>{children}</div>
-    {!pathname.startsWith("/events/") && pathname !== "/notifications" && <nav className={`${styles.bottom} ${visible && !overlayOpen ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي">
-      <Link href="/" prefetch className={pathname === "/" ? styles.activeNav : ""}><Home /><span>الرئيسية</span></Link>
-      <Link href="/tickets" prefetch className={pathname.startsWith("/tickets") ? styles.activeNav : ""}><Ticket /><span>تذاكري</span></Link>
-      <Link href="/favorites" prefetch className={pathname.startsWith("/favorites") ? styles.activeNav : ""}><Heart /><span>المفضلة</span></Link>
+    {!pathname.startsWith("/events/") && pathname !== "/notifications" && <nav dir="rtl" className={`${styles.bottom} ${pathname.startsWith("/tickets") ? styles.navTickets : pathname.startsWith("/favorites") ? styles.navFavorites : styles.navHome} ${visible && !overlayOpen ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي">
+      <Link href="/" prefetch aria-current={pathname === "/" ? "page" : undefined} className={pathname === "/" ? styles.activeNav : ""}><Home /><span>الرئيسية</span></Link>
+      <Link href="/tickets" prefetch aria-current={pathname.startsWith("/tickets") ? "page" : undefined} className={pathname.startsWith("/tickets") ? styles.activeNav : ""}><Ticket /><span>تذاكري</span></Link>
+      <Link href="/favorites" prefetch aria-current={pathname.startsWith("/favorites") ? "page" : undefined} className={pathname.startsWith("/favorites") ? styles.activeNav : ""}><Heart /><span>المفضلة</span></Link>
     </nav>}
   </>;
 }
