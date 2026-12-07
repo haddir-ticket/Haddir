@@ -247,7 +247,7 @@ export default function HaddirHome() {
               <p><MapPin /> {mockEvents[previousSlideIndex].place}</p>
               <strong>{mockEvents[previousSlideIndex].price}</strong>
             </div>
-          </div>
+          </div>}
           <div className={s.dots}>
             {mockEvents.map((event, i) => (
               <button key={event.id} className={i === slide ? s.activeDot : s.dot}
