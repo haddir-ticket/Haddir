@@ -81,7 +81,7 @@ export default function NotificationsPage() {
     </div>
     {visibleNotices.length ? <div className={styles.notificationList}>
       {visibleNotices.map((notice) => {
-        const card = <article className={styles.notificationCard}>
+        const card = <article className={`${styles.notificationCard} ${notice.unread ? styles.notificationCardUnread : ""}`}>
           <span className={styles.notificationTypeIcon} data-kind={notice.kind}><NoticeIcon kind={notice.kind} /></span>
           <span className={styles.notificationCardContent}>
             <span className={styles.notificationCardTop}><strong>{notice.title}</strong><time>{formatNoticeTime(notice.ageMinutes)}</time></span>
