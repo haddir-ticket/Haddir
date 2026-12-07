@@ -70,3 +70,31 @@
 @keyframes favoriteSparkFly{0%{opacity:0;transform:rotate(var(--spark-angle)) translateY(0) scale(.7)}20%{opacity:1}100%{opacity:0;transform:rotate(var(--spark-angle)) translateY(-19px) scale(.25)}}
 @keyframes favoriteHeartShrink{0%{transform:scale(1)}45%{transform:scale(.82)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.favoriteActive svg,.favoriteOff svg,.favoriteRing,.favoriteSparks i{animation:none!important}.heroButton svg{transition:none!important}.favoriteActive svg{transform:none!important}}
+
+
+/* Ticket quantity odometer */
+.counter{gap:12px;flex-shrink:0}
+.counter button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.counter button:focus-visible{outline:2px solid var(--blue-bright);outline-offset:3px}
+.counter button:disabled{opacity:.3;background:var(--border-subtle);color:var(--text-muted)}
+.odometer{position:relative;display:inline-grid;place-items:center;width:2ch;height:1.45em;min-width:2ch;overflow:hidden;isolation:isolate;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.45;cursor:default;border-radius:5px;outline:none}
+.odometer:focus-visible{outline:2px solid var(--blue-bright);outline-offset:2px}
+.digitWindow{position:absolute;inset:0;display:block;overflow:hidden}
+.digitOld,.digitNew{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;font-variant-numeric:tabular-nums}
+.digitOld{opacity:0}
+.digitNew{transform:translateY(0);opacity:1}
+.rollUp .digitOld{animation:odometerOutUp 250ms ease both}
+.rollUp .digitNew{animation:odometerInUp 250ms ease both}
+.rollDown .digitOld{animation:odometerOutDown 250ms ease both}
+.rollDown .digitNew{animation:odometerInDown 250ms ease both}
+@keyframes odometerOutUp{from{transform:translateY(0);opacity:1}to{transform:translateY(-100%);opacity:0}}
+@keyframes odometerInUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes odometerOutDown{from{transform:translateY(0);opacity:1}to{transform:translateY(100%);opacity:0}}
+@keyframes odometerInDown{from{transform:translateY(-100%);opacity:0}to{transform:translateY(0);opacity:1}}
+.counterBump{animation:counterSoftBump 280ms ease both}
+@keyframes counterSoftBump{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-1.5px)}}
+.counterAccessibleValue{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.totalAmount{display:inline-block;animation:totalAmountIn 200ms ease both;font-variant-numeric:tabular-nums}
+@keyframes totalAmountIn{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:360px){.quantityCard{gap:8px;padding:12px}.counter{gap:8px}.counter button{width:32px;height:32px}.total strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.rollUp .digitOld,.rollUp .digitNew,.rollDown .digitOld,.rollDown .digitNew,.counterBump,.totalAmount{animation:none!important}.digitOld{display:none}.digitNew{transform:none!important;opacity:1!important}}
