@@ -29,9 +29,9 @@ const DRAWER_LINK_URLS = {
   about: "#",
   terms: "#",
   privacy: "#",
-  facebook: "#",
-  tiktok: "#",
-  email: "#",
+  facebook: "https://www.facebook.com/haddir.ticket",
+  tiktok: "https://www.tiktok.com/@haddir.ticket",
+  email: "mailto:haddir.ticket@gmail.com",
 };
 
 const drawerLinks = [
@@ -276,7 +276,7 @@ export default function HaddirHome() {
               {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${(menuItems.length + i) * 40}ms` } as React.CSSProperties} key={label}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
             </div>
             <div className={s.drawerUtilityLinks}>
-              {drawerLinks.map(({ label, icon: Icon, href }) => <a className={s.drawerUtilityLink} href={href} key={label}><Icon />{label}</a>)}
+              {drawerLinks.map(({ label, icon: Icon, href }) => { const opensNewTab = href === DRAWER_LINK_URLS.facebook || href === DRAWER_LINK_URLS.tiktok; return <a className={s.drawerUtilityLink} href={href} key={label} target={opensNewTab ? "_blank" : undefined} rel={opensNewTab ? "noopener noreferrer" : undefined}><Icon />{label}</a>; })}
             </div>
             <footer className={s.drawerFooter}>
               <strong>حاضر... خليك حاضر</strong>
