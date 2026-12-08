@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronDown, Copy, Check } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
@@ -25,7 +25,6 @@ export default function EventPaymentPage() {
   const [receipt, setReceipt] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-  const transferCardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!event) return;
@@ -125,7 +124,7 @@ export default function EventPaymentPage() {
         </section>
 
         {selectedMethod && <>
-          <section ref={transferCardRef} className={styles.transferCard} aria-live="polite">
+          <section className={styles.transferCard} aria-live="polite">
             <h2>بيانات التحويل</h2>
             <div className={styles.transferService}><span>الخدمة</span><strong>{selectedMethod}</strong></div>
             <div className={styles.accountBlock}>
