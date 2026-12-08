@@ -13,7 +13,7 @@ export default function PaymentSuccessDialog({ onClose, isLoading }: Props) {
       </> : <>
         <div className={styles.successIcon}><CheckCircle2 aria-hidden="true" /></div>
         <h2 id="payment-success-title">تم إكمال الحجز</h2>
-        <p>سيصلكم التذكرة بعد مراجعة طلب الحجز والتأكد من الدفع.</p>
+        <p>تم استلام طلبك، وستصلك التذكرة بعد مراجعة الدفع.</p>
         <button type="button" className={styles.dialogButton} onClick={onClose}>موافق</button>
       </>}
     </section>
