@@ -1,0 +1,129 @@
+.bottom{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;right:12px;width:auto;max-width:440px;margin-inline:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 8px;background:var(--glass-fallback);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);border-radius:999px;z-index:40;transition:transform 200ms ease,opacity 200ms ease;will-change:transform,opacity}
+.bottomHidden{transform:translateY(calc(100% + 18px));opacity:0;pointer-events:none}
+.bottom a{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;border:0;border-radius:999px;padding:13px 4px;background:transparent;color:var(--text-primary);font-size:11px;text-decoration:none;white-space:nowrap;transition:background 240ms ease,color 240ms ease,transform 180ms ease}
+.bottom .activeNav{background:var(--lime);color:var(--navy);font-weight:700}
+.bottom svg{width:18px;height:18px}
+:root[data-theme="dark"] .bottom{background:var(--glass-bg);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.pageTransition{animation:routeFadeIn 180ms ease both}
+@keyframes routeFadeIn{from{opacity:.72}to{opacity:1}}
+
+
+.header{height:calc(72px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0;position:sticky;top:0;left:0;right:0;z-index:40;width:100vw;margin-inline:calc(50% - 50vw);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:var(--glass-bg);border:0;border-bottom:1px solid var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.header h1{grid-column:1/-1;width:100%;margin:0;text-align:right;font-size:20px;font-weight:700}
+.headerIcon{width:40px;height:40px;display:inline-grid;place-items:center;border:0;border-radius:14px;background:var(--transparent);cursor:pointer}
+.headerIcon svg{width:20px;height:20px}
+.headerIcon:focus-visible{outline:2px solid var(--lime,#E3FF3B);outline-offset:3px}
+.headerIcon.notificationsUnread{position:relative;overflow:visible;touch-action:manipulation}
+.notificationBell{display:inline-flex;align-items:center;justify-content:center;transform-origin:50% 15%}
+.notificationsUnread .notificationBell{animation:notificationBellShake 3s linear infinite}
+.notificationDot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#E5484D;box-shadow:0 0 5px rgba(229,72,77,.45);pointer-events:none}
+.notificationsUnread .notificationDot{animation:notificationDotPulse 3s ease-in-out infinite}
+.notificationDot:before{content:"";position:absolute;inset:-2px;border:1px solid #E5484D;border-radius:50%;opacity:0;transform:scale(.7);pointer-events:none}
+.notificationsUnread .notificationDot:before{animation:notificationDotRing 3s ease-out infinite}
+@keyframes notificationBellShake{0%,20%,100%{transform:rotate(0)}2%{transform:rotate(-14deg)}4%{transform:rotate(14deg)}6%{transform:rotate(-11deg)}8%{transform:rotate(8deg)}10%{transform:rotate(-5deg)}12%{transform:rotate(3deg)}15%{transform:rotate(-1deg)}17%{transform:rotate(0)}}
+@keyframes notificationDotPulse{0%,20%,100%{transform:scale(1)}6%{transform:scale(1.12)}12%{transform:scale(1.04)}}
+@keyframes notificationDotRing{0%{opacity:.65;transform:scale(.7)}12%{opacity:.35;transform:scale(1.25)}20%{opacity:0;transform:scale(1.8)}100%{opacity:0;transform:scale(1.8)}}
+.brandLogo{grid-column:2;justify-self:center;height:32px;width:auto}
+.headerActions{grid-column:3;display:flex;justify-content:flex-end;align-items:center}
+
+
+.menuGlyph{position:relative;width:22px;height:22px;display:block}
+.menuGlyph svg{position:absolute;inset:1px;width:20px;height:20px;transition:transform 260ms cubic-bezier(.22,1,.36,1),opacity 180ms ease}
+
+.menuGlyph svg:last-child{opacity:0;transform:translateX(7px) rotate(-35deg) scale(.65)}
+
+.menuButtonOpen .menuGlyph svg:last-child{opacity:1;transform:translateX(0) rotate(0) scale(1)}
+@media(prefers-reduced-motion:reduce){.bottom,.bottom a,.pageTransition{animation:none;transition:none}.menuGlyph svg{transition:none}}
+
+
+/* Restore visible hamburger at the RTL header's right edge */
+.menuButton{position:relative;overflow:hidden;grid-column:1;justify-self:start}
+.menuGlyph svg:first-child{opacity:1;transform:rotate(0) scale(1);opacity:1;transform:none}
+.menuButtonOpen .menuGlyph svg:first-child{opacity:0;transform:translateX(-7px) rotate(35deg) scale(.65);opacity:1;transform:none}
+
+
+/* Home theme switch: a compact, non-layout-shifting flip coin */
+.themeToggle{position:relative;isolation:isolate;overflow:visible;border-radius:50%;flex:0 0 40px;width:40px;height:40px;padding:0;background:transparent;touch-action:manipulation}
+.themeToggle:focus-visible{outline:2px solid var(--lime,#E3FF3B);outline-offset:3px}
+.themeCoin{position:absolute;inset:10px;width:20px;height:20px;display:block;border-radius:50%;transform:rotateY(0deg);transform-style:preserve-3d;transition:transform 160ms ease;z-index:1}
+.themeCoinDark{transform:rotateY(180deg)}
+.coinFaceFront,.coinFaceBack{position:absolute;inset:0;display:block;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.coinFaceFront{transform:rotateY(0deg)}
+.coinFaceBack{transform:rotateY(180deg)}
+.coinFaceFront svg,.coinFaceBack svg{display:block;width:100%;height:100%;overflow:visible}
+.themeCoinFlipping{transition:none}
+.themeCoinFlipping:not(.themeCoinFromDark){animation:themeCoinFlipLight 700ms cubic-bezier(.2,.8,.2,1) both}
+.themeCoinFlipping.themeCoinFromDark{animation:themeCoinFlipDark 700ms cubic-bezier(.2,.8,.2,1) both}
+@keyframes themeCoinFlipLight{0%{transform:translateY(0) rotateY(0deg)}18%{transform:translateY(-7px) rotateY(110deg)}55%{transform:translateY(-8px) rotateY(390deg)}100%{transform:translateY(0) rotateY(540deg)}}
+@keyframes themeCoinFlipDark{0%{transform:translateY(0) rotateY(180deg)}18%{transform:translateY(-7px) rotateY(290deg)}55%{transform:translateY(-8px) rotateY(570deg)}100%{transform:translateY(0) rotateY(720deg)}}
+@media(prefers-reduced-motion:reduce){.notificationsUnread .notificationBell,.notificationsUnread .notificationDot,.notificationsUnread .notificationDot:before{animation:none!important}.notificationDot:before{display:none}.themeCoinFlipping,.themeCoinFlipping:not(.themeCoinFromDark),.themeCoinFlipping.themeCoinFromDark{animation:none!important}.themeCoin,.themeCoinDark{transition:none}}
+
+/* Notifications screen */
+.notificationsPage{min-height:100dvh;padding:0 16px calc(32px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto;color:var(--text-primary)}
+.notificationsHeader{position:sticky;top:0;z-index:15;margin-inline:calc(50% - 50vw);width:100vw;min-height:64px;padding:env(safe-area-inset-top) 18px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--glass-bg);border-bottom:1px solid var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.notificationsHeader h1{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+.notificationBack{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0;border:0;background:transparent;color:var(--text-primary);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.notificationBack svg{width:18px;height:18px;stroke-width:2.2}
+.notificationsTools{display:flex;justify-content:flex-start;padding:15px 0 10px}
+.markAllRead{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--blue-deep);font-size:12px;font-weight:700;cursor:pointer}
+:root[data-theme="dark"] .markAllRead{color:#8DA8FF}
+.markAllRead svg{width:17px;height:17px}
+.markAllRead:disabled{opacity:.4;cursor:default}
+.notificationTabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;margin:0 0 16px;border:1px solid var(--glass-border);border-radius:17px;background:var(--glass-bg);box-shadow:var(--glass-shadow)}
+.notificationTabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 6px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--text-primary);font-size:12px;font-weight:700}
+.notificationTabs button span{min-width:21px;height:21px;padding:0 5px;display:inline-grid;place-items:center;border-radius:999px;background:color-mix(in srgb,var(--text-primary) 9%,transparent);font-size:11px;font-variant-numeric:tabular-nums}
+.notificationTabs .notificationTabActive{background:linear-gradient(110deg,var(--blue-deep),var(--blue-bright));color:var(--white);box-shadow:0 5px 14px rgba(58,78,251,.2)}
+.notificationTabs .notificationTabActive span{background:rgba(255,255,255,.2);color:var(--white)}
+.notificationList{display:grid;gap:11px}
+.notificationActionCard{position:relative;display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:inherit;cursor:pointer}
+.notificationCard{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;gap:11px;padding:15px 13px;border:1px solid var(--glass-border);border-radius:19px;background:var(--white);color:var(--navy);box-shadow:0 5px 17px rgba(37,41,67,.06);text-align:right}
+:root[data-theme="dark"] .notificationCard{background:var(--navy);color:var(--white);border-color:rgba(255,255,255,.1);box-shadow:0 6px 18px rgba(0,0,0,.16)}
+.notificationCardUnread{background:color-mix(in srgb,var(--blue-bright) 7%,var(--white));border-color:rgba(51,164,250,.2)}
+:root[data-theme="dark"] .notificationCardUnread{background:color-mix(in srgb,var(--blue-bright) 12%,var(--navy));border-color:rgba(51,164,250,.2)}
+.notificationActionCard .notificationCard{padding-bottom:43px}
+.notificationCardContent{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.notificationCardTop{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.notificationCardTop strong{font-size:13px;font-weight:800;line-height:1.5}
+.notificationCardTop time{flex:0 0 auto;color:var(--text-muted);font-size:10px;line-height:1.8;white-space:nowrap}
+.notificationBody,.notificationReason{font-size:11px;line-height:1.75;color:var(--text-muted)}
+:root[data-theme="dark"] .notificationBody,:root[data-theme="dark"] .notificationReason{color:rgba(255,255,255,.7)}
+.notificationTypeIcon{width:40px;height:40px;display:grid;place-items:center;border-radius:14px;background:#DEE0ED;color:#777D91}
+.notificationTypeIcon svg{width:21px;height:21px;stroke-width:2.1}
+.notificationTypeIcon[data-kind="accepted"]{background:rgba(35,166,109,.12);color:#23A66D}
+.notificationTypeIcon[data-kind="rejected"]{background:rgba(229,72,77,.12);color:#E5484D}
+.notificationTypeIcon[data-kind="reminder"]{background:rgba(51,164,250,.13);color:var(--blue-bright)}
+.notificationTypeIcon[data-kind="system"]{background:rgba(140,146,166,.14);color:#8C92A6}
+.markOneRead{display:inline-flex;align-items:center;min-height:27px;margin-top:2px;color:var(--blue-deep);font-size:11px;font-weight:800;cursor:pointer}
+:root[data-theme="dark"] .markOneRead{color:#8DA8FF}
+.notificationBooking{font-size:11px;font-weight:700;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.notificationReason{display:block;padding:7px 9px;border-radius:10px;background:rgba(229,72,77,.07);color:#E5484D}
+.notificationTicketHint{position:absolute;right:66px;bottom:12px;display:inline-flex;align-items:center;gap:6px;color:var(--blue-deep);font-size:11px;font-weight:800}
+.notificationTicketHint svg{width:15px;height:15px}
+:root[data-theme="dark"] .notificationTicketHint{color:#8DA8FF}
+.notificationsEmpty{min-height:34vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text-muted);text-align:center}
+.notificationsEmpty svg{width:35px;height:35px;opacity:.55}
+.notificationsEmpty p{margin:0;font-size:13px}
+.notificationBack:focus-visible,.markAllRead:focus-visible,.notificationTabs button:focus-visible,.markOneRead:focus-visible,.notificationActionCard:focus-visible{outline:2px solid var(--blue-bright);outline-offset:3px}
+@media(max-width:360px){.notificationsPage{padding-inline:12px}.notificationsHeader{padding-inline:12px}.notificationsHeader h1{font-size:16px}.notificationBack{font-size:11px}.notificationCard{padding:13px 10px;grid-template-columns:36px minmax(0,1fr);gap:9px}.notificationTypeIcon{width:36px;height:36px}.notificationCardTop strong{font-size:12px}.notificationCardTop time{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.notificationsHeader,.notificationTabs button{transition:none}}
+
+/* Bottom navigation active capsule transition */
+.bottom{direction:rtl;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.45);box-shadow:0 4px 16px rgba(37,41,67,.1);border-radius:999px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);isolation:isolate}
+:root[data-theme="dark"] .bottom{background:rgba(47,51,84,.8);border:0;box-shadow:0 4px 18px rgba(0,0,0,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.bottom::before{content:"";position:absolute;z-index:0;top:6px;bottom:6px;right:8px;width:calc((100% - 16px)/3);border-radius:999px;background:#E3FF3B;transform:translateX(0);transition:transform 250ms ease,width 250ms ease;pointer-events:none}
+.bottom.navTickets::before{transform:translateX(-100%)}
+.bottom.navFavorites::before{transform:translateX(-200%)}
+.bottom a{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:13px 4px;background:transparent;color:#252943;font-size:11px;font-weight:500;transition:none}
+:root[data-theme="dark"] .bottom a{color:#fff}
+:root[data-theme="dark"] .bottom .activeNav{color:#252943}
+.bottom .activeNav{background:transparent;color:#252943;font-weight:800}
+.bottom a svg{width:18px;height:18px;flex:0 0 18px;color:currentColor;stroke-width:2}
+.bottom a span{display:block;flex:0 0 auto;width:0;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transform:translateX(4px);transition:width 250ms ease,max-width 250ms ease,opacity 250ms ease,transform 250ms ease}
+.bottom .activeNav span{width:70px;max-width:70px;opacity:1;transform:translateX(0)}
+@media(prefers-reduced-motion:reduce){.bottom::before,.bottom a span{transition:none!important}}
+
+
+/* Bottom navigation capsule drag mechanics */
+.bottom{touch-action:pan-y}
+.bottom::before{will-change:transform}
+.bottom.bottomDragging::before{transition:none!important;transform:translateX(var(--capsule-translate,0px))}

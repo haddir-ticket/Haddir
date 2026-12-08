@@ -1,0 +1,100 @@
+.page{min-height:100dvh;max-width:760px;margin:0 auto;padding:0 16px calc(76px + env(safe-area-inset-bottom));color:var(--text-primary);position:relative}
+.content{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
+.hero{height:clamp(310px,58vh,430px);min-height:310px;border-radius:26px;position:relative;overflow:hidden;color:#fff;background:linear-gradient(145deg,var(--blue-bright),var(--blue-deep) 56%,var(--navy));isolation:isolate}
+.heroImage{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.heroArtwork{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,var(--blue-bright),transparent 42%),linear-gradient(145deg,var(--blue-deep),var(--navy))}
+.heroArtwork:before{content:"";position:absolute;width:220px;height:220px;border:1px solid var(--white-24);border-radius:50%;box-shadow:0 0 0 32px var(--white-05),0 0 0 64px var(--white-05)}
+.heroArtwork span{font-size:clamp(26px,8vw,54px);font-weight:800;letter-spacing:8px;opacity:.2}
+.heroArtwork b{position:absolute;top:35%;right:12%;font-size:14px;letter-spacing:3px;color:var(--white-55)}
+.heroShade{position:absolute;inset:0;background:linear-gradient(180deg,var(--black-20) 0%,transparent 34%,var(--black-18) 52%,rgba(10,12,25,.82) 100%);pointer-events:none}
+.heroActions{position:absolute;top:16px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;z-index:2}
+.heroActionGroup{display:flex;gap:9px}
+.heroButton{width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.94);color:var(--navy);box-shadow:0 3px 12px var(--black-18);cursor:pointer}
+.heroButton svg{width:22px;height:22px}
+.favoriteActive{color:#E5484D}
+.heroCaption{position:absolute;inset:auto 18px 18px;min-height:58px;display:flex;align-items:flex-end;justify-content:flex-start;z-index:2}
+.heroCaption h1{font-size:clamp(20px,5.5vw,28px);line-height:1.45;margin:0;max-width:100%;padding-left:110px;text-align:right;text-shadow:0 2px 12px var(--black-30)}
+.heroCategory{left:18px!important;right:auto!important;bottom:22px!important;max-width:calc(100% - 36px)!important;z-index:3!important}
+.infoCard,.locationCard,.ticketOption,.quantityCard{background:var(--surface);border:1px solid var(--border-subtle);border-radius:20px;box-shadow:0 4px 14px var(--navy-06)}
+.infoCard{display:flex;align-items:center;gap:13px;padding:16px}
+.infoIcon{width:44px;height:44px;flex:0 0 44px;border-radius:15px;display:grid;place-items:center;background:var(--blue-bright-14);color:var(--blue-deep)}
+.infoIcon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.infoCard strong,.locationCard strong{display:block;font-size:14px;line-height:1.5}
+.infoCard span,.locationCard span{display:block;color:var(--text-muted);font-size:12px;margin-top:3px}
+.locationCard{display:flex;align-items:center;gap:13px;padding:16px;color:var(--text-primary);text-decoration:none;min-width:0}
+.locationText{flex:1;min-width:0}
+.locationText strong{overflow-wrap:anywhere}
+.locationCard>svg:last-child{width:22px;height:22px;flex:0 0 22px;color:var(--blue-deep);stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.description,.ticketSection{padding:4px 2px}
+.description h2,.ticketSection h2{font-size:18px;margin:8px 0 10px;font-weight:800}
+.description p{font-size:13px;line-height:1.9;color:var(--text-muted);margin:0}
+.ticketList{display:flex;flex-direction:column;gap:10px}
+.ticketOption{width:100%;min-height:68px;display:flex;align-items:center;gap:11px;padding:14px;text-align:right;color:var(--text-primary);cursor:pointer;transition:border-color 150ms ease,background 150ms ease}
+.ticketOption strong{font-size:13px;font-weight:700}
+.ticketOption>b{margin-right:auto;white-space:nowrap;font-size:13px;direction:rtl}
+.ticketSelected{border:1.5px solid var(--blue-deep);background:var(--blue-bright-14)}
+.radio{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:1.8px solid color-mix(in srgb,var(--text-muted) 55%,transparent);display:grid;place-items:center}
+.radioSelected{background:var(--lime);border-color:var(--lime);color:var(--navy)}
+.radio svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.quantityCard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px}
+.counter{display:flex;align-items:center;gap:14px}
+.counter button{width:34px;height:34px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--page-bg);color:var(--text-primary);font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.counter button:disabled{opacity:.35;cursor:default}
+.counter strong{font-size:15px;min-width:12px;text-align:center}
+.total{text-align:left;display:flex;flex-direction:column;gap:4px}
+.total span{font-size:11px;color:var(--text-muted)}
+.total strong{font-size:14px;white-space:nowrap}
+.bookButton{position:fixed;z-index:45;bottom:calc(16px + env(safe-area-inset-bottom));left:16px;right:16px;width:calc(100% - 32px);max-width:728px;margin-inline:auto;height:56px;border:0;border-radius:999px;background:var(--ticket-used-text);color:var(--white);font-size:16px;font-weight:800;box-shadow:0 7px 20px var(--black-18);cursor:default}
+.bookButtonActive{background:var(--gradient-brand);cursor:pointer}
+@media(min-width:600px){.page{padding-inline:24px}.bookButton{left:24px;right:24px;width:calc(100% - 48px)}.hero{height:430px}}
+@media(prefers-reduced-motion:reduce){.ticketOption{transition:none}}
+
+.heroButton{position:relative;overflow:visible;touch-action:manipulation}
+.heroButton:focus-visible{outline:3px solid #E5484D;outline-offset:3px}
+.heroButton svg{position:relative;z-index:2;transition:transform 160ms ease,fill 160ms ease}
+.favoriteActive svg{animation:favoriteHeartBurst 400ms ease-out both}
+.favoriteRing{position:absolute;inset:7px;border:1.5px solid #E5484D;border-radius:50%;pointer-events:none;z-index:1;animation:favoriteRingExpand 400ms ease-out both}
+.favoriteSparks{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:1}
+.favoriteSparks i{position:absolute;left:50%;top:50%;width:3px;height:5px;border-radius:2px;background:#E5484D;opacity:0;transform:rotate(var(--spark-angle)) translateY(0);animation:favoriteSparkFly 400ms ease-out both}
+.favoriteSparks i:nth-child(1){--spark-angle:0deg}
+.favoriteSparks i:nth-child(2){--spark-angle:45deg}
+.favoriteSparks i:nth-child(3){--spark-angle:90deg}
+.favoriteSparks i:nth-child(4){--spark-angle:135deg}
+.favoriteSparks i:nth-child(5){--spark-angle:180deg}
+.favoriteSparks i:nth-child(6){--spark-angle:225deg}
+.favoriteSparks i:nth-child(7){--spark-angle:270deg}
+.favoriteSparks i:nth-child(8){--spark-angle:315deg}
+.favoriteOff svg{animation:favoriteHeartShrink 180ms ease-out both}
+@keyframes favoriteHeartBurst{0%{transform:scale(1)}25%{transform:scale(.76,.82)}55%{transform:scale(1.16)}75%{transform:scale(.97)}100%{transform:scale(1)}}
+@keyframes favoriteRingExpand{0%{opacity:.85;transform:scale(.55)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes favoriteSparkFly{0%{opacity:0;transform:rotate(var(--spark-angle)) translateY(0) scale(.7)}20%{opacity:1}100%{opacity:0;transform:rotate(var(--spark-angle)) translateY(-19px) scale(.25)}}
+@keyframes favoriteHeartShrink{0%{transform:scale(1)}45%{transform:scale(.82)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.favoriteActive svg,.favoriteOff svg,.favoriteRing,.favoriteSparks i{animation:none!important}.heroButton svg{transition:none!important}.favoriteActive svg{transform:none!important}}
+
+
+/* Ticket quantity odometer */
+.counter{gap:12px;flex-shrink:0}
+.counter button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.counter button:focus-visible{outline:2px solid var(--blue-bright);outline-offset:3px}
+.counter button:disabled{opacity:.3;background:var(--border-subtle);color:var(--text-muted)}
+.odometer{position:relative;display:inline-grid;place-items:center;width:2ch;height:1.45em;min-width:2ch;overflow:hidden;isolation:isolate;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.45;cursor:default;border-radius:5px;outline:none}
+.odometer:focus-visible{outline:2px solid var(--blue-bright);outline-offset:2px}
+.digitWindow{position:absolute;inset:0;display:block;overflow:hidden}
+.digitOld,.digitNew{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;font-variant-numeric:tabular-nums}
+.digitOld{opacity:0}
+.digitNew{transform:translateY(0);opacity:1}
+.rollUp .digitOld{animation:odometerOutUp 250ms ease both}
+.rollUp .digitNew{animation:odometerInUp 250ms ease both}
+.rollDown .digitOld{animation:odometerOutDown 250ms ease both}
+.rollDown .digitNew{animation:odometerInDown 250ms ease both}
+@keyframes odometerOutUp{from{transform:translateY(0);opacity:1}to{transform:translateY(-100%);opacity:0}}
+@keyframes odometerInUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes odometerOutDown{from{transform:translateY(0);opacity:1}to{transform:translateY(100%);opacity:0}}
+@keyframes odometerInDown{from{transform:translateY(-100%);opacity:0}to{transform:translateY(0);opacity:1}}
+.counterBump{animation:counterSoftBump 280ms ease both}
+@keyframes counterSoftBump{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-1.5px)}}
+.counterAccessibleValue{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.totalAmount{display:inline-block;animation:totalAmountIn 200ms ease both;font-variant-numeric:tabular-nums}
+@keyframes totalAmountIn{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:360px){.quantityCard{gap:8px;padding:12px}.counter{gap:8px}.counter button{width:32px;height:32px}.total strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.rollUp .digitOld,.rollUp .digitNew,.rollDown .digitOld,.rollDown .digitNew,.counterBump,.totalAmount{animation:none!important}.digitOld{display:none}.digitNew{transform:none!important;opacity:1!important}}

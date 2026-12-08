@@ -1,0 +1,21 @@
+const FAVORITES_KEY = "haddir-favorites";
+
+export function getFavorites(): number[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(FAVORITES_KEY) || "[]");
+    return Array.isArray(value) ? value.filter((id): id is number => Number.isInteger(id) && id > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function toggleFavorite(id: number): number[] {
+  const current = getFavorites();
+  const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+  try {
+    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent("haddir:favorites-changed", { detail: next }));
+  } catch {}
+  return next;
+}

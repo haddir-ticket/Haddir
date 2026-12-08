@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket } from "lucide-react";
+import styles from "@/components/AppShell.module.css";
+
+type NoticeKind = "accepted" | "rejected" | "reminder" | "system";
+type Notice = { id: number; kind: NoticeKind; title: string; body: string; ageMinutes: number; unread: boolean; ticket?: string; reason?: string };
+
+const sampleNotices: Notice[] = [
+  { id: 1, kind: "accepted", title: "تم قبول الحجز", body: "تم تأكيد حجزك بنجاح. تذكرتك جاهزة في تذاكري.", ageMinutes: 12, unread: true, ticket: "HD-2026-001842" },
+  { id: 2, kind: "rejected", title: "تم رفض الحجز", body: "تعذّر تأكيد الحجز بسبب عدم اكتمال الدفع.", ageMinutes: 94, unread: true, ticket: "HD-2026-001790", reason: "لم يتم استلام الدفع خلال المهلة المحددة." },
+  { id: 3, kind: "reminder", title: "تذكير بفعالية", body: "لا تنسَ فعاليتك القادمة. نتمنى لك وقتاً ممتعاً!", ageMinutes: 165, unread: true },
+  { id: 4, kind: "reminder", title: "تذكير بفعالية", body: "باقي يوم واحد على موعد الفعالية.", ageMinutes: 275, unread: false },
+  { id: 5, kind: "system", title: "إشعار من النظام", body: "تم تحديث سياسة الخصوصية الخاصة بحاضر.", ageMinutes: 490, unread: false },
+  { id: 6, kind: "accepted", title: "تم قبول الحجز", body: "تم قبول حجزك وإضافة التذكرة إلى حسابك.", ageMinutes: 720, unread: false, ticket: "HD-2026-001396" },
+  { id: 7, kind: "system", title: "إشعار من النظام", body: "مرحباً بك في حاضر! اكتشف الفعاليات القادمة.", ageMinutes: 1440, unread: false },
+  { id: 8, kind: "reminder", title: "تذكير بفعالية", body: "اطّلع على تفاصيل الفعالية ومكانها قبل الانطلاق.", ageMinutes: 2880, unread: false },
+];
+
+function formatNoticeTime(ageMinutes: number) {
+  const now = new Date();
+  const date = new Date(now.getTime() - ageMinutes * 60_000);
+  if (ageMinutes < 180) {
+    if (ageMinutes < 60) return "قبل " + Math.max(1, Math.round(ageMinutes)) + " دقيقة";
+    const hours = Math.floor(ageMinutes / 60);
+    const minutes = Math.round(ageMinutes % 60);
+    return minutes ? "قبل " + hours + " ساعة و" + minutes + " دقيقة" : "قبل " + hours + " ساعة";
+  }
+  const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(date);
+  const [clock, period] = time.split(" ");
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (date.getFullYear() === yesterday.getFullYear() && date.getMonth() === yesterday.getMonth() && date.getDate() === yesterday.getDate()) {
+    return "أمس " + clock + (period === "AM" ? " ص" : " م");
+  }
+  return clock + (period === "AM" ? " ص" : " م");
+}
+
+function NoticeIcon({ kind }: { kind: NoticeKind }) {
+  if (kind === "accepted") return <Check aria-hidden="true" />;
+  if (kind === "rejected") return <X aria-hidden="true" />;
+  if (kind === "reminder") return <Bell aria-hidden="true" />;
+  return <Info aria-hidden="true" />;
+}
+
+export default function NotificationsPage() {
+  const router = useRouter();
+  const [notices, setNotices] = useState(sampleNotices);
+  const [tab, setTab] = useState<"unread" | "read">("unread");
+  const unreadCount = notices.filter((notice) => notice.unread).length;
+  const visibleNotices = useMemo(() => notices.filter((notice) => tab === "unread" ? notice.unread : !notice.unread), [notices, tab]);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("haddir:unread-notifications", { detail: unreadCount }));
+  }, [unreadCount]);
+
+  const markRead = (id: number) => {
+    setNotices((current) => current.map((notice) => notice.id === id ? { ...notice, unread: false } : notice));
+  };
+  const markAllRead = () => {
+    setNotices((current) => current.map((notice) => ({ ...notice, unread: false })));
+  };
+  const openAccepted = (notice: Notice) => {
+    if (notice.unread) setNotices((current) => current.map((item) => item.id === notice.id ? { ...item, unread: false } : item));
+    router.push("/tickets?ticket=" + encodeURIComponent(notice.ticket || "HD-2026-001842"));
+  };
+
+  return <main className={styles.notificationsPage} dir="rtl">
+    <header className={styles.notificationsHeader}>
+      <button type="button" className={styles.notificationBack} onClick={() => router.push("/")} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /><span>العودة للرئيسية</span></button>
+      <h1>الإشعارات</h1>
+    </header>
+    <div className={styles.notificationsTools}>
+      <button type="button" className={styles.markAllRead} onClick={markAllRead} disabled={unreadCount === 0}><CheckCheck aria-hidden="true" /> تعليم الكل كمقروء</button>
+    </div>
+    <div className={styles.notificationTabs} role="tablist" aria-label="حالة الإشعارات">
+      <button type="button" role="tab" aria-selected={tab === "unread"} className={tab === "unread" ? styles.notificationTabActive : ""} onClick={() => setTab("unread")}>غير مقروءة <span>{unreadCount}</span></button>
+      <button type="button" role="tab" aria-selected={tab === "read"} className={tab === "read" ? styles.notificationTabActive : ""} onClick={() => setTab("read")}>مقروءة</button>
+    </div>
+    {visibleNotices.length ? <div className={styles.notificationList}>
+      {visibleNotices.map((notice) => {
+        const card = <article className={`${styles.notificationCard} ${notice.unread ? styles.notificationCardUnread : ""}`}>
+          <span className={styles.notificationTypeIcon} data-kind={notice.kind}><NoticeIcon kind={notice.kind} /></span>
+          <span className={styles.notificationCardContent}>
+            <span className={styles.notificationCardTop}><strong>{notice.title}</strong><time>{formatNoticeTime(notice.ageMinutes)}</time></span>
+            <span className={styles.notificationBody}>{notice.body}</span>
+            {notice.kind === "rejected" && <span className={styles.notificationBooking} dir="ltr">رقم الحجز: {notice.ticket}</span>}
+            {notice.reason && <span className={styles.notificationReason}>السبب: {notice.reason}</span>}
+            {notice.unread && <span className={styles.markOneRead} role="button" tabIndex={0} onClick={(event) => { event.stopPropagation(); markRead(notice.id); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); markRead(notice.id); } }}>تعليم كمقروء</span>}
+          </span>
+        </article>;
+        return notice.kind === "accepted" ? <div role="button" tabIndex={0} className={styles.notificationActionCard} key={notice.id} onClick={() => openAccepted(notice)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openAccepted(notice); } }} aria-label={notice.title + "، فتح التذكرة"}>{card}<span className={styles.notificationTicketHint}><Ticket aria-hidden="true" /> عرض التذكرة</span></div> : <div key={notice.id}>{card}</div>;
+      })}
+    </div> : <div className={styles.notificationsEmpty}><Bell aria-hidden="true" /><p>{tab === "unread" ? "لا توجد إشعارات غير مقروءة" : "لا توجد إشعارات مقروءة"}</p></div>}
+  </main>;
+}
