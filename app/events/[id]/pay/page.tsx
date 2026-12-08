@@ -28,11 +28,37 @@ export default function EventPaymentPage() {
   const transferCardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    if (!event) return;
+    try {
+      const saved = sessionStorage.getItem("haddir-payment-method");
+      if (!saved) return;
+      const data = JSON.parse(saved);
+      if (
+        data?.eventId === eventId &&
+        data?.count === count &&
+        data?.category === category &&
+        typeof data?.method === "string" &&
+        event.paymentMethods.includes(data.method)
+      ) {
+        setSelectedMethod(data.method);
+      }
+    } catch {
+      // Storage may be unavailable or contain invalid data.
+    }
+  }, [event, eventId, count, category]);
+
+  useEffect(() => {
     if (!selectedMethod) return;
-    const frame = window.requestAnimationFrame(() => {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+      });
     });
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
   }, [selectedMethod]);
 
   if (!event) {
@@ -80,7 +106,16 @@ export default function EventPaymentPage() {
             </button>
             {dropdownOpen && <div className={styles.options} role="listbox" aria-label="طرق الدفع">
               {event.paymentMethods.map((method, index) => (
-                <button type="button" role="option" aria-selected={selectedMethod === method} key={`${method}-${index}`} className={selectedMethod === method ? styles.optionSelected : ""} onClick={() => { setSelectedMethod(method); setDropdownOpen(false); setCopied(false); }}>
+                <button type="button" role="option" aria-selected={selectedMethod === method} key={`${method}-${index}`} className={selectedMethod === method ? styles.optionSelected : ""} onClick={() => {
+                  setSelectedMethod(method);
+                  setDropdownOpen(false);
+                  setCopied(false);
+                  try {
+                    sessionStorage.setItem("haddir-payment-method", JSON.stringify({ eventId, count, category, method }));
+                  } catch {
+                    // Storage may be unavailable.
+                  }
+                }}>
                   {method}
                   {selectedMethod === method && <Check aria-hidden="true" />}
                 </button>
@@ -111,7 +146,15 @@ export default function EventPaymentPage() {
       <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || submitting) ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || submitting} onClick={() => {
         if (!selectedMethod || !receipt || submitting) return;
         setSubmitting(true);
-        window.setTimeout(() => { setSubmitting(false); setShowSuccess(true); }, 2000);
+        window.setTimeout(() => {
+          setSubmitting(false);
+          try {
+            sessionStorage.removeItem("haddir-payment-method");
+          } catch {
+            // Storage may be unavailable.
+          }
+          setShowSuccess(true);
+        }, 2000);
       }}>
         {submitting ? <><span className={styles.loadingSpinner} aria-hidden="true" /> جارٍ تأكيد الدفع...</> : "تأكيد الدفع"}
       </button>
