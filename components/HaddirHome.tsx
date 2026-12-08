@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   Bell, Search, CalendarDays, MapPin, Ticket,
   ChevronLeft, X, ArrowLeft, LogIn, Settings, CircleHelp,  Music2,
-  Bookmark, SlidersHorizontal, CalendarCheck, Sparkles
+  Bookmark, SlidersHorizontal, CalendarCheck, Sparkles,
+  Info, FileText, ShieldCheck, Facebook, Music2, Mail
 } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
 import s from "./HaddirHome.module.css";
@@ -22,6 +23,24 @@ const roleActions: { role: DemoRole; label: string; icon: typeof CalendarCheck }
   { role: "organizer", label: "إدارة فعالياتي", icon: CalendarCheck },
   { role: "artist", label: "ملف الفنان", icon: Music2 },
   { role: "venue", label: "إدارة المكان", icon: Settings },
+];
+
+const DRAWER_LINK_URLS = {
+  about: "#",
+  terms: "#",
+  privacy: "#",
+  facebook: "#",
+  tiktok: "#",
+  email: "#",
+};
+
+const drawerLinks = [
+  { label: "حول حاضر", icon: Info, href: DRAWER_LINK_URLS.about },
+  { label: "الشروط والأحكام", icon: FileText, href: DRAWER_LINK_URLS.terms },
+  { label: "سياسة الخصوصية", icon: ShieldCheck, href: DRAWER_LINK_URLS.privacy },
+  { label: "حاضر فيسبوك", icon: Facebook, href: DRAWER_LINK_URLS.facebook },
+  { label: "حاضر تيك توك", icon: Music2, href: DRAWER_LINK_URLS.tiktok },
+  { label: "بريد حاضر", icon: Mail, href: DRAWER_LINK_URLS.email },
 ];
 
 const menuItems = [
@@ -255,6 +274,9 @@ export default function HaddirHome() {
             </div>
             <div className={s.drawerGroup}>
               {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${(menuItems.length + i) * 40}ms` } as React.CSSProperties} key={label}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
+            </div>
+            <div className={s.drawerUtilityLinks}>
+              {drawerLinks.map(({ label, icon: Icon, href }) => <a className={s.drawerUtilityLink} href={href} key={label}><Icon />{label}</a>)}
             </div>
             <footer className={s.drawerFooter}>
               <strong>حاضر... خليك حاضر</strong>
