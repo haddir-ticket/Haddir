@@ -2,46 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bell, Search, CalendarDays, MapPin, Ticket,
   ChevronLeft, X, ArrowLeft, LogIn, Settings, CircleHelp,  Music2,
-  Bookmark, SlidersHorizontal, CalendarCheck, Sparkles, Wrench, Palette, ShoppingBag
+  Bookmark, SlidersHorizontal, CalendarCheck, Sparkles
 } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
 import s from "./HaddirHome.module.css";
 
-function CategoryIcon({ category }: { category: string }) {
-  if (category.includes("موسيقى")) return <Music2 />;
-  if (category.includes("ورشة")) return <Wrench />;
-  if (category.includes("معرض")) return <Palette />;
-  if (category.includes("سوق")) return <ShoppingBag />;
-  return <Sparkles />;
-}
+import EventCard from "./EventCard";
 
-function EventThumb({ event }: { event: (typeof mockEvents)[number] }) {
-  const [loaded, setLoaded] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const thumbRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const node = thumbRef.current;
-    if (!node || !("IntersectionObserver" in window)) {
-      setIsVisible(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => setIsVisible(Boolean(entry?.isIntersecting)), { rootMargin: "100px" });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return <div ref={thumbRef} data-visible={isVisible} className={s.thumb} aria-hidden="true">
-    <div className={s.thumbArt}><CategoryIcon category={event.category} /></div>
-    {event.image && !loaded && <span className={s.thumbSkeleton} />}
-    {event.image && <img className={`${s.thumbImage} ${loaded ? s.thumbImageLoaded : ""}`} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />}
-    <span className={s.thumbNumber}>{String(event.id).padStart(2, "0")}</span>
-    <small className={s.thumbCategory}>{event.category}</small>
-  </div>;
-}
 type DemoRole = "attendee" | "organizer" | "artist" | "venue";
 
 const role = "organizer" satisfies DemoRole;
@@ -266,16 +237,7 @@ export default function HaddirHome() {
       <section id="events">
         <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
         <div className={s.list}>
-          {items.map((e) => (
-            <Link className={s.event} key={e.id} href={`/events/${e.id}`} prefetch aria-label={`تفاصيل فعالية ${e.title}`}>
-              <EventThumb event={e} />
-              <div className={s.eventInfo}>
-                <h3>{e.title}</h3>
-                <p><CalendarDays /> <span>{e.date} · {e.time}</span></p><p><MapPin /> <span>{e.place}</span></p>
-                <footer><strong className={e.price === "مجانًا" ? s.freePrice : s.price}>{e.price}</strong></footer>
-              </div>
-            </Link>
-          ))}
+          {items.map((e) => <EventCard key={e.id} event={e} />)}
         </div>      </section>
 
       <footer className={s.footer}>حاضر... خليك حاضر</footer>
