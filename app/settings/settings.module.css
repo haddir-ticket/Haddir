@@ -40,4 +40,4 @@
 @media(min-width:600px){.page{padding-inline:24px}.card{padding:22px}}
 @media(prefers-reduced-motion:reduce){.switch,.switch span{transition:none}}
 
-:root[data-theme="dark"] .headingIcon{color:#8DA8FF}
+:root[data-theme="dark"] .headingIcon{color:var(--blue-soft)}
