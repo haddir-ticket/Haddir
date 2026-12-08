@@ -24,5 +24,5 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="ar" dir="rtl"><body><AppShell>{children}</AppShell></body></html>;
+  return <html lang="ar" dir="rtl"><head><meta name="theme-color" content="#DEE0ED" media="(prefers-color-scheme: light)" /><meta name="theme-color" content="#252943" media="(prefers-color-scheme: dark)" /></head><body><AppShell>{children}</AppShell></body></html>;
 }
