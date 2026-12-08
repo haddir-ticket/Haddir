@@ -7,6 +7,7 @@ import { mockEvents } from "@/data/mock-events";
 import styles from "./pay.module.css";
 import ReceiptAttachment from "./ReceiptAttachment";
 import PaymentSuccessDialog from "./PaymentSuccessDialog";
+import { savePendingBookingNotice } from "@/app/notifications/pending-booking-notice";
 
 const formatPrice = (amount: number) => new Intl.NumberFormat("en-US").format(amount) + " ج.س";
 
@@ -157,7 +158,7 @@ export default function EventPaymentPage() {
       }}>
         {submitting ? <><span className={styles.loadingSpinner} aria-hidden="true" /> جارٍ تأكيد الحجز...</> : "تأكيد الحجز"}
       </button>
-      {(submitting || showSuccess) && <PaymentSuccessDialog isLoading={submitting} onClose={() => router.push("/")} />}
+      {(submitting || showSuccess) && <PaymentSuccessDialog isLoading={submitting} eventName={event.title} ticketCount={count} onClose={() => { savePendingBookingNotice(event.title, count); router.push("/notifications"); }} />}
     </main>
   );
 }
