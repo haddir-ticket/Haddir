@@ -72,7 +72,7 @@
 @media(prefers-reduced-motion:reduce){.loadingSpinner{animation-duration:1400ms}}
 
 .hourglassWrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:118px;color:var(--blue-deep)}
-.sandTurn{display:block;position:relative;width:var(--size);aspect-ratio:1;color:currentColor;--size:72px;--period:1.6s;animation:flip var(--period) cubic-bezier(.6,0,.3,1) infinite}
+.sandTurn{display:block;position:relative;width:var(--size);aspect-ratio:1;color:currentColor;--size:72px;--period:1.1s;animation:flip var(--period) cubic-bezier(.6,0,.3,1) infinite}
 .cap{position:absolute;left:24%;right:24%;height:7%;border-radius:100px;background:currentColor}
 .capTop{top:14%}
 .capBottom{bottom:14%}
