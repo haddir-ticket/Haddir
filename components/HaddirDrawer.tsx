@@ -22,7 +22,7 @@ const roleActions: { role: DemoRole; label: string; icon: typeof CalendarCheck }
 ];
 
 const DRAWER_LINK_URLS = {
-  about: "#",
+  about: "/about",
   terms: "#",
   privacy: "#",
   facebook: "https://www.facebook.com/haddir.ticket",
