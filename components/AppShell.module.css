@@ -66,6 +66,7 @@
 .notificationBack svg{width:18px;height:18px;stroke-width:2.2}
 .notificationsTools{display:flex;justify-content:flex-start;padding:15px 0 10px}
 .markAllRead{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--blue-deep);font-size:12px;font-weight:700;cursor:pointer}
+:root[data-theme="dark"] .markAllRead{color:#8DA8FF}
 .markAllRead svg{width:17px;height:17px}
 .markAllRead:disabled{opacity:.4;cursor:default}
 .notificationTabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;margin:0 0 16px;border:1px solid var(--glass-border);border-radius:17px;background:var(--glass-bg);box-shadow:var(--glass-shadow)}
