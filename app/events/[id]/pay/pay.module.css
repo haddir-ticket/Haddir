@@ -70,3 +70,18 @@
 .dialogButton{width:100%;height:48px;border:0;border-radius:15px;background:var(--gradient-brand);color:var(--white);font-size:14px;font-weight:800;cursor:pointer}
 @media(min-width:600px){.confirmButton{left:24px;right:24px;width:calc(100% - 48px)}}
 @media(prefers-reduced-motion:reduce){.loadingSpinner{animation-duration:1400ms}}
+
+.hourglassWrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:118px;color:var(--blue-deep)}
+.hourglass{position:relative;width:72px;height:72px;overflow:hidden;animation:hourglassFlip 1.6s ease-in-out infinite}
+.hourglassTop,.hourglassBottom{position:absolute;left:4px;right:4px;height:44%;background:currentColor}
+.hourglassTop{top:2px;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;animation:hourglassTopSand 1.6s ease-in-out infinite}
+.hourglassBottom{bottom:2px;clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100%;animation:hourglassBottomSand 1.6s ease-in-out infinite}
+.hourglassStream{position:absolute;top:32%;left:calc(50% - 1.5px);width:3px;height:38%;background:currentColor;transform-origin:top;animation:hourglassStreamSand 1.6s ease-in-out infinite}
+.hourglassFrame{position:absolute;inset:0;border:3px solid currentColor;clip-path:polygon(0 0,100% 0,100% 9%,55% 50%,100% 91%,100% 100%,0 100%,0 91%,45% 50%,0 9%);pointer-events:none}
+.paymentLoadingText{margin:0!important;color:var(--text-primary)!important;font-size:14px!important;font-weight:700}
+:root[data-theme="dark"] .hourglassWrap{color:var(--ticket-sky)}
+@keyframes hourglassFlip{0%,42%{transform:rotate(0deg)}50%,92%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+@keyframes hourglassTopSand{0%,8%{transform:scaleY(1)}40%,50%{transform:scaleY(0)}90%,100%{transform:scaleY(1)}}
+@keyframes hourglassBottomSand{0%,8%{transform:scaleY(.08)}40%,50%{transform:scaleY(1)}90%,100%{transform:scaleY(.08)}}
+@keyframes hourglassStreamSand{0%,8%,50%,90%,100%{opacity:0;transform:scaleY(0)}12%,38%{opacity:1;transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.hourglass,.hourglassTop,.hourglassBottom,.hourglassStream{animation-play-state:paused}}
