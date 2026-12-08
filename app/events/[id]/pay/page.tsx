@@ -5,6 +5,8 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronDown, Copy, Check } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
 import styles from "./pay.module.css";
+import ReceiptAttachment from "./ReceiptAttachment";
+import PaymentSuccessDialog from "./PaymentSuccessDialog";
 
 const formatPrice = (amount: number) => new Intl.NumberFormat("en-US").format(amount) + " ج.س";
 
@@ -20,6 +22,9 @@ export default function EventPaymentPage() {
   const [selectedMethod, setSelectedMethod] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [receipt, setReceipt] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   if (!event) {
     return <main className={styles.page} dir="rtl"><p className={styles.missing}>الفعالية غير موجودة</p></main>;
@@ -75,22 +80,33 @@ export default function EventPaymentPage() {
           </div>
         </section>
 
-        {selectedMethod && <section className={styles.transferCard} aria-live="polite">
-          <h2>بيانات التحويل</h2>
-          <div className={styles.transferService}><span>الخدمة</span><strong>{selectedMethod}</strong></div>
-          <div className={styles.accountBlock}>
-            <span>رقم الحساب</span>
-            <div className={styles.accountNumber}>
-              <strong dir="ltr">{accountNumber}</strong>
-              <button type="button" className={styles.copyButton} onClick={copyAccount} aria-label="نسخ رقم الحساب">
-                {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                <span>{copied ? "تم النسخ ✓" : "نسخ"}</span>
-              </button>
+        {selectedMethod && <>
+          <section className={styles.transferCard} aria-live="polite">
+            <h2>بيانات التحويل</h2>
+            <div className={styles.transferService}><span>الخدمة</span><strong>{selectedMethod}</strong></div>
+            <div className={styles.accountBlock}>
+              <span>رقم الحساب</span>
+              <div className={styles.accountNumber}>
+                <strong dir="ltr">{accountNumber}</strong>
+                <button type="button" className={styles.copyButton} onClick={copyAccount} aria-label="نسخ رقم الحساب">
+                  {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                  <span>{copied ? "تم النسخ ✓" : "نسخ"}</span>
+                </button>
+              </div>
             </div>
-          </div>
-          <div className={styles.transferService}><span>اسم صاحب الحساب</span><strong>اسم تجريبي</strong></div>
-        </section>}
+            <div className={styles.transferService}><span>اسم صاحب الحساب</span><strong>اسم تجريبي</strong></div>
+          </section>
+          <ReceiptAttachment file={receipt} onChange={setReceipt} />
+        </>}
       </div>
+      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || submitting) ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || submitting} onClick={() => {
+        if (!selectedMethod || !receipt || submitting) return;
+        setSubmitting(true);
+        window.setTimeout(() => { setSubmitting(false); setShowSuccess(true); }, 2000);
+      }}>
+        {submitting ? <><span className={styles.loadingSpinner} aria-hidden="true" /> جارٍ تأكيد الدفع...</> : "تأكيد الدفع"}
+      </button>
+      {showSuccess && <PaymentSuccessDialog onClose={() => router.push("/")} />}
     </main>
   );
 }
