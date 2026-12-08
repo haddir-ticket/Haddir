@@ -7,7 +7,7 @@ import {
   Bell, Search, CalendarDays, MapPin, Ticket,
   ChevronLeft, X, ArrowLeft, LogIn, Settings, CircleHelp,  Music2,
   Bookmark, SlidersHorizontal, CalendarCheck, Sparkles,
-  Info, FileText, ShieldCheck, Facebook, Music2, Mail
+  Info, FileText, ShieldCheck, Facebook, Mail
 } from "lucide-react";
 import { mockEvents } from "@/data/mock-events";
 import s from "./HaddirHome.module.css";
