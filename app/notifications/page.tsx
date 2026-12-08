@@ -85,7 +85,7 @@ export default function NotificationsPage() {
         const card = <article className={`${styles.notificationCard} ${notice.unread ? styles.notificationCardUnread : ""}`}>
           <span className={styles.notificationTypeIcon} data-kind={notice.kind}><NoticeIcon kind={notice.kind} /></span>
           <span className={styles.notificationCardContent}>
-            <span className={styles.notificationCardTop}><strong>{notice.title}</strong><time>{formatNoticeTime(notice.ageMinutes)}</time></span>
+            <span className={styles.notificationCardTop}><strong>{notice.title}</strong><time>{formatNoticeTime(notice.ageMinutes, notice.createdAt)}</time></span>
             <span className={styles.notificationBody}>{notice.body}</span>
             {notice.status && <span className={styles.pendingStatus}>{notice.status}</span>}\n            {notice.kind === "rejected" && <span className={styles.notificationBooking} dir="ltr">رقم الحجز: {notice.ticket}</span>}
             {notice.reason && <span className={styles.notificationReason}>السبب: {notice.reason}</span>}
