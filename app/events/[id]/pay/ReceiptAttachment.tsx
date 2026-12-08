@@ -22,6 +22,11 @@ export default function ReceiptAttachment({ file, onChange }: Props) {
       if (inputRef.current) inputRef.current.value = "";
       return;
     }
+    if (candidate.size > 5 * 1024 * 1024) {
+      setError("الصورة كبيرة، اختر صورة أصغر من 5 ميجا.");
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
     setError("");
     onChange(candidate);
   };
