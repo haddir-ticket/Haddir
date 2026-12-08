@@ -1,9 +1,10 @@
 "use client";
 import { CheckCircle2 } from "lucide-react";
+import HourglassLoader from "./HourglassLoader";
 import styles from "./pay.module.css";
 
-type Props = { onClose: () => void };
-export default function PaymentSuccessDialog({ onClose }: Props) {
+type Props = { onClose: () => void; isLoading: boolean };
+export default function PaymentSuccessDialog({ onClose, isLoading }: Props) {
   return <div className={styles.dialogBackdrop} role="presentation">
     <section className={styles.successDialog} role="dialog" aria-modal="true" aria-labelledby="payment-success-title">
       <div className={styles.successIcon}><CheckCircle2 aria-hidden="true" /></div>
