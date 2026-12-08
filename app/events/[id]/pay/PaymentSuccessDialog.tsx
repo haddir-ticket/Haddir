@@ -7,10 +7,15 @@ type Props = { onClose: () => void; isLoading: boolean };
 export default function PaymentSuccessDialog({ onClose, isLoading }: Props) {
   return <div className={styles.dialogBackdrop} role="presentation">
     <section className={styles.successDialog} role="dialog" aria-modal="true" aria-labelledby="payment-success-title">
-      <div className={styles.successIcon}><CheckCircle2 aria-hidden="true" /></div>
-      <h2 id="payment-success-title">تم إكمال الحجز</h2>
-      <p>سيصلكم التذكرة بعد مراجعة طلب الحجز والتأكد من الدفع.</p>
-      <button type="button" className={styles.dialogButton} onClick={onClose}>العودة للرئيسية</button>
+      {isLoading ? <>
+        <HourglassLoader />
+        <p id="payment-success-title" className={styles.paymentLoadingText}>جارٍ تأكيد الحجز...</p>
+      </> : <>
+        <div className={styles.successIcon}><CheckCircle2 aria-hidden="true" /></div>
+        <h2 id="payment-success-title">تم إكمال الحجز</h2>
+        <p>سيصلكم التذكرة بعد مراجعة طلب الحجز والتأكد من الدفع.</p>
+        <button type="button" className={styles.dialogButton} onClick={onClose}>العودة للرئيسية</button>
+      </>}
     </section>
   </div>;
 }
