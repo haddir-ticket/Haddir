@@ -32,7 +32,7 @@ export default function SettingsPage() {
   };
 
   const saveProfile = () => {
-    if (settings.phone && !/^\\d{9}$/.test(settings.phone)) {
+    if (settings.phone && !/^\d{9}$/.test(settings.phone)) {
       setPhoneError("أدخل 9 أرقام بعد +249.");
       return;
     }
@@ -54,7 +54,7 @@ export default function SettingsPage() {
           <input value={settings.name} onChange={(e) => { setSettings({ ...settings, name: e.target.value }); setSaved(false); }} placeholder="اكتب اسمك" maxLength={70} />
         </label>
         <label className={styles.field}>رقم الهاتف
-          <span className={styles.phoneInput} dir="ltr"><span>+249</span><input inputMode="numeric" autoComplete="tel-national" value={settings.phone} onChange={(e) => { const value = e.target.value.replace(/\\D/g, "").slice(0, 9); setSettings({ ...settings, phone: value }); setPhoneError(""); setSaved(false); }} placeholder="123456789" maxLength={9} /></span>
+          <span className={styles.phoneInput} dir="ltr"><span>+249</span><input inputMode="numeric" autoComplete="tel-national" value={settings.phone} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 9); setSettings({ ...settings, phone: value }); setPhoneError(""); setSaved(false); }} placeholder="123456789" maxLength={9} /></span>
           {phoneError && <small className={styles.error}>{phoneError}</small>}
         </label>
         <button type="button" className={styles.primaryButton} onClick={saveProfile}>{saved ? <><Check /> تم الحفظ</> : "حفظ"}</button>
