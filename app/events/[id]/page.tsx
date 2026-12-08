@@ -64,8 +64,8 @@ export default function EventDetailPage() {
   const quantityCardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    setFavorite(getFavorites().includes(event.id));
-  }, [event.id]);
+    if (event) setFavorite(getFavorites().includes(event.id));
+  }, [event?.id]);
 
   useEffect(() => {
     if (!selectedCategory) return;
