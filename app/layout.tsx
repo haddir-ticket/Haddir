@@ -7,7 +7,7 @@ import AppShell from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: "حاضر — اكتشف فعاليات السودان",
-  description: "حاضر... خليك حاضر",
+  description: "منصة حجز تذاكر الفعاليات في السودان، الأولى من نوعها. احجز تذكرتك من تلفونك في دقايق.",
   manifest: "/manifest.webmanifest",
   applicationName: "حاضر",
   appleWebApp: {
