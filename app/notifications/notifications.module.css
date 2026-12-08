@@ -46,3 +46,7 @@
 .notificationBack:focus-visible,.markAllRead:focus-visible,.notificationTabs button:focus-visible,.markOneRead:focus-visible,.notificationActionCard:focus-visible{outline:2px solid var(--blue-bright);outline-offset:3px}
 @media(max-width:360px){.notificationsPage{padding-inline:12px}.notificationsHeader{padding-inline:12px}.notificationsHeader h1{font-size:16px}.notificationBack{font-size:11px}.notificationCard{padding:13px 10px;grid-template-columns:36px minmax(0,1fr);gap:9px}.notificationTypeIcon{width:36px;height:36px}.notificationCardTop strong{font-size:12px}.notificationCardTop time{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.notificationsHeader,.notificationTabs button{transition:none}}
+
+.notificationTypeIcon[data-kind="pending"]{background:rgba(140,146,166,.14);color:#8C92A6}
+.notificationCardPending{border-color:rgba(140,146,166,.24)}
+.pendingStatus{display:inline-flex;align-items:center;margin-top:2px;padding:5px 9px;border-radius:9px;background:rgba(140,146,166,.12);color:var(--text-muted);font-size:11px;font-weight:700}
