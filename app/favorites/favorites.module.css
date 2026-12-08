@@ -7,3 +7,4 @@
 .empty p{font-size:12px;color:var(--text-muted);line-height:1.7;margin:0 0 20px}
 .empty a{padding:12px 24px;border-radius:999px;background:var(--lime);color:var(--navy);font-size:13px;font-weight:700}
 .page > section:not(.empty){margin-top:16px}
+.list{display:grid;gap:16px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
