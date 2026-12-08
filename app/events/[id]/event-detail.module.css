@@ -44,7 +44,7 @@
 .total{text-align:left;display:flex;flex-direction:column;gap:4px}
 .total span{font-size:11px;color:var(--text-muted)}
 .total strong{font-size:14px;white-space:nowrap}
-.bookButton{position:fixed;z-index:45;bottom:calc(16px + env(safe-area-inset-bottom));left:16px;right:16px;width:calc(100% - 32px);max-width:728px;margin-inline:auto;height:56px;border:0;border-radius:999px;background:#A9ACB8;color:#fff;font-size:16px;font-weight:800;box-shadow:0 7px 20px var(--black-18);cursor:default}
+.bookButton{position:fixed;z-index:45;bottom:calc(16px + env(safe-area-inset-bottom));left:16px;right:16px;width:calc(100% - 32px);max-width:728px;margin-inline:auto;height:56px;border:0;border-radius:999px;background:var(--ticket-used-text);color:var(--white);font-size:16px;font-weight:800;box-shadow:0 7px 20px var(--black-18);cursor:default}
 .bookButtonActive{background:var(--gradient-brand);cursor:pointer}
 @media(min-width:600px){.page{padding-inline:24px}.bookButton{left:24px;right:24px;width:calc(100% - 48px)}.hero{height:430px}}
 @media(prefers-reduced-motion:reduce){.ticketOption{transition:none}}
