@@ -168,10 +168,10 @@ html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}.trendDot::befor
 
 
 .thumbArt{display:grid;place-items:center;color:var(--white-90);position:relative;z-index:4}
-.thumbArt svg{width:36px;height:36px;stroke-width:1.5;width:34px;height:34px}
-.thumbNumber{position:absolute;top:8px;left:8px;font-size:10px;font-weight:600;color:var(--white-55);z-index:2;top:8px;left:8px;right:auto;bottom:auto;z-index:5;font-size:11px;color:var(--white-82);text-shadow:0 1px 4px var(--black-30)}
+.thumbArt svg{stroke-width:1.5;width:34px;height:34px}
+.thumbNumber{position:absolute;font-weight:600;top:8px;left:8px;right:auto;bottom:auto;z-index:5;font-size:11px;color:var(--white-82);text-shadow:0 1px 4px var(--black-30)}
 .thumbImage{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 180ms ease;background:linear-gradient(90deg,var(--white-05),var(--white-18),var(--white-05));background-size:200% 100%;animation:thumbSkeleton 1.2s ease-in-out infinite;z-index:1}
-.thumbSkeleton{position:absolute;inset:0;z-index:1;background:linear-gradient(105deg,var(--white-06) 25%,var(--white-25) 50%,var(--white-06) 75%);background-size:220% 100%;animation:thumbSkeleton 1.2s ease-in-out infinite;z-index:2}
+.thumbSkeleton{position:absolute;inset:0;background:linear-gradient(105deg,var(--white-06) 25%,var(--white-25) 50%,var(--white-06) 75%);background-size:220% 100%;animation:thumbSkeleton 1.2s ease-in-out infinite;z-index:2}
 
 
 
@@ -198,7 +198,7 @@ html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}.trendDot::befor
 
 
 /* Task 23: compact category badge at the bottom-right of the thumbnail */
-.thumbCategory{position:absolute;z-index:5;left:6px;right:6px;bottom:7px;display:block;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;padding:4px 7px;background:var(--navy-55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--white);font-size:11px;font-weight:500;line-height:1.35;border-radius:999px;position:absolute;bottom:8px;right:8px;left:auto;width:auto;max-width:calc(100% - 16px);padding:4px 10px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.thumbCategory{z-index:5;background:var(--navy-55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--white);font-size:11px;font-weight:500;line-height:1.35;border-radius:999px;position:absolute;bottom:8px;right:8px;left:auto;width:auto;max-width:calc(100% - 16px);padding:4px 10px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 
 /* Task 24: shared active bottom-navigation pill */
 
