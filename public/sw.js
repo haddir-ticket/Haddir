@@ -1,5 +1,5 @@
 const CACHE_NAME = "haddir-shell-v1";
-const SHELL = ["/", "/manifest.webmanifest", "/offline.html", "/icons/icon-192.svg", "/icons/icon-512.svg"];
+const SHELL = ["/", "/manifest.webmanifest", "/offline.html"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
