@@ -23,8 +23,8 @@ const roleActions: { role: DemoRole; label: string; icon: typeof CalendarCheck }
 
 const DRAWER_LINK_URLS = {
   about: "/about",
-  terms: "#",
-  privacy: "#",
+  terms: "/terms",
+  privacy: "/privacy",
 };
 
 const drawerLinks = [
