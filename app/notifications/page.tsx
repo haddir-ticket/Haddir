@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock } from "lucide-react";
-import { readPendingBookingNotice, setPendingBookingNoticeRead } from "./pending-booking-notice";
+import { readPendingBookingNotices, setPendingBookingNoticeRead } from "./pending-booking-notice";
 import styles from "./notifications.module.css";
 
 type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending";
@@ -56,10 +56,10 @@ export default function NotificationsPage() {
   const visibleNotices = useMemo(() => notices.filter((notice) => tab === "unread" ? notice.unread : !notice.unread), [notices, tab]);
 
   useEffect(() => {
-    const saved = readPendingBookingNotice();
-    if (saved) {
-      const pending: Notice = { id: saved.id, kind: "pending", title: saved.title, body: saved.body, status: saved.status, ageMinutes: 0, unread: saved.unread, createdAt: saved.time };
-      setNotices((current) => [pending, ...current.filter((notice) => notice.id !== pending.id)]);
+    const saved = readPendingBookingNotices();
+    if (saved.length) {
+      const pending: Notice[] = saved.map((item) => ({ id: item.id, kind: "pending", title: item.title, body: item.body, status: item.status, ageMinutes: 0, unread: item.unread, createdAt: item.time }));
+      setNotices((current) => [...pending, ...current.filter((notice) => !pending.some((item) => item.id === notice.id))]);
     }
   }, []);
 
@@ -69,12 +69,11 @@ export default function NotificationsPage() {
 
   const markRead = (id: number | string) => {
     setNotices((current) => current.map((notice) => notice.id === id ? { ...notice, unread: false } : notice));
-    const saved = readPendingBookingNotice();
-    if (saved && saved.id === id) setPendingBookingNoticeRead(false);
+    if (typeof id === "string" && id.startsWith("pending-booking-")) setPendingBookingNoticeRead(id, false);
   };
   const markAllRead = () => {
     setNotices((current) => current.map((notice) => ({ ...notice, unread: false })));
-    setPendingBookingNoticeRead(false);
+    readPendingBookingNotices().forEach((notice) => setPendingBookingNoticeRead(notice.id, false));
   };
   const openAccepted = (notice: Notice) => {
     if (notice.unread) setNotices((current) => current.map((item) => item.id === notice.id ? { ...item, unread: false } : item));
