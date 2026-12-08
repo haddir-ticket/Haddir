@@ -127,3 +127,5 @@
 .bottom{touch-action:pan-y}
 .bottom::before{will-change:transform}
 .bottom.bottomDragging::before{transition:none!important;transform:translateX(var(--capsule-translate,0px))}
+
+:root[data-theme="dark"] .bottom a[href="/tickets"]:not(.activeNav) svg,:root[data-theme="dark"] .bottom a[href="/favorites"]:not(.activeNav) svg{color:#8DA8FF}
