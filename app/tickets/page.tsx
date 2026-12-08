@@ -83,11 +83,6 @@ export default function TicketsPage() {
   const [toast, setToast] = useState("");
 
   useEffect(() => {
-    const saved = localStorage.getItem("haddir-theme") === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = saved;
-  }, []);
-
-  useEffect(() => {
     window.dispatchEvent(new CustomEvent("haddir:ticket-sheet", { detail: Boolean(selected) }));
     return () => {
       window.dispatchEvent(new CustomEvent("haddir:ticket-sheet", { detail: false }));
