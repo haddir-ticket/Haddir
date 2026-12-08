@@ -22,12 +22,13 @@ const sampleNotices: Notice[] = [
 
 function formatNoticeTime(ageMinutes: number, createdAt?: string) {
   const now = new Date();
-  if (createdAt && now.getTime() - new Date(createdAt).getTime() < 60_000) return "الآن";
-  const date = new Date(now.getTime() - ageMinutes * 60_000);
-  if (ageMinutes < 180) {
-    if (ageMinutes < 60) return "قبل " + Math.max(1, Math.round(ageMinutes)) + " دقيقة";
-    const hours = Math.floor(ageMinutes / 60);
-    const minutes = Math.round(ageMinutes % 60);
+  const date = createdAt ? new Date(createdAt) : new Date(now.getTime() - ageMinutes * 60_000);
+  const effectiveAge = createdAt ? Math.max(0, (now.getTime() - date.getTime()) / 60_000) : ageMinutes;
+  if (effectiveAge < 1) return "الآن";
+  if (effectiveAge < 180) {
+    if (effectiveAge < 60) return "قبل " + Math.max(1, Math.round(effectiveAge)) + " دقيقة";
+    const hours = Math.floor(effectiveAge / 60);
+    const minutes = Math.round(effectiveAge % 60);
     return minutes ? "قبل " + hours + " ساعة و" + minutes + " دقيقة" : "قبل " + hours + " ساعة";
   }
   const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(date);
