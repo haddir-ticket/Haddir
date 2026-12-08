@@ -1,6 +1,6 @@
 "use client";
 
-import styles from "@/components/HaddirHome.module.css";
+import styles from "./about.module.css";
 
 export default function AboutPage() {
   return <main className={styles.page} dir="rtl">
