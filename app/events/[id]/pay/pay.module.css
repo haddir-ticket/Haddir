@@ -90,3 +90,4 @@
 @keyframes streamFade{0%,68%{opacity:.8}70%,100%{opacity:0}}
 @keyframes flip{0%,72%{transform:rotate(0)}100%{transform:rotate(.5turn)}}
 @media(prefers-reduced-motion:reduce){.sandTurn,.sandTurn *{animation-play-state:paused!important}}
+
