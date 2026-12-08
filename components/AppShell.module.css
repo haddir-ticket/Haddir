@@ -65,20 +65,20 @@
 .notificationBack{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0;border:0;background:transparent;color:var(--text-primary);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
 .notificationBack svg{width:18px;height:18px;stroke-width:2.2}
 .notificationsTools{display:flex;justify-content:flex-start;padding:15px 0 10px}
-.markAllRead{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--blue-deep,#3A4EFB);font-size:12px;font-weight:700;cursor:pointer}
+.markAllRead{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--blue-deep);font-size:12px;font-weight:700;cursor:pointer}
 .markAllRead svg{width:17px;height:17px}
 .markAllRead:disabled{opacity:.4;cursor:default}
 .notificationTabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;margin:0 0 16px;border:1px solid var(--glass-border);border-radius:17px;background:var(--glass-bg);box-shadow:var(--glass-shadow)}
 .notificationTabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 6px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--text-primary);font-size:12px;font-weight:700}
 .notificationTabs button span{min-width:21px;height:21px;padding:0 5px;display:inline-grid;place-items:center;border-radius:999px;background:color-mix(in srgb,var(--text-primary) 9%,transparent);font-size:11px;font-variant-numeric:tabular-nums}
-.notificationTabs .notificationTabActive{background:linear-gradient(110deg,#3A4EFB,#33A4FA);color:#fff;box-shadow:0 5px 14px rgba(58,78,251,.2)}
-.notificationTabs .notificationTabActive span{background:rgba(255,255,255,.2);color:#fff}
+.notificationTabs .notificationTabActive{background:linear-gradient(110deg,var(--blue-deep),var(--blue-bright));color:var(--white);box-shadow:0 5px 14px rgba(58,78,251,.2)}
+.notificationTabs .notificationTabActive span{background:rgba(255,255,255,.2);color:var(--white)}
 .notificationList{display:grid;gap:11px}
 .notificationActionCard{position:relative;display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:inherit;cursor:pointer}
 .notificationCard{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;gap:11px;padding:15px 13px;border:1px solid var(--glass-border);border-radius:19px;background:var(--white);color:var(--navy);box-shadow:0 5px 17px rgba(37,41,67,.06);text-align:right}
-:root[data-theme="dark"] .notificationCard{background:#252943;color:#fff;border-color:rgba(255,255,255,.1);box-shadow:0 6px 18px rgba(0,0,0,.16)}
-.notificationCardUnread{background:color-mix(in srgb,#33A4FA 7%,var(--white));border-color:rgba(51,164,250,.2)}
-:root[data-theme="dark"] .notificationCardUnread{background:color-mix(in srgb,#33A4FA 12%,#252943);border-color:rgba(51,164,250,.2)}
+:root[data-theme="dark"] .notificationCard{background:var(--navy);color:var(--white);border-color:rgba(255,255,255,.1);box-shadow:0 6px 18px rgba(0,0,0,.16)}
+.notificationCardUnread{background:color-mix(in srgb,var(--blue-bright) 7%,var(--white));border-color:rgba(51,164,250,.2)}
+:root[data-theme="dark"] .notificationCardUnread{background:color-mix(in srgb,var(--blue-bright) 12%,var(--navy));border-color:rgba(51,164,250,.2)}
 .notificationActionCard .notificationCard{padding-bottom:43px}
 .notificationCardContent{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
 .notificationCardTop{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
@@ -90,19 +90,19 @@
 .notificationTypeIcon svg{width:21px;height:21px;stroke-width:2.1}
 .notificationTypeIcon[data-kind="accepted"]{background:rgba(35,166,109,.12);color:#23A66D}
 .notificationTypeIcon[data-kind="rejected"]{background:rgba(229,72,77,.12);color:#E5484D}
-.notificationTypeIcon[data-kind="reminder"]{background:rgba(51,164,250,.13);color:#33A4FA}
+.notificationTypeIcon[data-kind="reminder"]{background:rgba(51,164,250,.13);color:var(--blue-bright)}
 .notificationTypeIcon[data-kind="system"]{background:rgba(140,146,166,.14);color:#8C92A6}
-.markOneRead{display:inline-flex;align-items:center;min-height:27px;margin-top:2px;color:#3A4EFB;font-size:11px;font-weight:800;cursor:pointer}
+.markOneRead{display:inline-flex;align-items:center;min-height:27px;margin-top:2px;color:var(--blue-deep);font-size:11px;font-weight:800;cursor:pointer}
 :root[data-theme="dark"] .markOneRead{color:#8DA8FF}
 .notificationBooking{font-size:11px;font-weight:700;color:var(--text-primary);font-variant-numeric:tabular-nums}
 .notificationReason{display:block;padding:7px 9px;border-radius:10px;background:rgba(229,72,77,.07);color:#E5484D}
-.notificationTicketHint{position:absolute;right:66px;bottom:12px;display:inline-flex;align-items:center;gap:6px;color:#3A4EFB;font-size:11px;font-weight:800}
+.notificationTicketHint{position:absolute;right:66px;bottom:12px;display:inline-flex;align-items:center;gap:6px;color:var(--blue-deep);font-size:11px;font-weight:800}
 .notificationTicketHint svg{width:15px;height:15px}
 :root[data-theme="dark"] .notificationTicketHint{color:#8DA8FF}
 .notificationsEmpty{min-height:34vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text-muted);text-align:center}
 .notificationsEmpty svg{width:35px;height:35px;opacity:.55}
 .notificationsEmpty p{margin:0;font-size:13px}
-.notificationBack:focus-visible,.markAllRead:focus-visible,.notificationTabs button:focus-visible,.markOneRead:focus-visible,.notificationActionCard:focus-visible{outline:2px solid var(--blue-bright,#33A4FA);outline-offset:3px}
+.notificationBack:focus-visible,.markAllRead:focus-visible,.notificationTabs button:focus-visible,.markOneRead:focus-visible,.notificationActionCard:focus-visible{outline:2px solid var(--blue-bright);outline-offset:3px}
 @media(max-width:360px){.notificationsPage{padding-inline:12px}.notificationsHeader{padding-inline:12px}.notificationsHeader h1{font-size:16px}.notificationBack{font-size:11px}.notificationCard{padding:13px 10px;grid-template-columns:36px minmax(0,1fr);gap:9px}.notificationTypeIcon{width:36px;height:36px}.notificationCardTop strong{font-size:12px}.notificationCardTop time{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.notificationsHeader,.notificationTabs button{transition:none}}
 
@@ -112,10 +112,10 @@
 .bottom::before{content:"";position:absolute;z-index:0;top:6px;bottom:6px;right:8px;width:calc((100% - 16px)/3);border-radius:999px;background:#E3FF3B;transform:translateX(0);transition:transform 250ms ease,width 250ms ease;pointer-events:none}
 .bottom.navTickets::before{transform:translateX(-100%)}
 .bottom.navFavorites::before{transform:translateX(-200%)}
-.bottom a{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:13px 4px;background:transparent;color:#252943;font-size:11px;font-weight:500;transition:none}
-:root[data-theme="dark"] .bottom a{color:#fff}
-:root[data-theme="dark"] .bottom .activeNav{color:#252943}
-.bottom .activeNav{background:transparent;color:#252943;font-weight:800}
+.bottom a{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:13px 4px;background:transparent;color:var(--navy);font-size:11px;font-weight:500;transition:none}
+:root[data-theme="dark"] .bottom a{color:var(--white)}
+:root[data-theme="dark"] .bottom .activeNav{color:var(--navy)}
+.bottom .activeNav{background:transparent;color:var(--navy);font-weight:800}
 .bottom a svg{width:18px;height:18px;flex:0 0 18px;color:currentColor;stroke-width:2}
 .bottom a span{display:block;flex:0 0 auto;width:0;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transform:translateX(4px);transition:width 250ms ease,max-width 250ms ease,opacity 250ms ease,transform 250ms ease}
 .bottom .activeNav span{width:70px;max-width:70px;opacity:1;transform:translateX(0)}
