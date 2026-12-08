@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Check, Moon, Sun, Monitor, Bell, Heart, UserRound, Info, ExternalLink } from "lucide-react";
-import { applyThemeMode, getSettings, saveSettings, type HaddirSettings, type ThemeMode } from "@/lib/settings";
+import { applyThemeMode, CONTACT_URL, defaultSettings, getSettings, saveSettings, type HaddirSettings, type ThemeMode } from "@/lib/settings";
 import styles from "./settings.module.css";
 
 const APP_VERSION = "0.1.0";
-const CONTACT_URL = "https://example.com/contact";
 
 export default function SettingsPage() {
-  const [settings, setSettings] = useState<HaddirSettings>(getSettings);
+  const [settings, setSettings] = useState<HaddirSettings>(defaultSettings);
   const [saved, setSaved] = useState(false);
   const [phoneError, setPhoneError] = useState("");
 
