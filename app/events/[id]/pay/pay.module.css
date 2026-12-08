@@ -63,7 +63,7 @@
 @keyframes paymentSpin{to{transform:rotate(360deg)}}
 .dialogBackdrop{position:fixed;z-index:100;inset:0;display:grid;place-items:center;padding:22px;background:var(--black-50)}
 .successDialog{width:100%;max-width:420px;padding:28px 22px 22px;border:1px solid var(--border-subtle);border-radius:24px;background:var(--surface);color:var(--text-primary);box-shadow:0 20px 60px var(--black-30);text-align:center}
-.successIcon{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 15px;border-radius:50%;background:var(--blue-bright-14);color:var(--blue-deep)}
+.successIcon{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 15px;border-radius:50%;background:rgba(74,222,128,.16);color:#4ADE80}
 .successIcon svg{width:30px;height:30px}
 .successDialog h2{font-size:18px;font-weight:800;margin:0 0 10px}
 .successDialog p{font-size:13px;line-height:1.8;color:var(--text-muted);margin:0 0 22px}
