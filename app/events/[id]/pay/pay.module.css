@@ -72,16 +72,21 @@
 @media(prefers-reduced-motion:reduce){.loadingSpinner{animation-duration:1400ms}}
 
 .hourglassWrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:118px;color:var(--blue-deep)}
-.hourglass{display:block;width:72px;height:72px;overflow:visible;animation:hourglassFlip 1.6s ease-in-out infinite;transform-origin:50% 50%}
-.hourglassGlass{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.hourglassCap{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round}
-.hourglassTopSand{fill:currentColor;opacity:.88;transform-box:fill-box;transform-origin:50% 0;animation:hourglassTopSand 1.6s ease-in-out infinite}
-.hourglassBottomSand{fill:currentColor;opacity:.88;transform-box:fill-box;transform-origin:50% 100%;animation:hourglassBottomSand 1.6s ease-in-out infinite}
-.hourglassStream{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;opacity:0;animation:hourglassStreamSand 1.6s ease-in-out infinite}
+.sandTurn{display:block;position:relative;width:var(--size);aspect-ratio:1;color:currentColor;--size:72px;--period:1.6s;animation:flip var(--period) cubic-bezier(.6,0,.3,1) infinite}
+.cap{position:absolute;left:24%;right:24%;height:7%;border-radius:100px;background:currentColor}
+.capTop{top:14%}
+.capBottom{bottom:14%}
+.bulb{position:absolute;left:29%;right:29%;height:29%;background:currentColor;opacity:.2}
+.bulbTop{top:21%;clip-path:polygon(0 0,100% 0,58% 100%,42% 100%)}
+.bulbBottom{bottom:21%;clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
+.sand{position:absolute;left:33%;right:33%;background:currentColor}
+.sandTop{top:23%;height:25%;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:bottom;animation:drain var(--period) linear infinite}
+.sandBottom{bottom:21%;height:25%;clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:bottom;animation:fill var(--period) linear infinite}
+.stream{position:absolute;left:49%;width:2%;top:49%;height:28%;background:currentColor;animation:streamFade var(--period) linear infinite}
 .paymentLoadingText{margin:0!important;color:var(--text-primary)!important;font-size:14px!important;font-weight:700}
 :root[data-theme="dark"] .hourglassWrap{color:var(--ticket-sky)}
-@keyframes hourglassFlip{0%,42%{transform:rotate(0deg)}50%,92%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
-@keyframes hourglassTopSand{0%,8%{transform:scaleY(1)}40%,50%{transform:scaleY(0)}90%,100%{transform:scaleY(1)}}
-@keyframes hourglassBottomSand{0%,8%{transform:scaleY(.08)}40%,50%{transform:scaleY(1)}90%,100%{transform:scaleY(.08)}}
-@keyframes hourglassStreamSand{0%,8%,50%,90%,100%{opacity:0}12%,38%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.hourglass,.hourglassTopSand,.hourglassBottomSand,.hourglassStream{animation-play-state:paused}}
+@keyframes drain{0%{transform:scale(1)}70%,100%{transform:scale(0)}}
+@keyframes fill{0%{transform:scale(0)}70%,100%{transform:scale(1)}}
+@keyframes streamFade{0%,68%{opacity:.8}70%,100%{opacity:0}}
+@keyframes flip{0%,72%{transform:rotate(0)}100%{transform:rotate(.5turn)}}
+@media(prefers-reduced-motion:reduce){.sandTurn,.sandTurn *{animation-play-state:paused!important}}
