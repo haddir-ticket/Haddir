@@ -8,6 +8,9 @@ export type HaddirSettings = {
   favoriteEventNotifications: boolean;
 };
 
+// Default contact link; replace with the official link later.
+export const CONTACT_URL = "https://wa.me/249966563743";
+
 const SETTINGS_KEY = "haddir-settings";
 const THEME_KEY = "haddir-theme";
 
