@@ -78,6 +78,7 @@
 .saveTicket svg{width:18px;height:18px}
 .saveTicket:disabled{opacity:.65}
 .toast{position:fixed;z-index:80;bottom:calc(94px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:11px 18px;border-radius:999px;background:var(--navy);color:var(--white);font-size:12px;font-weight:600;box-shadow:0 8px 24px var(--black-20);white-space:nowrap;animation:ticketFadeIn 160ms ease both}
+:root[data-theme="dark"] .toast{background:var(--surface);color:var(--navy)}
 @media(prefers-reduced-motion:reduce){.tabs button,.poster img,.sheetScrim,.sheet{animation:none;transition:none}.posterSkeleton{animation:none}.toast{animation:none}}
 
 
