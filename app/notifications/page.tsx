@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket } from "lucide-react";
-import styles from "@/components/AppShell.module.css";
+import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock } from "lucide-react";
+import { readPendingBookingNotices, setPendingBookingNoticeRead } from "./pending-booking-notice";
+import styles from "./notifications.module.css";
 
-type NoticeKind = "accepted" | "rejected" | "reminder" | "system";
-type Notice = { id: number; kind: NoticeKind; title: string; body: string; ageMinutes: number; unread: boolean; ticket?: string; reason?: string };
+type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending";
+type Notice = { id: number | string; kind: NoticeKind; title: string; body: string; ageMinutes: number; unread: boolean; ticket?: string; reason?: string; status?: string; createdAt?: string };
 
 const sampleNotices: Notice[] = [
   { id: 1, kind: "accepted", title: "تم قبول الحجز", body: "تم تأكيد حجزك بنجاح. تذكرتك جاهزة في تذاكري.", ageMinutes: 12, unread: true, ticket: "HD-2026-001842" },
@@ -19,13 +20,15 @@ const sampleNotices: Notice[] = [
   { id: 8, kind: "reminder", title: "تذكير بفعالية", body: "اطّلع على تفاصيل الفعالية ومكانها قبل الانطلاق.", ageMinutes: 2880, unread: false },
 ];
 
-function formatNoticeTime(ageMinutes: number) {
+function formatNoticeTime(ageMinutes: number, createdAt?: string) {
   const now = new Date();
-  const date = new Date(now.getTime() - ageMinutes * 60_000);
-  if (ageMinutes < 180) {
-    if (ageMinutes < 60) return "قبل " + Math.max(1, Math.round(ageMinutes)) + " دقيقة";
-    const hours = Math.floor(ageMinutes / 60);
-    const minutes = Math.round(ageMinutes % 60);
+  const date = createdAt ? new Date(createdAt) : new Date(now.getTime() - ageMinutes * 60_000);
+  const effectiveAge = createdAt ? Math.max(0, (now.getTime() - date.getTime()) / 60_000) : ageMinutes;
+  if (effectiveAge < 1) return "الآن";
+  if (effectiveAge < 180) {
+    if (effectiveAge < 60) return "قبل " + Math.max(1, Math.round(effectiveAge)) + " دقيقة";
+    const hours = Math.floor(effectiveAge / 60);
+    const minutes = Math.round(effectiveAge % 60);
     return minutes ? "قبل " + hours + " ساعة و" + minutes + " دقيقة" : "قبل " + hours + " ساعة";
   }
   const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(date);
@@ -42,25 +45,36 @@ function NoticeIcon({ kind }: { kind: NoticeKind }) {
   if (kind === "accepted") return <Check aria-hidden="true" />;
   if (kind === "rejected") return <X aria-hidden="true" />;
   if (kind === "reminder") return <Bell aria-hidden="true" />;
+  if (kind === "pending") return <Clock aria-hidden="true" />;
   return <Info aria-hidden="true" />;
 }
 
 export default function NotificationsPage() {
   const router = useRouter();
-  const [notices, setNotices] = useState(sampleNotices);
+  const [notices, setNotices] = useState<Notice[]>(sampleNotices);
   const [tab, setTab] = useState<"unread" | "read">("unread");
   const unreadCount = notices.filter((notice) => notice.unread).length;
   const visibleNotices = useMemo(() => notices.filter((notice) => tab === "unread" ? notice.unread : !notice.unread), [notices, tab]);
 
   useEffect(() => {
+    const saved = readPendingBookingNotices();
+    if (saved.length) {
+      const pending: Notice[] = saved.map((item) => ({ id: item.id, kind: "pending", title: item.title, body: item.body, status: item.status, ageMinutes: 0, unread: item.unread, createdAt: item.time }));
+      setNotices((current) => [...pending, ...current.filter((notice) => !pending.some((item) => item.id === notice.id))]);
+    }
+  }, []);
+
+  useEffect(() => {
     window.dispatchEvent(new CustomEvent("haddir:unread-notifications", { detail: unreadCount }));
   }, [unreadCount]);
 
-  const markRead = (id: number) => {
+  const markRead = (id: number | string) => {
     setNotices((current) => current.map((notice) => notice.id === id ? { ...notice, unread: false } : notice));
+    if (typeof id === "string" && id.startsWith("pending-booking-")) setPendingBookingNoticeRead(id, false);
   };
   const markAllRead = () => {
     setNotices((current) => current.map((notice) => ({ ...notice, unread: false })));
+    readPendingBookingNotices().forEach((notice) => setPendingBookingNoticeRead(notice.id, false));
   };
   const openAccepted = (notice: Notice) => {
     if (notice.unread) setNotices((current) => current.map((item) => item.id === notice.id ? { ...item, unread: false } : item));
@@ -81,11 +95,12 @@ export default function NotificationsPage() {
     </div>
     {visibleNotices.length ? <div className={styles.notificationList}>
       {visibleNotices.map((notice) => {
-        const card = <article className={`${styles.notificationCard} ${notice.unread ? styles.notificationCardUnread : ""}`}>
+        const card = <article className={`${styles.notificationCard} ${notice.unread ? styles.notificationCardUnread : ""} ${notice.kind === "pending" ? styles.notificationCardPending : ""}`}>
           <span className={styles.notificationTypeIcon} data-kind={notice.kind}><NoticeIcon kind={notice.kind} /></span>
           <span className={styles.notificationCardContent}>
-            <span className={styles.notificationCardTop}><strong>{notice.title}</strong><time>{formatNoticeTime(notice.ageMinutes)}</time></span>
+            <span className={styles.notificationCardTop}><strong>{notice.title}</strong><time>{formatNoticeTime(notice.ageMinutes, notice.createdAt)}</time></span>
             <span className={styles.notificationBody}>{notice.body}</span>
+            {notice.status && <span className={styles.pendingStatus}>{notice.status}</span>}
             {notice.kind === "rejected" && <span className={styles.notificationBooking} dir="ltr">رقم الحجز: {notice.ticket}</span>}
             {notice.reason && <span className={styles.notificationReason}>السبب: {notice.reason}</span>}
             {notice.unread && <span className={styles.markOneRead} role="button" tabIndex={0} onClick={(event) => { event.stopPropagation(); markRead(notice.id); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); markRead(notice.id); } }}>تعليم كمقروء</span>}

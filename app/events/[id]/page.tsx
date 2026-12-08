@@ -237,7 +237,7 @@ export default function EventDetailPage() {
         </section>}
       </div>
 
-      <button type="button" className={`${styles.bookButton} ${selectedTicket ? styles.bookButtonActive : ""}`} disabled={!selectedTicket} onClick={() => {}}>احجز الآن</button>
+      <button type="button" className={`${styles.bookButton} ${selectedTicket ? styles.bookButtonActive : ""}`} disabled={!selectedTicket} onClick={() => { if (!selectedTicket) return; const params = new URLSearchParams({ count: String(count), category: selectedTicket.name, total: String(selectedTicket.price * count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
       </main>
     </>
   );
