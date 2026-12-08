@@ -44,7 +44,7 @@ const menuItems = [
   { label: "المفضلة", icon: Bookmark, href: "/favorites" },
   { label: "الإشعارات", icon: Bell, href: "/notifications" },
   { label: "الإعدادات", icon: SlidersHorizontal, href: "/settings" },
-  { label: "مركز المساعدة", icon: CircleHelp, href: "" },
+  { label: "مركز المساعدة", icon: CircleHelp, href: "/help" },
 ];
 
 export default function HaddirDrawer() {
