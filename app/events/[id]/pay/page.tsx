@@ -157,7 +157,7 @@ export default function EventPaymentPage() {
       }}>
         {submitting ? <><span className={styles.loadingSpinner} aria-hidden="true" /> جارٍ تأكيد الحجز...</> : "تأكيد الحجز"}
       </button>
-      {showSuccess && <PaymentSuccessDialog onClose={() => router.push("/")} />}
+      {(submitting || showSuccess) && <PaymentSuccessDialog isLoading={submitting} onClose={() => router.push("/")} />}
     </main>
   );
 }
