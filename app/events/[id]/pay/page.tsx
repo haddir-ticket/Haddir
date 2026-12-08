@@ -29,7 +29,10 @@ export default function EventPaymentPage() {
 
   useEffect(() => {
     if (!selectedMethod) return;
-    transferCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [selectedMethod]);
 
   if (!event) {
