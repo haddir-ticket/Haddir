@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket } from "lucide-react";
+import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock } from "lucide-react";
+import { readPendingBookingNotice, setPendingBookingNoticeRead } from "./pending-booking-notice";
 import styles from "./notifications.module.css";
 
 type NoticeKind = "accepted" | "rejected" | "reminder" | "system";
@@ -41,13 +42,13 @@ function formatNoticeTime(ageMinutes: number) {
 function NoticeIcon({ kind }: { kind: NoticeKind }) {
   if (kind === "accepted") return <Check aria-hidden="true" />;
   if (kind === "rejected") return <X aria-hidden="true" />;
-  if (kind === "reminder") return <Bell aria-hidden="true" />;
+  if (kind === "reminder") return <Bell aria-hidden="true" />;\n  if (kind === "pending") return <Clock aria-hidden="true" />;
   return <Info aria-hidden="true" />;
 }
 
 export default function NotificationsPage() {
   const router = useRouter();
-  const [notices, setNotices] = useState(sampleNotices);
+  const [notices, setNotices] = useState<Notice[]>(sampleNotices);
   const [tab, setTab] = useState<"unread" | "read">("unread");
   const unreadCount = notices.filter((notice) => notice.unread).length;
   const visibleNotices = useMemo(() => notices.filter((notice) => tab === "unread" ? notice.unread : !notice.unread), [notices, tab]);
@@ -86,7 +87,7 @@ export default function NotificationsPage() {
           <span className={styles.notificationCardContent}>
             <span className={styles.notificationCardTop}><strong>{notice.title}</strong><time>{formatNoticeTime(notice.ageMinutes)}</time></span>
             <span className={styles.notificationBody}>{notice.body}</span>
-            {notice.kind === "rejected" && <span className={styles.notificationBooking} dir="ltr">رقم الحجز: {notice.ticket}</span>}
+            {notice.status && <span className={styles.pendingStatus}>{notice.status}</span>}\n            {notice.kind === "rejected" && <span className={styles.notificationBooking} dir="ltr">رقم الحجز: {notice.ticket}</span>}
             {notice.reason && <span className={styles.notificationReason}>السبب: {notice.reason}</span>}
             {notice.unread && <span className={styles.markOneRead} role="button" tabIndex={0} onClick={(event) => { event.stopPropagation(); markRead(notice.id); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); markRead(notice.id); } }}>تعليم كمقروء</span>}
           </span>
