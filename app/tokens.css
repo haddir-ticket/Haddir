@@ -89,6 +89,28 @@
   --drawer-glass: #F4F5FC;
   --drawer-glass-supported: rgba(244, 245, 252, 0.94);
   --drawer-border: var(--navy-08);
+  --favorite-red: #E5484D;
+  --favorite-red-soft-7: rgba(229,72,77,.07);
+  --favorite-red-soft-12: rgba(229,72,77,.12);
+  --favorite-red-glow: rgba(229,72,77,.45);
+  --notification-success: #23A66D;
+  --notification-success-soft: rgba(35,166,109,.12);
+  --notification-icon-muted: #777D91;
+  --notification-neutral: #8C92A6;
+  --notification-neutral-soft: rgba(140,146,166,.14);
+  --notification-neutral-bg: rgba(140,146,166,.12);
+  --notification-neutral-border: rgba(140,146,166,.24);
+  --blue-soft: #8DA8FF;
+  --blue-bright-13: rgba(51,164,250,.13);
+  --success-green: #4ADE80;
+  --success-green-soft-16: rgba(74,222,128,.16);
+  --white-10: rgba(255,255,255,.1);
+  --white-45: rgba(255,255,255,.45);
+  --white-94: rgba(255,255,255,.94);
+  --navy-10: rgba(37,41,67,.1);
+  --ticket-card-dark-80: rgba(47,51,84,.8);
+  --hero-scrim-strong: rgba(10,12,25,.82);
+  --lime-soft-16: rgba(227,255,59,.16);
 
 }
 :root[data-theme="dark"] {

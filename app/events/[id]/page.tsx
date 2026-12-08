@@ -159,8 +159,8 @@ export default function EventDetailPage() {
     <>
       <style jsx global>{`
         :root[data-theme="dark"] .${styles.infoIcon} {
-          background: rgba(227, 255, 59, 0.16);
-          color: #E3FF3B;
+          background: var(--lime-soft-16);
+          color: var(--lime);
         }
       `}</style>
       <main className={styles.page} dir="rtl">
