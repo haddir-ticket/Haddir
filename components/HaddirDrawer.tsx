@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
-  ChevronLeft, ArrowLeft, LogIn, Settings, CircleHelp, Music2,
+  ChevronLeft, ArrowLeft, Settings, CircleHelp, Music2,
   Bookmark, SlidersHorizontal, CalendarCheck, Sparkles,
   Bell, Ticket, Info, FileText, ShieldCheck
 } from "lucide-react";
 import s from "./HaddirHome.module.css";
+import GoogleSignInButton from "./GoogleSignInButton";
 
 type DemoRole = "attendee" | "organizer" | "artist" | "venue";
 
@@ -107,7 +108,7 @@ export default function HaddirDrawer() {
       <aside className={`${s.drawer} ${drawerClosing ? s.drawerClosing : ""}`} dir="rtl" onTouchStart={onDrawerTouchStart} onTouchEnd={onDrawerTouchEnd} onTouchCancel={onDrawerTouchEnd}>
         <header><b className={s.drawerBrand}>حاضر <span /></b><button className={`${s.icon} ${s.drawerClose}`} onClick={closeDrawer} aria-label="إغلاق القائمة"><ArrowLeft /></button></header>
         <div className={s.drawerIntro}><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p></div>
-        <button className={s.loginButton}><LogIn /> تسجيل الدخول / إنشاء حساب</button>
+        <GoogleSignInButton />
         <div className={s.drawerGroup}>
           {menuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
         </div>
