@@ -5,8 +5,6 @@ import "@fontsource/ibm-plex-sans-arabic/700.css";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 
-export const HADDIR_PRINT_LOGO_PATH = "/logo/haddir-logo-print.png";
-
 export const metadata: Metadata = {
   title: "حاضر — اكتشف فعاليات السودان",
   description: "حاضر... خليك حاضر",
