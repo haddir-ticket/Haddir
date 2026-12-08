@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, Ticket, Heart, Menu, Bell } from "lucide-react";
 import styles from "./AppShell.module.css";
+import { applyThemeMode, getThemeMode, saveSettings, type ThemeMode } from "@/lib/settings";
 
 
 function cubicBezierProgress(progress: number, x1: number, y1: number, x2: number, y2: number) {
@@ -33,6 +34,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("light");
+  const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const [coinFlipping, setCoinFlipping] = useState(false);
   const [coinFlipFromDark, setCoinFlipFromDark] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(3);
@@ -53,10 +55,29 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
 
   useEffect(() => {
-    const saved = localStorage.getItem("haddir-theme") === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = saved;
-    setTheme(saved);
+    const mode = getThemeMode();
+    setThemeMode(mode);
+    setTheme(applyThemeMode(mode));
   }, []);
+
+  useEffect(() => {
+    const onThemeMode = (event: Event) => {
+      const mode = (event as CustomEvent<ThemeMode>).detail;
+      if (mode !== "light" && mode !== "dark" && mode !== "system") return;
+      setThemeMode(mode);
+      setTheme(applyThemeMode(mode));
+    };
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystemThemeChange = () => {
+      if (themeMode === "system") setTheme(applyThemeMode("system"));
+    };
+    window.addEventListener("haddir:theme-mode", onThemeMode);
+    media.addEventListener("change", onSystemThemeChange);
+    return () => {
+      window.removeEventListener("haddir:theme-mode", onThemeMode);
+      media.removeEventListener("change", onSystemThemeChange);
+    };
+  }, [themeMode]);
 
   useEffect(() => { visibleRef.current = true; setVisible(true); }, [pathname]);
 
@@ -97,8 +118,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
+    saveSettings({ theme: next });
     document.documentElement.dataset.theme = next;
-    localStorage.setItem("haddir-theme", next);
+    setThemeMode(next);
     setTheme(next);
   };
 
