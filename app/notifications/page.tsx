@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket } from "lucide-react";
-import styles from "@/components/AppShell.module.css";
+import styles from "./notifications.module.css";
 
 type NoticeKind = "accepted" | "rejected" | "reminder" | "system";
 type Notice = { id: number; kind: NoticeKind; title: string; body: string; ageMinutes: number; unread: boolean; ticket?: string; reason?: string };
