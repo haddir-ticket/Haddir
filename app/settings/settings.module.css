@@ -1,4 +1,4 @@
-.page{min-height:100dvh;max-width:760px;margin:0 auto;padding:20px 16px calc(120px + env(safe-area-inset-bottom));color:var(--text-primary)}
+.page{min-height:100dvh;max-width:760px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom));color:var(--text-primary)}
 .pageHeader{margin:0 0 20px}
 .pageHeader h1{font-size:22px;font-weight:700;margin:0 0 5px}
 .pageHeader p{font-size:12px;color:var(--text-muted);margin:0}
