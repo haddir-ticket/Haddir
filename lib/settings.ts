@@ -27,7 +27,7 @@ export function getSettings(): HaddirSettings {
       ...defaultSettings,
       ...stored,
       theme: ["light", "dark", "system"].includes(stored.theme) ? stored.theme : defaultSettings.theme,
-      phone: String(stored.phone || "").replace(/\\D/g, "").slice(0, 9),
+      phone: String(stored.phone || "").replace(/\D/g, "").slice(0, 9),
       generalNotifications: Boolean(stored.generalNotifications),
       favoriteEventNotifications: Boolean(stored.favoriteEventNotifications),
     };
