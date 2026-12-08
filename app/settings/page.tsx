@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ChevronLeft, Moon, Sun, Monitor, Bell, Heart, UserRound, Info, ExternalLink } from "lucide-react";
+import { Check, Moon, Sun, Monitor, Bell, Heart, UserRound, Info, ExternalLink } from "lucide-react";
 import { applyThemeMode, getSettings, saveSettings, type HaddirSettings, type ThemeMode } from "@/lib/settings";
 import styles from "./settings.module.css";
 
