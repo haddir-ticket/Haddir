@@ -215,3 +215,12 @@ html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}.trendDot::befor
 
 /* Keep shimmer work limited to thumbnails near the viewport. */
 .thumb:not([data-visible="true"]) .thumbImage,.thumb:not([data-visible="true"]) .thumbSkeleton{animation-play-state:paused}
+
+
+/* Compact informational and social links in the drawer */
+.drawerUtilityLinks{display:grid;gap:1px;padding:5px 0 7px;border-top:1px solid var(--border-subtle)}
+.drawerUtilityLink{display:flex;align-items:center;gap:10px;min-height:31px;padding:5px 10px;border-radius:10px;color:var(--text-muted);font-size:11px;text-decoration:none;transition:background 160ms ease,color 160ms ease}
+.drawerUtilityLink>svg{width:15px;height:15px;flex-shrink:0;color:var(--text-muted)}
+.drawerUtilityLink:focus-visible{outline:2px solid var(--blue-bright);outline-offset:1px}
+.drawerUtilityLink:active{background:var(--border-subtle)}
+@media(prefers-reduced-motion:reduce){.drawerUtilityLink{transition:none}}
