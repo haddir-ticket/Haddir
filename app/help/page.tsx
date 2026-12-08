@@ -66,6 +66,14 @@ export default function HelpPage() {
           </a>
         </div>
       </section>
+
+      <section className={styles.section} aria-labelledby="policies-heading">
+        <h2 id="policies-heading">السياسات</h2>
+        <div className={styles.contactList}>
+          <a className={styles.contactLink} href="/terms">الشروط والأحكام</a>
+          <a className={styles.contactLink} href="/privacy">سياسة الخصوصية</a>
+        </div>
+      </section>
     </main>
   );
 }
