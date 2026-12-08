@@ -28,7 +28,7 @@ const menuItems = [
   { label: "تذاكري", icon: Ticket, href: "/tickets" },
   { label: "المفضلة", icon: Bookmark, href: "/favorites" },
   { label: "الإشعارات", icon: Bell, href: "/notifications" },
-  { label: "الإعدادات", icon: SlidersHorizontal, href: "" },
+  { label: "الإعدادات", icon: SlidersHorizontal, href: "/settings" },
   { label: "مركز المساعدة", icon: CircleHelp, href: "" },
 ];
 
