@@ -1,11 +1,20 @@
+import { randomInt } from "node:crypto";
+import { auth } from "@/auth";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
-  let body: unknown;
+  const session = await auth();
+  const userEmail = session?.user?.email;
+  const userName = session?.user?.name ?? "";
 
+  if (!userEmail) {
+    return NextResponse.json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
+  }
+
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
@@ -16,7 +25,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "الفعالية غير موجودة" }, { status: 400 });
   }
 
-  const { eventId, tierId, quantity } = body as Record<string, unknown>;
+  const { eventId, tierId, quantity, phone } = body as Record<string, unknown>;
   if (
     typeof eventId !== "string" ||
     !uuidPattern.test(eventId) ||
@@ -71,20 +80,33 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
   }
 
-  const { data: booking, error: bookingError } = await supabase
-    .from("bookings")
-    .insert({
-      event_id: eventId,
-      tier_id: tierId,
-      quantity: quantity as number,
-      total,
-    })
-    .select("id")
-    .single();
+  const phoneValue = typeof phone === "string" && phone.trim() ? phone.trim().slice(0, 40) : null;
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
 
-  if (bookingError || !booking) {
-    return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const bookingNo = `HDR-${datePart}-${randomInt(0, 10000).toString().padStart(4, "0")}`;
+    const { data: booking, error: bookingError } = await supabase
+      .from("bookings")
+      .insert({
+        event_id: eventId,
+        tier_id: tierId,
+        quantity: quantity as number,
+        total,
+        user_email: userEmail,
+        user_name: userName,
+        phone: phoneValue,
+        booking_no: bookingNo,
+      })
+      .select("id, booking_no")
+      .single();
+
+    if (!bookingError && booking) {
+      return NextResponse.json({ id: booking.id, bookingNo: booking.booking_no }, { status: 201 });
+    }
+    if (bookingError?.code !== "23505") {
+      return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
+    }
   }
 
-  return NextResponse.json({ id: booking.id }, { status: 201 });
+  return NextResponse.json({ error: "تعذر تأكيد الحجز، حاول مرة أخرى" }, { status: 500 });
 }
