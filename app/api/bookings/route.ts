@@ -3,6 +3,36 @@ import { auth } from "@/auth";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
+export async function GET() {
+  const session = await auth();
+  const userEmail = session?.user?.email?.trim().toLowerCase();
+
+  if (!userEmail) {
+    return NextResponse.json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceRoleKey) {
+    return NextResponse.json({ error: "تعذر جلب بيانات الملف الشخصي" }, { status: 500 });
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("phone")
+    .eq("user_id", userEmail)
+    .maybeSingle();
+
+  if (error) {
+    return NextResponse.json({ error: "تعذر جلب بيانات الملف الشخصي" }, { status: 500 });
+  }
+
+  return NextResponse.json({ phone: data?.phone ?? null });
+}
+
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
@@ -27,6 +57,8 @@ export async function POST(request: Request) {
 
   const { eventId, tierId, quantity, phone } = body as Record<string, unknown>;
   if (
+    typeof phone !== "string" ||
+    !/^249[0-9]{9}$/.test(phone.trim()) ||
     typeof eventId !== "string" ||
     !uuidPattern.test(eventId) ||
     typeof tierId !== "string" ||
@@ -80,7 +112,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
   }
 
-  const phoneValue = typeof phone === "string" && phone.trim() ? phone.trim().slice(0, 40) : null;
+  const phoneValue = phone.trim();
+  const { error: profileError } = await supabase
+    .from("profiles")
+    .upsert({
+      user_id: userEmail.trim().toLowerCase(),
+      phone: phoneValue,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
+
+  if (profileError) {
+    return NextResponse.json({ error: "تعذر حفظ رقم الجوال في الملف الشخصي" }, { status: 500 });
+  }
+
   const khartoumDate = new Intl.DateTimeFormat("en", {
     timeZone: "Africa/Khartoum",
     year: "numeric",
