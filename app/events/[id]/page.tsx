@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 import { notFound, useParams, useRouter } from "next/navigation";
 import { mockEvents } from "@/data/mock-events";
 import homeStyles from "@/components/HaddirHome.module.css";
@@ -44,6 +45,8 @@ const formatPrice = (price: number) => new Intl.NumberFormat("en-US").format(pri
 export default function EventDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const { data: session } = useSession();
+  const requestSignIn = () => window.dispatchEvent(new Event("haddir:google-signin-prompt"));
   const event = mockEvents.find((item) => item.id === Number(params.id));
   const [favorite, setFavorite] = useState(false);
   const [favoriteOff, setFavoriteOff] = useState(false);
@@ -172,7 +175,7 @@ export default function EventDetailPage() {
             <button type="button" className={styles.heroButton} onClick={() => router.replace("/")} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
             <div className={styles.heroActionGroup}>
               <button type="button" className={styles.heroButton} onClick={shareEvent} aria-label="مشاركة الفعالية"><EventIcon name="share" /></button>
-              <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""} ${favoriteOff ? styles.favoriteOff : ""}`} onClick={() => { if (favorite) { setFavoriteOff(true); window.setTimeout(() => setFavoriteOff(false), 180); } else { setFavoriteOff(false); } const nextFavorites = toggleFavorite(event.id); setFavorite(nextFavorites.includes(event.id)); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} />{favorite && <><span className={styles.favoriteRing} aria-hidden="true" /><span className={styles.favoriteSparks} aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span></>}</button>
+              <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""} ${favoriteOff ? styles.favoriteOff : ""}`} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (favorite) { setFavoriteOff(true); window.setTimeout(() => setFavoriteOff(false), 180); } else { setFavoriteOff(false); } const nextFavorites = toggleFavorite(event.id); setFavorite(nextFavorites.includes(event.id)); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} />{favorite && <><span className={styles.favoriteRing} aria-hidden="true" /><span className={styles.favoriteSparks} aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span></>}</button>
             </div>
           </div>
           <div className={styles.heroCaption}>
@@ -237,7 +240,7 @@ export default function EventDetailPage() {
         </section>}
       </div>
 
-      <button type="button" className={`${styles.bookButton} ${selectedTicket ? styles.bookButtonActive : ""}`} disabled={!selectedTicket} onClick={() => { if (!selectedTicket) return; const params = new URLSearchParams({ count: String(count), category: selectedTicket.name, total: String(selectedTicket.price * count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
+      <button type="button" className={`${styles.bookButton} ${selectedTicket ? styles.bookButtonActive : ""}`} disabled={!selectedTicket} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket) return; const params = new URLSearchParams({ count: String(count), category: selectedTicket.name, total: String(selectedTicket.price * count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
       </main>
     </>
   );

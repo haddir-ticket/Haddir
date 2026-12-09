@@ -6,12 +6,17 @@ import { usePathname, useRouter } from "next/navigation";
 import { Home, Ticket, Heart, Menu, Bell } from "lucide-react";
 import useCapsuleDrag from "./useCapsuleDrag";
 import styles from "./AppShell.module.css";
+import { useSession } from "next-auth/react";
+import GoogleSignInPrompt from "./GoogleSignInPrompt";
 import { applyThemeMode, getThemeMode, saveSettings, type ThemeMode } from "@/lib/settings";
 
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { data: session, status: sessionStatus } = useSession();
+  const isPublicRoute = pathname === "/" || /^\/events\/[^/]+$/.test(pathname) || ["/notifications", "/about", "/help", "/terms", "/privacy"].includes(pathname);
+  const isPrivateRoute = !isPublicRoute;
   const [visible, setVisible] = useState(true);
   const visibleRef = useRef(true);
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -23,6 +28,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [unreadNotifications, setUnreadNotifications] = useState(3);
   const { bottomNavRef, capsuleDragging, onBottomPointerDown, onBottomPointerMove, onBottomPointerUp, onBottomPointerCancel, onBottomClickCapture } = useCapsuleDrag(styles.activeNav);
 
+
+  useEffect(() => {
+    if (isPrivateRoute && sessionStatus === "unauthenticated") router.replace("/");
+  }, [isPrivateRoute, sessionStatus, router]);
 
   useEffect(() => {
     const mode = getThemeMode();
@@ -109,7 +118,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
 
+  if (isPrivateRoute && sessionStatus !== "authenticated") return null;
+
   return <>
+    <GoogleSignInPrompt />
     {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={styles.header} dir="rtl">
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
@@ -152,7 +164,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
     </header>}
     <div>{children}</div>
-    {(pathname === "/" || pathname === "/tickets" || pathname === "/favorites") && <nav ref={bottomNavRef} dir="rtl" className={`${styles.bottom} ${pathname.startsWith("/tickets") ? styles.navTickets : pathname.startsWith("/favorites") ? styles.navFavorites : ""} ${capsuleDragging ? styles.bottomDragging : ""} ${visible && !overlayOpen ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي" onPointerDown={onBottomPointerDown} onPointerMove={onBottomPointerMove} onPointerUp={onBottomPointerUp} onPointerCancel={onBottomPointerCancel} onClickCapture={onBottomClickCapture}>
+    {session?.user && (pathname === "/" || pathname === "/tickets" || pathname === "/favorites") && <nav ref={bottomNavRef} dir="rtl" className={`${styles.bottom} ${pathname.startsWith("/tickets") ? styles.navTickets : pathname.startsWith("/favorites") ? styles.navFavorites : ""} ${capsuleDragging ? styles.bottomDragging : ""} ${visible && !overlayOpen ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي" onPointerDown={onBottomPointerDown} onPointerMove={onBottomPointerMove} onPointerUp={onBottomPointerUp} onPointerCancel={onBottomPointerCancel} onClickCapture={onBottomClickCapture}>
       <Link href="/" prefetch aria-current={pathname === "/" ? "page" : undefined} className={pathname === "/" ? styles.activeNav : ""}><Home /><span>الرئيسية</span></Link>
       <Link href="/tickets" prefetch aria-current={pathname.startsWith("/tickets") ? "page" : undefined} className={pathname.startsWith("/tickets") ? styles.activeNav : ""}><Ticket /><span>تذاكري</span></Link>
       <Link href="/favorites" prefetch aria-current={pathname.startsWith("/favorites") ? "page" : undefined} className={pathname.startsWith("/favorites") ? styles.activeNav : ""}><Heart /><span>المفضلة</span></Link>
