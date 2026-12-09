@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronDown, Copy, Check } from "lucide-react";
 import type { SupabaseEventItem } from "@/lib/events";
@@ -13,6 +14,7 @@ const formatPrice = (amount: number) => new Intl.NumberFormat("en-US").format(am
 
 export default function PayView({ event, eventId, tierId, count, category, total }: { event: SupabaseEventItem | undefined; eventId: string; tierId: string; count: number; category: string; total: number }) {
   const router = useRouter();
+  const { data: session, status: sessionStatus } = useSession();
   const [selectedMethod, setSelectedMethod] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -20,6 +22,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
   const [submitting, setSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [bookingError, setBookingError] = useState(false);
+  const [bookingNo, setBookingNo] = useState("");
 
   useEffect(() => {
     if (!event) return;
@@ -140,8 +143,12 @@ export default function PayView({ event, eventId, tierId, count, category, total
           <ReceiptAttachment file={receipt} onChange={setReceipt} />
         </>}
       </div>
-      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || submitting) ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || submitting} onClick={async () => {
+      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || submitting || sessionStatus === "loading") ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || submitting || sessionStatus === "loading"} onClick={async () => {
         if (!selectedMethod || !receipt || submitting) return;
+        if (!session?.user?.email) {
+          await signIn("google");
+          return;
+        }
         setSubmitting(true);
         try {
           const response = await fetch("/api/bookings", {
@@ -150,7 +157,12 @@ export default function PayView({ event, eventId, tierId, count, category, total
             body: JSON.stringify({ eventId, tierId, quantity: count }),
           });
           const result = await response.json();
-          if (!response.ok || typeof result?.id !== "string") {
+          if (response.status === 401) {
+            await signIn("google");
+            setSubmitting(false);
+            return;
+          }
+          if (!response.ok || typeof result?.id !== "string" || typeof result?.bookingNo !== "string") {
             setBookingError(true);
             setSubmitting(false);
             return;
@@ -160,6 +172,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
           } catch {
             // Storage may be unavailable.
           }
+          setBookingNo(result.bookingNo);
           setSubmitting(false);
           setShowSuccess(true);
         } catch {
@@ -167,9 +180,9 @@ export default function PayView({ event, eventId, tierId, count, category, total
           setSubmitting(false);
         }
       }}>
-        {submitting ? <><span className={styles.loadingSpinner} aria-hidden="true" /> جارٍ تأكيد الحجز...</> : "تأكيد الحجز"}
+        {submitting ? <><span className={styles.loadingSpinner} aria-hidden="true" /> جارٍ تأكيد الحجز...</> : !session?.user?.email ? "سجّل الدخول بحساب قوقل" : "تأكيد الحجز"}
       </button>
-      {(submitting || showSuccess) && <PaymentSuccessDialog isLoading={submitting} onClose={() => { savePendingBookingNotice(event.title, count); router.push("/notifications"); }} />}
+      {(submitting || showSuccess) && <PaymentSuccessDialog isLoading={submitting} bookingNo={bookingNo} onClose={() => { savePendingBookingNotice(event.title, count); router.push("/notifications"); }} />}
     </main>
   );
 }
