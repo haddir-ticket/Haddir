@@ -7,3 +7,6 @@ create table public.profiles (
 );
 
 alter table public.profiles enable row level security;
+
+revoke all on public.profiles from anon, authenticated;
+grant all on public.profiles to service_role;
