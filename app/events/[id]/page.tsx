@@ -34,12 +34,6 @@ function CalendarIcon() {
   </svg>;
 }
 
-const ticketCategories = [
-  { id: "regular", name: "تذكرة عادية", price: 10500 },
-  { id: "special", name: "تذكرة خاصة", price: 20000 },
-  { id: "platinum", name: "تذكرة بلاتينية", price: 50000 },
-].sort((a, b) => a.price - b.price);
-
 const formatPrice = (price: number) => new Intl.NumberFormat("en-US").format(price) + " ج.س";
 
 export default function EventDetailPage() {
@@ -48,9 +42,10 @@ export default function EventDetailPage() {
   const { data: session } = useSession();
   const requestSignIn = () => window.dispatchEvent(new Event("haddir:google-signin-prompt"));
   const event = mockEvents.find((item) => item.id === Number(params.id));
+  const tiers = event?.ticketTiers ? [...event.ticketTiers].sort((a, b) => a.price - b.price) : [];
   const [favorite, setFavorite] = useState(false);
   const [favoriteOff, setFavoriteOff] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(ticketCategories.length === 1 ? ticketCategories[0].id : null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(tiers.length === 1 ? tiers[0].id : null);
   const [count, setCount] = useState(1);
   const countRef = useRef(count);
   const [rolling, setRolling] = useState(false);
@@ -149,7 +144,7 @@ export default function EventDetailPage() {
 
   if (!event) notFound();
 
-  const selectedTicket = ticketCategories.find((ticket) => ticket.id === selectedCategory);
+  const selectedTicket = tiers.find((ticket) => ticket.id === selectedCategory);
   const mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(event.place);
 
   const shareEvent = async () => {
@@ -197,13 +192,13 @@ export default function EventDetailPage() {
 
         <section className={styles.description}>
           <h2>عن الفعالية</h2>
-          <p>عيشوا تجربة مميزة تجمعكم بأجواء مليئة بالإبداع والتواصل. تعرّفوا على تفاصيل الفعالية واستمتعوا بلحظات لا تُنسى مع حاضر.</p>
+          <p>{event.about}</p>
         </section>
 
         <section className={styles.ticketSection}>
           <h2>فئات التذاكر</h2>
           <div className={styles.ticketList}>
-            {ticketCategories.map((ticket) => {
+            {tiers.map((ticket) => {
               const active = selectedCategory === ticket.id;
               return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { setSelectedCategory(active ? null : ticket.id); countRef.current = 1; setCount(1); }} aria-pressed={active}>
                 <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
