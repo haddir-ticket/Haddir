@@ -188,10 +188,16 @@ export default function PayView({ event, eventId, tierId, count, category, total
         }
         setSubmitting(true);
         try {
+          const form = new FormData();
+          form.set("eventId", eventId);
+          form.set("tierId", tierId);
+          form.set("quantity", String(count));
+          form.set("phone", `249${phone}`);
+          form.set("paymentMethodId", selectedMethod);
+          form.set("receipt", receipt);
           const response = await fetch("/api/bookings", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ eventId, tierId, quantity: count, phone: `249${phone}` }),
+            body: form,
           });
           const result = await response.json();
           if (response.status === 401) {
