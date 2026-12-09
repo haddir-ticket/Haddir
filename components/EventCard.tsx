@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, MapPin, Music2, Palette, ShoppingBag, Sparkles, Wrench } from "lucide-react";
-import { mockEvents } from "@/data/mock-events";
+import type { SupabaseEventItem } from "@/lib/events";
 import s from "./HaddirHome.module.css";
 
-type EventItem = (typeof mockEvents)[number];
+type EventItem = SupabaseEventItem;
 
 function CategoryIcon({ category }: { category: string }) {
   if (category.includes("موسيقى")) return <Music2 />;
@@ -16,7 +16,7 @@ function CategoryIcon({ category }: { category: string }) {
   return <Sparkles />;
 }
 
-function EventThumb({ event }: { event: EventItem }) {
+function EventThumb({ event, index }: { event: EventItem; index: number }) {
   const [loaded, setLoaded] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const thumbRef = useRef<HTMLDivElement>(null);
@@ -34,14 +34,14 @@ function EventThumb({ event }: { event: EventItem }) {
     <div className={s.thumbArt}><CategoryIcon category={event.category} /></div>
     {event.image && !loaded && <span className={s.thumbSkeleton} />}
     {event.image && <img className={`${s.thumbImage} ${loaded ? s.thumbImageLoaded : ""}`} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />}
-    <span className={s.thumbNumber}>{String(event.id).padStart(2, "0")}</span>
+    <span className={s.thumbNumber}>{String(index).padStart(2, "0")}</span>
     <small className={s.thumbCategory}>{event.category}</small>
   </div>;
 }
 
-export default function EventCard({ event }: { event: EventItem }) {
+export default function EventCard({ event, index }: { event: EventItem; index: number }) {
   return <Link className={s.event} href={`/events/${event.id}`} prefetch aria-label={`تفاصيل فعالية ${event.title}`}>
-    <EventThumb event={event} />
+    <EventThumb event={event} index={index} />
     <div className={s.eventInfo}>
       <h3>{event.title}</h3>
       <p><CalendarDays /> <span>{event.date} · {event.time}</span></p><p><MapPin /> <span>{event.place}</span></p>

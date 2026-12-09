@@ -5,16 +5,13 @@ import { useRouter } from "next/navigation";
 import {
   Search, CalendarDays, MapPin, X
 } from "lucide-react";
-import { mockEvents } from "@/data/mock-events";
+import type { SupabaseEventItem } from "@/lib/events";
 import s from "./HaddirHome.module.css";
 
 import EventCard from "./EventCard";
 import HaddirDrawer from "./HaddirDrawer";
 
-const featuredEvents = mockEvents.filter((event) => event.featured);
-const featureEvents = featuredEvents.length ? featuredEvents : mockEvents;
-
-export default function HaddirHome() {
+export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [slide, setSlide] = useState(0);
@@ -25,6 +22,8 @@ export default function HaddirHome() {
   const [featureVisible, setFeatureVisible] = useState(true);
   const [documentVisible, setDocumentVisible] = useState(true);
   const featureRef = useRef<HTMLDivElement>(null);
+  const featuredEvents = events.filter((event) => event.featured);
+  const featureEvents = featuredEvents.length ? featuredEvents : events;
   const touchStartX = useRef<number | null>(null);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const slideTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -103,8 +102,9 @@ export default function HaddirHome() {
     resumeTimer.current = setTimeout(() => setPaused(false), 3500);
   };
 
-  const items = mockEvents.filter((e) => (e.title + e.category + e.place).includes(query));
+  const items = events.filter((e) => (e.title + e.category + e.place).includes(query));
   const current = featureEvents[slide];
+  if (!current) return <main className={s.page} dir="rtl"><p style={{ padding: "64px 24px", textAlign: "center", color: "var(--text-muted)" }}>لا توجد فعاليات حالياً</p></main>;
 
   return (
     <main className={s.page}>
@@ -166,7 +166,7 @@ export default function HaddirHome() {
       <section id="events">
         <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
         <div className={s.list}>
-          {items.map((e) => <EventCard key={e.id} event={e} />)}
+          {items.map((e) => <EventCard key={e.id} event={e} index={events.indexOf(e) + 1} />)}
         </div>      </section>
 
       <footer className={s.footer}>حاضر... خليك حاضر</footer>

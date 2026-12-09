@@ -181,12 +181,13 @@ async function fetchAdminEvent(id: string) {
 }
 
 export async function listEvents(): Promise<SupabaseEventItem[]> {
-  const { data, error } = await (await getReadClient()).from("events").select(eventSelect).order("id", { ascending: true });
+  const { data, error } = await (await getReadClient()).from("events").select(eventSelect).order("created_at", { ascending: true }).order("id", { ascending: true });
   throwIfError(error);
   return ((data ?? []) as unknown as EventRow[]).map(mapEvent);
 }
 
 export async function getEvent(id: string | number): Promise<SupabaseEventItem | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) return null;
   const { data, error } = await (await getReadClient()).from("events").select(eventSelect).eq("id", String(id)).maybeSingle();
   throwIfError(error);
   return data ? mapEvent(data as unknown as EventRow) : null;

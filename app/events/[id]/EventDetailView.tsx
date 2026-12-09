@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import type { EventItem } from "@/data/mock-events";
+import type { SupabaseEventItem } from "@/lib/events";
 import homeStyles from "@/components/HaddirHome.module.css";
 import styles from "./event-detail.module.css";
 import { getFavorites, toggleFavorite } from "@/lib/favorites";
@@ -36,7 +36,7 @@ function CalendarIcon() {
 
 const formatPrice = (price: number) => new Intl.NumberFormat("en-US").format(price) + " ج.س";
 
-export default function EventDetailView({ event }: { event: EventItem }) {
+export default function EventDetailView({ event, number }: { event: SupabaseEventItem; number: number }) {
   const router = useRouter();
   const { data: session } = useSession();
   const requestSignIn = () => window.dispatchEvent(new Event("haddir:google-signin-prompt"));
@@ -163,7 +163,7 @@ export default function EventDetailView({ event }: { event: EventItem }) {
       <main className={styles.page} dir="rtl">
       <div className={styles.content}>
         <section className={styles.hero} aria-label={event.title} style={{ width: "100vw", marginInline: "calc(50% - 50vw)", height: "clamp(290px, 54vh, 400px)", minHeight: 290, borderRadius: "0 0 26px 26px" }}>
-          {event.image ? <img className={styles.heroImage} src={event.image} alt={event.title} /> : <div className={styles.heroArtwork} aria-hidden="true"><span>HADDIR</span><b>{String(event.id).padStart(2, "0")}</b></div>}
+          {event.image ? <img className={styles.heroImage} src={event.image} alt={event.title} /> : <div className={styles.heroArtwork} aria-hidden="true"><span>HADDIR</span><b>{String(number).padStart(2, "0")}</b></div>}
           <div className={styles.heroShade} />
           <div className={styles.heroActions} style={{ top: "calc(16px + env(safe-area-inset-top))" }}>
             <button type="button" className={styles.heroButton} onClick={() => router.replace("/")} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
