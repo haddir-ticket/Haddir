@@ -1,8 +1,8 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { mockEvents, type EventItem } from "./mock-events";
-type EventDraft = Omit<EventItem, "id">;
-let events = mockEvents.map(event => ({...event,paymentMethods:event.paymentMethods.map(method=>({...method}))}));
+export type EventDraft = Omit<EventItem, "id">;
+let events = mockEvents.map(event => ({...event,paymentMethods:event.paymentMethods.map(method=>({...method})),ticketTiers:event.ticketTiers.map(tier=>({...tier}))}));
 const listeners=new Set<()=>void>();
 const subscribe=(listener:()=>void)=>{listeners.add(listener);return()=>listeners.delete(listener);};
 const getSnapshot=()=>events;
