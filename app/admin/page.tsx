@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import {
   ArrowLeft, Menu, X, LayoutDashboard, Users, CalendarDays, GitBranch,
   ClipboardList, Wallet, Bell, Settings, History, ShieldCheck, LogOut,
@@ -23,6 +24,23 @@ const sections = [
 export default function AdminPage() {
   const [active, setActive] = useState("home");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { status } = useSession();
+  const [permission, setPermission] = useState<"checking" | "allowed" | "denied">("checking");
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let current = true;
+    fetch("/api/admin/authorization")
+      .then((response) => response.json())
+      .then((result: { allowed?: boolean }) => {
+        if (current) setPermission(result.allowed ? "allowed" : "denied");
+      })
+      .catch(() => {
+        if (current) setPermission("denied");
+      });
+    return () => { current = false; };
+  }, [status]);
+
 
   useEffect(() => {
     const syncSection = () => setActive(window.location.hash.slice(1) || "home");
@@ -30,6 +48,11 @@ export default function AdminPage() {
     window.addEventListener("hashchange", syncSection);
     return () => window.removeEventListener("hashchange", syncSection);
   }, []);
+
+  if (status === "authenticated" && permission === "checking") return null;
+  if (status === "authenticated" && permission === "denied") {
+    return <main dir="rtl">ما عندك صلاحية</main>;
+  }
 
   const currentSection = sections.find((section) => section.id === active) ?? sections[0];
   const alerts = [

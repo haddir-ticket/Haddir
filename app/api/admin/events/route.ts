@@ -4,7 +4,12 @@ import { createEvent, deleteEvent, listEvents, updateEvent, type EventDraft } fr
 
 async function authorized() {
   const session = await auth();
-  return Boolean(session?.user);
+  const email = session?.user?.email?.trim().toLowerCase();
+  const allowedEmails = (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  return Boolean(email && allowedEmails.includes(email));
 }
 
 export async function GET() {
