@@ -43,7 +43,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
   const tiers = event?.ticketTiers ? [...event.ticketTiers].sort((a, b) => a.price - b.price) : [];
   const [favorite, setFavorite] = useState(false);
   const [favoriteOff, setFavoriteOff] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(tiers.length === 1 ? tiers[0].id : null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [count, setCount] = useState(0);
   const countRef = useRef(count);
   const [rolling, setRolling] = useState(false);
@@ -94,6 +94,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
   };
 
   const stepCount = (direction: -1 | 1) => {
+    if (!selectedTicket) return;
     const value = countRef.current;
     const next = Math.max(0, Math.min(5, value + direction));
     countRef.current = next;
@@ -111,7 +112,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
   };
 
   const startHold = (direction: -1 | 1, event: React.PointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0) return;
+    if (!selectedTicket || event.button !== 0) return;
     event.preventDefault();
     stopHold();
     pointerStepActive.current = true;
@@ -127,6 +128,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
   };
 
   const onCounterKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (!selectedTicket) return;
     if (event.key === "ArrowUp") { event.preventDefault(); stepCount(1); }
     else if (event.key === "ArrowDown") { event.preventDefault(); stepCount(-1); }
     else if (event.key === "PageUp") { event.preventDefault(); if (countRef.current === 5) setBumpTick((tick) => tick + 1); countRef.current = 5; setCount(5); }
@@ -208,9 +210,9 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
           </div>
         </section>
 
-        {selectedTicket && <section ref={quantityCardRef} className={styles.quantityCard} aria-label="عدد التذاكر والإجمالي">
+        <section ref={quantityCardRef} className={styles.quantityCard} aria-label="عدد التذاكر والإجمالي">
           <div className={styles.counter}>
-            <button type="button" onPointerDown={(event) => startHold(-1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(-1); }} disabled={count <= 0} aria-label="تقليل العدد">−</button>
+            <button type="button" onPointerDown={(event) => startHold(-1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(-1); }} disabled={!selectedTicket || count <= 0} aria-label="تقليل العدد">−</button>
             <strong
               className={`${styles.odometer} ${rolling ? (rollDirection === "up" ? styles.rollUp : styles.rollDown) : ""} ${bumpTick ? styles.counterBump : ""}`}
               key={bumpTick}
@@ -228,10 +230,10 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
               </span>
               <span className={styles.counterAccessibleValue}>{count}</span>
             </strong>
-            <button type="button" onPointerDown={(event) => startHold(1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(1); }} disabled={count >= 5} aria-label="زيادة العدد">+</button>
+            <button type="button" onPointerDown={(event) => startHold(1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(1); }} disabled={!selectedTicket || count >= 5} aria-label="زيادة العدد">+</button>
           </div>
-          <div className={styles.total}><span>الإجمالي</span><strong key={`${selectedTicket.id}-${count}`} className={styles.totalAmount}>{formatPrice(selectedTicket.price * count)}</strong></div>
-        </section>}
+          {selectedTicket && <div className={styles.total}><span>الإجمالي</span><strong key={`${selectedTicket.id}-${count}`} className={styles.totalAmount}>{formatPrice(selectedTicket.price * count)}</strong></div>}
+        </section>
       </div>
 
       <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ tierId: selectedTicket.id, count: String(count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
