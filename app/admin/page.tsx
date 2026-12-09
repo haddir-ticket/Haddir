@@ -33,7 +33,7 @@ export default function AdminPage() {
 
   const currentSection = sections.find((section) => section.id === active) ?? sections[0];
   const alerts = [
-    { title: "9 حجوزات تجاوزت مهلة المراجعة", detail: "الحجوزات", href: "/admin#bookings", icon: Clock3 },
+    { title: "9 حجوزات تجاوزت مهلة المراجعة", detail: "الحجوزات", href: "/admin/bookings", icon: Clock3 },
     { title: "3 حسابات تنتظر التحقق", detail: "المستخدمون والأدوار", href: "/admin#users-roles", icon: Users },
     { title: "فعالية تحتاج مراجعة بياناتها", detail: "الفعاليات", href: "/admin#events", icon: CalendarDays },
     { title: "تحديث صلاحيات يحتاج اعتماداً", detail: "الحماية", href: "/admin#security", icon: ShieldCheck },
@@ -83,7 +83,7 @@ export default function AdminPage() {
         .pageHeading h2{font-size:24px;font-weight:800;margin:0}
         .subheading{color:var(--text-muted);font-size:13px;margin:7px 0 0}
         .statsGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-bottom:30px}
-        .statCard{background:var(--surface);border:1px solid var(--border-subtle);border-radius:22px;padding:21px 20px;min-height:142px;box-shadow:var(--glass-shadow)}
+        .statCard{background:var(--surface);border:1px solid var(--border-subtle);border-radius:22px;padding:21px 16px;min-height:142px;box-shadow:var(--glass-shadow)}
         .statLabel{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:var(--text-muted);font-weight:600;margin:0 0 15px}.statLabel :global(svg){width:16px;height:16px;flex-shrink:0;color:var(--blue-bright)}
         .statValue{font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-.5px;margin:0}
         .statNote{display:block;font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.7}
@@ -152,7 +152,7 @@ export default function AdminPage() {
         <aside className="rail" aria-label="التنقل الجانبي">
           <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /><span className="brandStatus">لوحة الإدارة</span></div>
           <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon, badge }) => (
-            <a key={id} href={id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
+            <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
               <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{badge !== undefined && <span className="navBadge">{badge}</span>}{active === id && <span className="activeMark" />}
             </a>))}</nav>
           <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div><button type="button" className="logout"><LogOut size={18} />تسجيل الخروج</button></div>
