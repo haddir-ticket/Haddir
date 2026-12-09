@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { isCurrentUserAdmin } from "@/lib/admin-authorization";
 import { createEvent, deleteEvent, listEvents, updateEvent, type EventDraft } from "@/lib/events";
 
 async function authorized() {
@@ -13,7 +13,7 @@ async function authorized() {
 }
 
 export async function GET() {
-  if (!(await authorized())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await isCurrentUserAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     return NextResponse.json(await listEvents());
   } catch {
