@@ -18,12 +18,12 @@ export default async function EventPaymentPage({ params, searchParams }: Props) 
   const tier = event?.ticketTiers.find((item) => item.id === tierId);
 
   if (!event || !tier || !validCount) {
-    return <PayView event={undefined} eventId={id} count={1} category="—" total={0} />;
+    return <PayView event={undefined} eventId={id} tierId={tierId} count={1} category="—" total={0} />;
   }
 
   const count = rawCount;
   const category = tier.name;
   const total = tier.price * count;
 
-  return <PayView event={event} eventId={id} count={count} category={category} total={total} />;
+  return <PayView event={event} eventId={id} tierId={tierId} count={count} category={category} total={total} />;
 }
