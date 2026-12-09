@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronDown, Copy, Check } from "lucide-react";
-import type { EventItem } from "@/data/mock-events";
+import type { SupabaseEventItem } from "@/lib/events";
 import styles from "./pay.module.css";
 import ReceiptAttachment from "./ReceiptAttachment";
 import PaymentSuccessDialog from "./PaymentSuccessDialog";
@@ -11,7 +11,7 @@ import { savePendingBookingNotice } from "@/app/notifications/pending-booking-no
 
 const formatPrice = (amount: number) => new Intl.NumberFormat("en-US").format(amount) + " ج.س";
 
-export default function PayView({ event, eventId, count, category, total }: { event: EventItem | undefined; eventId: number; count: number; category: string; total: number }) {
+export default function PayView({ event, eventId, count, category, total }: { event: SupabaseEventItem | undefined; eventId: string; count: number; category: string; total: number }) {
   const router = useRouter();
   const [selectedMethod, setSelectedMethod] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
