@@ -1,10 +1,10 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Plus, Pencil, Trash2, CalendarDays, MapPin, Banknote, CreditCard, X, Check, AlertTriangle, Upload } from "lucide-react";
-import type { EventItem } from "../../../data/mock-events";
-import { useAdminEvents, addAdminEvent, updateAdminEvent, deleteAdminEvent } from "../../../data/admin-events-store";
+import type { SupabaseEventItem, EventDraft } from "../../../lib/events";
+type EventItem = SupabaseEventItem;
 type PaymentMethod = EventItem["paymentMethods"][number];
-type Draft = Omit<EventItem, "id">;
+type Draft = EventDraft;
 const emptyMethod = (): PaymentMethod => ({ id: "", bank: "", beneficiary: "", account: "" });
 const categories = ["موسيقى", "ورشة تدريبية", "معرض فني", "سوق ومجتمع", "مسرح", "حوار", "رياضة", "طعام"];
 const emptyTier = (): EventItem["ticketTiers"][number] => ({ id: `tier-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name: "", price: 0 });
@@ -15,10 +15,15 @@ const displayTime = (value: string) => { if (!value) return ""; const [h,m]=valu
 const money = (value: number) => value===0 ? "مجانًا" : `${new Intl.NumberFormat("en-US").format(value)} ج.س`;
 const parsePrice = (value: string) => { const normalized=value.trim().replace(/[٬,\s]/g,"").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))); return normalized===""?NaN:Number(normalized); };
 export default function AdminEventsPage() { 
- const events=useAdminEvents();
+ const [events,setEvents]=useState<EventItem[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [requestError,setRequestError]=useState("");
+ const [retry,setRetry]=useState<(()=>void)|null>(null);
+ const loadEvents=async()=>{setLoading(true);setRequestError("");setRetry(null);try{const response=await fetch("/api/admin/events");if(!response.ok)throw new Error();setEvents(await response.json());}catch{setRequestError("تعذّر تحميل الفعاليات");setRetry(()=>loadEvents);}finally{setLoading(false);}};
+ useEffect(()=>{void loadEvents();},[]);
  const [form,setForm]=useState<Draft|null>(null);
- const [editingId,setEditingId]=useState<number|null>(null);
- const [deleteId,setDeleteId]=useState<number|null>(null);
+ const [editingId,setEditingId]=useState<string|null>(null);
+ const [deleteId,setDeleteId]=useState<string|null>(null);
  const [methodDraft,setMethodDraft]=useState<PaymentMethod|null>(null);
  const [methodIndex,setMethodIndex]=useState<number|null>(null);
  const [error,setError]=useState("");
@@ -31,7 +36,7 @@ export default function AdminEventsPage() {
  const closeForm=()=>{setForm(null);setEditingId(null);setMethodDraft(null);setMethodIndex(null);setError("");setImageMeta(null);setTierPrices({});};
  const updateTier=(id:string,patch:Partial<EventItem["ticketTiers"][number]>)=>{if(form)setForm({...form,ticketTiers:form.ticketTiers.map(t=>t.id===id?{...t,...patch}:t)});};
  const chooseImage=async(file?:File)=>{if(!file||!form)return;if(!["image/png","image/jpeg"].includes(file.type)){setError("يرجى اختيار صورة بصيغة PNG أو JPG.");return;}if(file.size>5*1024*1024){setError("حجم الصورة يجب ألا يتجاوز 5 ميجابايت.");return;}try{const source=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(source.width,source.height));const width=Math.round(source.width*scale),height=Math.round(source.height*scale);const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");if(!ctx)throw new Error("canvas");ctx.drawImage(source,0,0,width,height);source.close();const data=canvas.toDataURL("image/webp",0.8);setForm({...form,image:data});setImageMeta({name:file.name,width,height,bytes:Math.round((data.length-data.indexOf(",")-1)*3/4)});setError("");}catch{setError("تعذر معالجة الصورة. جرّب صورة أخرى.");}};
- const saveEvent=()=>{if(!form)return;
+ const saveEvent=async()=>{if(!form)return;
  if(!form.title.trim()){setError("يرجى إدخال اسم الفعالية.");return;}
  if(!categories.includes(form.category)){setError("يرجى اختيار تصنيف الفعالية.");return;}
  if(!form.image&&editingId===null){setError("يرجى رفع صورة الفعالية.");return;}
@@ -54,15 +59,15 @@ export default function AdminEventsPage() {
  const dateText=arabicDate(form.startDate)+(endText?" — "+endText:"");
  const timeText=displayTime(form.startTime)+(endTime?" – "+displayTime(endTime):"");
  const draft:Draft={...form,city:form.city.trim(),venue:form.venue.trim(),place: `${form.city.trim()} — ${form.venue.trim()}`,mapUrl:form.mapUrl?.trim()||undefined,startDate:form.startDate,endDate,startTime:form.startTime,endTime,isOngoing:form.isOngoing,about:form.about.trim(),ticketTiers:tiers.map(t=>({...t,name:t.name.trim()})),featured:form.featured,date:dateText,time:timeText,price:money(Math.min(...tiers.map(t=>t.price))),paymentMethods:form.paymentMethods.map(m=>({...m}))};
- if(editingId===null)addAdminEvent(draft);else updateAdminEvent(editingId,draft);closeForm();};
+ setRequestError("");setRetry(null);try{const response=await fetch("/api/admin/events",{method:editingId===null?"POST":"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(editingId===null?draft:{id:editingId,draft})});if(!response.ok)throw new Error();closeForm();await loadEvents();}catch{setRequestError("تعذّر حفظ الفعالية");setRetry(()=>saveEvent);}};
  const saveMethod=()=>{if(!form||!methodDraft)return;if(![methodDraft.bank,methodDraft.beneficiary,methodDraft.account].every(v=>v.trim())){setError("أكمل اسم البنك واسم المستفيد ورقم الحساب.");return;}const next=[...form.paymentMethods];const method={...methodDraft,id:methodDraft.id||`pay-${Date.now()}-${next.length}`};if(methodIndex===null)next.push(method);else next[methodIndex]=method;setForm({...form,paymentMethods:next});setMethodDraft(null);setMethodIndex(null);setError("");};
  const beginMethodEdit=(method:PaymentMethod,index:number)=>{setMethodDraft({...method});setMethodIndex(index);setError("");};
  const deleteMethod=(index:number)=>{if(!form||form.paymentMethods.length<=1)return;setForm({...form,paymentMethods:form.paymentMethods.filter((_,i)=>i!==index)});if(methodIndex===index){setMethodDraft(null);setMethodIndex(null);}};
  const openMethodForm=()=>{setMethodDraft(emptyMethod());setMethodIndex(null);setError("");requestAnimationFrame(()=>methodFormRef.current?.scrollIntoView({block:"end",behavior:"smooth"}));};
- const deleteEvent=()=>{if(deleteId!==null)deleteAdminEvent(deleteId);setDeleteId(null);};
+ const deleteEvent=async()=>{if(deleteId===null)return;const id=deleteId;setRequestError("");setRetry(null);try{const response=await fetch("/api/admin/events",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(!response.ok)throw new Error();setDeleteId(null);await loadEvents();}catch{setRequestError("تعذّر حفظ الفعالية");setRetry(()=>deleteEvent);}};
  return <main className="eventsAdmin" dir="rtl">
  <header className="top"><button className="iconBtn" aria-label="رجوع" onClick={()=>{if(window.history.length>1)window.history.back();else window.location.href="/admin";}}><ArrowLeft size={20}/></button><h1>الفعاليات</h1><button className="addButton" onClick={openAdd}><Plus size={17}/>إضافة فعالية</button></header>
- <div className="content"><div className="listTitle"><strong>جميع الفعاليات</strong><span>{events.length} فعالية</span></div><div className="eventCards">
+ <div className="content">{loading&&!requestError&&<p role="status">جارٍ تحميل الفعاليات</p>}{requestError&&<p role="status">{requestError} <button type="button" onClick={()=>retry?.()}>إعادة المحاولة</button></p>}<div className="listTitle"><strong>جميع الفعاليات</strong><span>{events.length} فعالية</span></div><div className="eventCards">
  {events.map(event=><article className="eventCard" key={event.id}><div className="eventHead"><h2>{event.title}</h2><span className="methodCount"><CreditCard size={14}/>{paymentCountLabel(event.paymentMethods.length)}</span></div><div className="eventMeta"><span><CalendarDays size={15}/>{event.date} · {event.time}</span><span><MapPin size={15}/>{event.place}</span><strong><Banknote size={15}/>{event.price}</strong></div><div className="cardActions"><button className="editAction" onClick={()=>openEdit(event)}><Pencil size={15}/>تعديل</button><button className="deleteAction" onClick={()=>setDeleteId(event.id)}><Trash2 size={15}/>حذف</button></div></article>)}
  {!events.length&&<div className="empty">لا توجد فعاليات حالياً. أضف فعالية جديدة للبدء.</div>}</div></div>
  {form&&<div className="backdrop" onClick={closeForm}><section className="sheet" role="dialog" aria-modal="true" aria-labelledby="eventFormTitle" onClick={e=>e.stopPropagation()}><div className="handle"/><header className="sheetHead"><div><small>{editingId===null?"فعالية جديدة":"تعديل بيانات الفعالية"}</small><h2 id="eventFormTitle">{editingId===null?"إضافة فعالية":"تعديل الفعالية"}</h2></div><button className="iconBtn" aria-label="إغلاق" onClick={closeForm}><X size={20}/></button></header>

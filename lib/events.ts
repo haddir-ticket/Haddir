@@ -3,7 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import type { EventItem } from "@/data/mock-events";
+export type EventItem = { id: number | string; title: string; category: string; date: string; time: string; place: string; price: string; image?: string; paymentMethods: { id: string; bank: string; beneficiary: string; account: string }[]; city: string; venue: string; mapUrl?: string; startDate: string; endDate?: string; startTime: string; endTime?: string; isOngoing: boolean; about: string; ticketTiers: { id: string; name: string; price: number; count?: number }[]; featured: boolean };
 
 export type SupabaseEventItem = Omit<EventItem, "id"> & { id: string };
 export type EventDraft = Omit<EventItem, "id">;
