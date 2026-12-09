@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock } from "lucide-react";
 import { readPendingBookingNotices, setPendingBookingNoticeRead } from "./pending-booking-notice";
@@ -51,6 +52,7 @@ function NoticeIcon({ kind }: { kind: NoticeKind }) {
 
 export default function NotificationsPage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [notices, setNotices] = useState<Notice[]>(sampleNotices);
   const [tab, setTab] = useState<"unread" | "read">("unread");
   const unreadCount = notices.filter((notice) => notice.unread).length;
@@ -82,6 +84,7 @@ export default function NotificationsPage() {
   };
 
   return <main className={styles.notificationsPage} dir="rtl">
+    {!session?.user ? <div className={styles.notificationsEmpty}><p>ستظهر الإشعارات هنا بعد تسجيل الدخول</p></div> : <>
     <header className={styles.notificationsHeader}>
       <button type="button" className={styles.notificationBack} onClick={() => router.push("/")} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /><span>العودة للرئيسية</span></button>
       <h1>الإشعارات</h1>
@@ -109,5 +112,6 @@ export default function NotificationsPage() {
         return notice.kind === "accepted" ? <div role="button" tabIndex={0} className={styles.notificationActionCard} key={notice.id} onClick={() => openAccepted(notice)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openAccepted(notice); } }} aria-label={notice.title + "، فتح التذكرة"}>{card}<span className={styles.notificationTicketHint}><Ticket aria-hidden="true" /> عرض التذكرة</span></div> : <div key={notice.id}>{card}</div>;
       })}
     </div> : <div className={styles.notificationsEmpty}><Bell aria-hidden="true" /><p>{tab === "unread" ? "لا توجد إشعارات غير مقروءة" : "لا توجد إشعارات مقروءة"}</p></div>}
+    </>}
   </main>;
 }
