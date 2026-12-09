@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import AdminAccessGate from "@/components/AdminAccessGate";
 import { ArrowLeft, Download, ChevronDown, Wallet, Ticket, Clock3, XCircle, TrendingUp, ArrowUpRight, CalendarDays } from "lucide-react";
 
 const events = [
@@ -13,7 +14,7 @@ const bookings = Array.from({length:25},(_,i)=>{const event=events[i%events.leng
 
 const money=(value:number)=>`${value.toLocaleString("en-US")} ج.س`;
 const periodLabels=["اليوم","هذا الأسبوع","هذا الشهر"];
-export default function AdminFinancePage(){
+function AdminFinanceContent(){
  const [period,setPeriod]=useState("هذا الشهر");
  const [eventName,setEventName]=useState("كل الفعاليات");
  const event=events.find(e=>e.name===eventName);
@@ -81,4 +82,9 @@ export default function AdminFinancePage(){
 }
 `}</style>
  </main>;
+}
+
+
+export default function AdminFinancePage(){
+  return <AdminAccessGate><AdminFinanceContent /></AdminAccessGate>;
 }
