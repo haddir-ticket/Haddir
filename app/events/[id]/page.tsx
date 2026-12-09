@@ -46,7 +46,7 @@ export default function EventDetailPage() {
   const [favorite, setFavorite] = useState(false);
   const [favoriteOff, setFavoriteOff] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(tiers.length === 1 ? tiers[0].id : null);
-  const [count, setCount] = useState(1);
+  const [count, setCount] = useState(0);
   const countRef = useRef(count);
   const [rolling, setRolling] = useState(false);
   const [rollingFrom, setRollingFrom] = useState(1);
@@ -60,12 +60,14 @@ export default function EventDetailPage() {
   const suppressPointerClick = useRef(false);
   const previousCount = useRef(count);
   const quantityCardRef = useRef<HTMLElement | null>(null);
+  const pickedTierRef = useRef(false);
 
   useEffect(() => {
     if (event) setFavorite(getFavorites().includes(event.id));
   }, [event?.id]);
 
   useEffect(() => {
+    if (!pickedTierRef.current) return;
     if (!selectedCategory) return;
     quantityCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [selectedCategory]);
@@ -95,10 +97,10 @@ export default function EventDetailPage() {
 
   const stepCount = (direction: -1 | 1) => {
     const value = countRef.current;
-    const next = Math.max(1, Math.min(5, value + direction));
+    const next = Math.max(0, Math.min(5, value + direction));
     countRef.current = next;
     setCount(next);
-    if (next === value || next === 1 || next === 5) setBumpTick((tick) => tick + 1);
+    if (next === value || next === 0 || next === 5) setBumpTick((tick) => tick + 1);
   };
 
   const scheduleHoldStep = () => {
@@ -130,8 +132,8 @@ export default function EventDetailPage() {
     if (event.key === "ArrowUp") { event.preventDefault(); stepCount(1); }
     else if (event.key === "ArrowDown") { event.preventDefault(); stepCount(-1); }
     else if (event.key === "PageUp") { event.preventDefault(); if (countRef.current === 5) setBumpTick((tick) => tick + 1); countRef.current = 5; setCount(5); }
-    else if (event.key === "PageDown") { event.preventDefault(); if (countRef.current === 1) setBumpTick((tick) => tick + 1); countRef.current = 1; setCount(1); }
-    else if (event.key === "Home") { event.preventDefault(); if (countRef.current === 1) setBumpTick((tick) => tick + 1); countRef.current = 1; setCount(1); }
+    else if (event.key === "PageDown") { event.preventDefault(); if (countRef.current === 0) setBumpTick((tick) => tick + 1); countRef.current = 0; setCount(0); }
+    else if (event.key === "Home") { event.preventDefault(); if (countRef.current === 0) setBumpTick((tick) => tick + 1); countRef.current = 0; setCount(0); }
     else if (event.key === "End") { event.preventDefault(); if (countRef.current === 5) setBumpTick((tick) => tick + 1); countRef.current = 5; setCount(5); }
   };
 
@@ -200,7 +202,7 @@ export default function EventDetailPage() {
           <div className={styles.ticketList}>
             {tiers.map((ticket) => {
               const active = selectedCategory === ticket.id;
-              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { if (active) return; setSelectedCategory(ticket.id); countRef.current = 1; setCount(1); }} aria-pressed={active}>
+              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { if (active) return; pickedTierRef.current = true; setSelectedCategory(ticket.id); countRef.current = 0; setCount(0); }} aria-pressed={active}>
                 <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
                 <strong>{ticket.name}</strong>
                 <b>{formatPrice(ticket.price)}</b>
@@ -211,14 +213,14 @@ export default function EventDetailPage() {
 
         {selectedTicket && <section ref={quantityCardRef} className={styles.quantityCard} aria-label="عدد التذاكر والإجمالي">
           <div className={styles.counter}>
-            <button type="button" onPointerDown={(event) => startHold(-1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(-1); }} disabled={count <= 1} aria-label="تقليل العدد">−</button>
+            <button type="button" onPointerDown={(event) => startHold(-1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(-1); }} disabled={count <= 0} aria-label="تقليل العدد">−</button>
             <strong
               className={`${styles.odometer} ${rolling ? (rollDirection === "up" ? styles.rollUp : styles.rollDown) : ""} ${bumpTick ? styles.counterBump : ""}`}
               key={bumpTick}
               role="spinbutton"
               aria-label="عدد التذاكر"
               tabIndex={0}
-              aria-valuemin={1}
+              aria-valuemin={0}
               aria-valuemax={5}
               aria-valuenow={count}
               onKeyDown={onCounterKeyDown}
@@ -235,7 +237,7 @@ export default function EventDetailPage() {
         </section>}
       </div>
 
-      <button type="button" className={`${styles.bookButton} ${selectedTicket ? styles.bookButtonActive : ""}`} disabled={!selectedTicket} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket) return; const params = new URLSearchParams({ count: String(count), category: selectedTicket.name, total: String(selectedTicket.price * count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
+      <button type="button" className={`${styles.bookButton} ${selectedTicket ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ count: String(count), category: selectedTicket.name, total: String(selectedTicket.price * count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
       </main>
     </>
   );
