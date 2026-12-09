@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import AdminAccessGate from "@/components/AdminAccessGate";
 import { ArrowLeft, Plus, Pencil, Trash2, CalendarDays, MapPin, Banknote, CreditCard, X, Check, AlertTriangle, Upload } from "lucide-react";
 import type { SupabaseEventItem, EventDraft } from "../../../lib/events";
 type EventItem = SupabaseEventItem;
@@ -131,4 +132,9 @@ export default function AdminEventsPage() {
 @media(max-width:760px){.top{height:66px;padding:0 15px;gap:11px}.top h1{font-size:18px}.iconBtn{width:38px;height:38px}.addButton{height:38px;padding:0 10px;font-size:11px}.content{padding:20px 14px}.eventCards{grid-template-columns:1fr;gap:10px}.eventCard{padding:15px;border-radius:17px}.eventHead h2{font-size:15px}.backdrop{align-items:flex-end;padding:0}.sheet{width:100%;max-height:95vh;border-radius:24px 24px 0 0;border-bottom:0}.handle{display:block;width:38px;height:4px;border-radius:9px;background:var(--border-subtle);margin:9px auto 0}.sheetHead{padding:15px 18px 12px}.formScroll{padding:15px 18px}.fields{grid-template-columns:minmax(0,1fr);gap:11px}.sectionBody.twoCols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.field input{height:44px}.formActions{padding:12px 18px calc(12px + env(safe-area-inset-bottom))}.methodCard{padding:10px}.methodActions{gap:4px}.methodActions button{padding:0 6px;font-size:9px}.confirmDialog{width:calc(100% - 30px);padding:22px}}
 @media(max-width:390px){.formScroll{overflow-x:hidden;padding-inline:15px}.sectionBody.twoCols{grid-template-columns:minmax(0,1fr)}.sectionBody.twoCols>.field.full,.sectionBody.twoCols>.ongoingToggle.full{grid-column:1}.tierRow{gap:8px;padding:10px}.tierFields{grid-template-columns:minmax(0,1fr)}.imagePreview{gap:9px;padding:9px}.imagePreview img{width:68px;height:68px;flex-basis:68px}.imageDetails{overflow-wrap:anywhere}.formScroll .field input,.formScroll .field select,.formScroll .field textarea{max-width:100%}}\n@media(prefers-reduced-motion:reduce){.eventCard{transition:none}}
 `}</style></main>;
+}
+
+
+export default function AdminEventsPage(){
+  return <AdminAccessGate><AdminEventsContent /></AdminAccessGate>;
 }
