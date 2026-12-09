@@ -200,7 +200,7 @@ export default function EventDetailPage() {
           <div className={styles.ticketList}>
             {tiers.map((ticket) => {
               const active = selectedCategory === ticket.id;
-              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { setSelectedCategory(active ? null : ticket.id); countRef.current = 1; setCount(1); }} aria-pressed={active}>
+              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { if (active) return; setSelectedCategory(ticket.id); countRef.current = 1; setCount(1); }} aria-pressed={active}>
                 <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
                 <strong>{ticket.name}</strong>
                 <b>{formatPrice(ticket.price)}</b>
