@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
+import Link from "next/link";
 import {
   ArrowLeft, Menu, X, LayoutDashboard, Users, CalendarDays, GitBranch,
   ClipboardList, Wallet, Bell, Settings, History, ShieldCheck, LogOut,
@@ -51,7 +52,7 @@ export default function AdminPage() {
 
   if (status === "authenticated" && permission === "checking") return null;
   if (status === "authenticated" && permission === "denied") {
-    return <main dir="rtl"><p>ما عندك صلاحية</p><button type="button" onClick={() => signOut()}>تسجيل الخروج</button><a href="/">الرجوع للرئيسية</a></main>;
+    return <main className="adminPage deniedScreen" dir="rtl"><section className="placeholder deniedCard"><p>ما عندك صلاحية</p><div className="deniedActions"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button><Link className="activityMore" href="/">الرجوع للرئيسية</Link></div></section><style jsx>{`.deniedScreen{display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box}.deniedCard{width:min(100%,420px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}.deniedCard p{margin:0;font-size:16px}.deniedActions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;width:100%}.deniedActions .logout{width:auto;padding:0 16px;cursor:pointer}.deniedActions .activityMore{min-height:44px;padding:0 12px;margin:0}`}</style></main>;
   }
 
   const currentSection = sections.find((section) => section.id === active) ?? sections[0];
