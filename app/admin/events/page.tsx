@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import AdminAccessGate from "@/components/AdminAccessGate";
-import AdminAccessGate from "@/components/AdminAccessGate";
 import { ArrowLeft, Plus, Pencil, Trash2, CalendarDays, MapPin, Banknote, CreditCard, X, Check, AlertTriangle, Upload } from "lucide-react";
 import type { SupabaseEventItem, EventDraft } from "../../../lib/events";
 type EventItem = SupabaseEventItem;
@@ -16,7 +15,7 @@ const arabicDate = (value: string) => { if (!value) return ""; const [y,m,d]=val
 const displayTime = (value: string) => { if (!value) return ""; const [h,m]=value.split(":").map(Number); const hour=h%12||12; const period=h<12?"صباحًا":h<16?"ظهرًا":"مساءً"; return `${hour}${m?":"+String(m).padStart(2,"0"):""} ${period}`; };
 const money = (value: number) => value===0 ? "مجانًا" : `${new Intl.NumberFormat("en-US").format(value)} ج.س`;
 const parsePrice = (value: string) => { const normalized=value.trim().replace(/[٬,\s]/g,"").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))); return normalized===""?NaN:Number(normalized); };
-export default function AdminEventsPage() { 
+function AdminEventsContent(){ 
  const [events,setEvents]=useState<EventItem[]>([]);
  const [loading,setLoading]=useState(true);
  const [requestError,setRequestError]=useState("");
@@ -135,10 +134,6 @@ export default function AdminEventsPage() {
 `}</style></main>;
 }
 
-
-function AdminEventsContent(){
-  return <AdminAccessGate><AdminEventsContent /></AdminAccessGate>;
-}
 
 
 export default function AdminEventsPage(){
