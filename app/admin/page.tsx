@@ -152,7 +152,7 @@ export default function AdminPage() {
         <aside className="rail" aria-label="التنقل الجانبي">
           <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /><span className="brandStatus">لوحة الإدارة</span></div>
           <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon, badge }) => (
-            <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
+            <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "home" ? "/admin" : id === "finance" ? "/admin/finance" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
               <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{badge !== undefined && <span className="navBadge">{badge}</span>}{active === id && <span className="activeMark" />}
             </a>))}</nav>
           <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div><button type="button" className="logout"><LogOut size={18} />تسجيل الخروج</button></div>
