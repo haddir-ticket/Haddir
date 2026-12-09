@@ -1,14 +1,29 @@
 import { getEvent } from "@/lib/events";
 import PayView from "./PayView";
+
 export const dynamic = "force-dynamic";
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
 export default async function EventPaymentPage({ params, searchParams }: Props) {
   const { id } = await params;
   const sp = await searchParams;
-  const event = (await getEvent(id)) ?? undefined;
+  const event = await getEvent(id);
+  const tierId = typeof sp.tierId === "string" ? sp.tierId : "";
   const rawCount = typeof sp.count === "string" ? Number(sp.count) : NaN;
-  const count = Math.max(1, Math.min(5, rawCount || 1));
-  const category = typeof sp.category === "string" && sp.category ? sp.category : "—";
-  const total = Math.max(0, (typeof sp.total === "string" ? Number(sp.total) : 0) || 0);
+  const validCount = Number.isInteger(rawCount) && rawCount >= 1 && rawCount <= 5;
+  const tier = event?.ticketTiers.find((item) => item.id === tierId);
+
+  if (!event || !tier || !validCount) {
+    return <PayView event={undefined} eventId={id} count={1} category="—" total={0} />;
+  }
+
+  const count = rawCount;
+  const category = tier.name;
+  const total = tier.price * count;
+
   return <PayView event={event} eventId={id} count={count} category={category} total={total} />;
 }
