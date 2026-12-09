@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Moon, Sun, Monitor, Bell, Heart, UserRound, Info, ExternalLink } from "lucide-react";
+import { Check, Moon, Sun, Monitor, Bell, Heart, UserRound, Info, ExternalLink, ShieldCheck } from "lucide-react";
+import { TEST_ROLES, getTestRole, setTestRole, type TestRole } from "@/lib/test-role";
 import { applyThemeMode, CONTACT_URL, defaultSettings, getSettings, saveSettings, type HaddirSettings, type ThemeMode } from "@/lib/settings";
 import styles from "./settings.module.css";
 
@@ -11,10 +12,12 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<HaddirSettings>(defaultSettings);
   const [saved, setSaved] = useState(false);
   const [phoneError, setPhoneError] = useState("");
+  const [testRole, setTestRoleState] = useState<TestRole>("normal-user");
 
   useEffect(() => {
     const current = getSettings();
     setSettings(current);
+    setTestRoleState(getTestRole());
     applyThemeMode(current.theme);
   }, []);
 
@@ -22,6 +25,12 @@ export default function SettingsPage() {
     const next = saveSettings(patch);
     setSettings(next);
     setSaved(false);
+  };
+
+  const changeTestRole = (role: TestRole) => {
+    setTestRoleState(role);
+    setTestRole(role);
+    window.dispatchEvent(new CustomEvent("haddir:test-role", { detail: role }));
   };
 
   const changeTheme = (theme: ThemeMode) => {
@@ -57,6 +66,16 @@ export default function SettingsPage() {
           {phoneError && <small className={styles.error}>{phoneError}</small>}
         </label>
         <button type="button" className={styles.primaryButton} onClick={saveProfile}>{saved ? <><Check /> تم الحفظ</> : "حفظ"}</button>
+      </section>
+
+      <section className={styles.card} aria-labelledby="test-role-heading">
+        <div className={styles.cardHeading}><span className={styles.headingIcon}><ShieldCheck /></span><h2 id="test-role-heading">الدور التجريبي (Mock فقط)</h2></div>
+        <label className={styles.field} htmlFor="test-role-select">اختيار الدور للاختبار
+          <select id="test-role-select" className={styles.testRoleSelect} value={testRole} onChange={(event) => changeTestRole(event.target.value as TestRole)}>
+            {TEST_ROLES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <p className={styles.note}>هذا اختيار تجريبي محفوظ على هذا الجهاز فقط باستخدام localStorage، ولا يغيّر صلاحيات الحساب أو أي بيانات على الخادم.</p>
       </section>
 
       <section className={styles.card} aria-labelledby="appearance-heading">
