@@ -10,7 +10,7 @@ export default function OwnerReport(){
   const [issuedAt,setIssuedAt]=useState("");
   const tableWrapRef=useRef<HTMLDivElement|null>(null);
   const [tableOverflow,setTableOverflow]=useState(false);
-  useEffect(()=>{setIssuedAt(new Date().toLocaleString("ar-SD",{day:"2-digit",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}));},[]);
+  useEffect(()=>{setIssuedAt((()=>{const d=new Date(),locale="ar-SD-u-nu-latn";return d.toLocaleDateString(locale,{day:"2-digit",month:"long",year:"numeric"})+"، "+d.toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",hour12:true})})());},[]);
   useEffect(()=>{const el=tableWrapRef.current;if(!el)return;const update=()=>setTableOverflow(el.scrollWidth>el.clientWidth+1);update();const observer=new ResizeObserver(update);observer.observe(el);return()=>observer.disconnect();},[e?.id]);
   if(!e)return <main className={s.report} dir="rtl">لم نعثر على الفعالية.</main>;
   const t=totals(e),att=t.sold?Math.round(t.entered/t.sold*100):0;
