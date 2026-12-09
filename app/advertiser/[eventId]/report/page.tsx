@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {ArrowRight} from "lucide-react";
 import {useParams} from "next/navigation";
-import {ownerEvents,money,totals} from "../../advertiser-data";
+import {ownerEvents,money,totals} from "../../owner-data";
 import s from "./report.module.css";
 export default function OwnerReport(){
   const p=useParams<{eventId:string}>(),e=ownerEvents.find(x=>x.id===Number(p.eventId));
