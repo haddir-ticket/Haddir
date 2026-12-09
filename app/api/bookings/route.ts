@@ -81,7 +81,15 @@ export async function POST(request: Request) {
   }
 
   const phoneValue = typeof phone === "string" && phone.trim() ? phone.trim().slice(0, 40) : null;
-  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const khartoumDate = new Intl.DateTimeFormat("en", {
+    timeZone: "Africa/Khartoum",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const datePart = ["year", "month", "day"]
+    .map((part) => khartoumDate.find((item) => item.type === part)?.value ?? "")
+    .join("");
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const bookingNo = `HDR-${datePart}-${randomInt(0, 10000).toString().padStart(4, "0")}`;
