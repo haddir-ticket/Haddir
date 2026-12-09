@@ -62,6 +62,7 @@ export async function GET() {
         receiptAmount: row.total,
         receiptTime: row.created_at ? formatDate(row.created_at) : "—",
         bookedAt: row.created_at ? formatDate(row.created_at) : "—",
+        sortAt: row.created_at || "",
         name,
         email: row.user_email || "—",
         initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join(""),
