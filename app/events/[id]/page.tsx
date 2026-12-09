@@ -202,7 +202,7 @@ export default function EventDetailPage() {
           <div className={styles.ticketList}>
             {tiers.map((ticket) => {
               const active = selectedCategory === ticket.id;
-              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { if (active) return; pickedTierRef.current = true; setSelectedCategory(ticket.id); countRef.current = 0; setCount(0); }} aria-pressed={active}>
+              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { pickedTierRef.current = true; if (active) { quantityCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); return; } setSelectedCategory(ticket.id); countRef.current = 0; setCount(0); }} aria-pressed={active}>
                 <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
                 <strong>{ticket.name}</strong>
                 <b>{formatPrice(ticket.price)}</b>
@@ -237,7 +237,7 @@ export default function EventDetailPage() {
         </section>}
       </div>
 
-      <button type="button" className={`${styles.bookButton} ${selectedTicket ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ count: String(count), category: selectedTicket.name, total: String(selectedTicket.price * count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
+      <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ count: String(count), category: selectedTicket.name, total: String(selectedTicket.price * count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
       </main>
     </>
   );
