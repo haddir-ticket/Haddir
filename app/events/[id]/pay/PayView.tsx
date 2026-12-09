@@ -180,8 +180,8 @@ export default function PayView({ event, eventId, tierId, count, category, total
           <ReceiptAttachment file={receipt} onChange={setReceipt} />
         </>}
       </div>
-      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || !phone.trim() || submitting || sessionStatus === "loading") ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || !phone.trim() || submitting || sessionStatus === "loading"} onClick={async () => {
-        if (!selectedMethod || !receipt || submitting) return;
+      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || phone.length !== 9 || submitting || sessionStatus === "loading") ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || phone.length !== 9 || submitting || sessionStatus === "loading"} onClick={async () => {
+        if (!selectedMethod || !receipt || phone.length !== 9 || submitting) return;
         if (!session?.user?.email) {
           await signIn("google");
           return;
