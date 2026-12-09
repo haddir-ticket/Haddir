@@ -40,16 +40,16 @@ export default function AdminPage() {
   ];
 
   const activity = [
-    ["م", "تم اعتماد فعالية «ليالي الخرطوم»", "قبل 4 دقائق"],
-    ["س", "تم إنشاء حساب مستخدم جديد", "قبل 12 دقيقة"],
-    ["ع", "تمت مراجعة حجز #BK-2041", "قبل 19 دقيقة"],
-    ["م", "تم تحديث صلاحيات أحد المشرفين", "قبل 32 دقيقة"],
-    ["ن", "تم نشر فعالية «موسيقى النيل»", "قبل 46 دقيقة"],
-    ["ر", "تم إسناد طلب إلى فريق الدعم", "قبل ساعة"],
-    ["أ", "تمت معالجة إشعار مالي", "قبل ساعة و20 دقيقة"],
-    ["س", "تم تعديل إعدادات الإشعارات", "قبل ساعتين"],
-    ["ل", "تم إغلاق بلاغ أمني", "قبل 3 ساعات"],
-    ["ه", "تم تسجيل دخول مسؤول", "قبل 4 ساعات"],
+    ["م", "تم اعتماد فعالية «ليالي الخرطوم»", "قبل 4 دقائق", "محمد علي"],
+    ["س", "تم إنشاء حساب مستخدم جديد", "قبل 12 دقيقة", "سارة أحمد"],
+    ["ع", "تمت مراجعة حجز #BK-2041", "قبل 19 دقيقة", "عمر حسن"],
+    ["م", "تم تحديث صلاحيات أحد المشرفين", "قبل 32 دقيقة", "مريم خالد"],
+    ["ن", "تم نشر فعالية «موسيقى النيل»", "قبل 46 دقيقة", "نادر يوسف"],
+    ["ر", "تم إسناد طلب إلى فريق الدعم", "قبل ساعة", "ريم عبدالله"],
+    ["أ", "تمت معالجة إشعار مالي", "قبل ساعة و20 دقيقة", "أحمد عمر"],
+    ["س", "تم تعديل إعدادات الإشعارات", "قبل ساعتين", "سلمى محمود"],
+    ["ل", "تم إغلاق بلاغ أمني", "قبل 3 ساعات", "ليلى محمد"],
+    ["ه", "تم تسجيل دخول مسؤول", "قبل 4 ساعات", "هبة صالح"],
   ];
 
   return (
@@ -72,7 +72,7 @@ export default function AdminPage() {
         .navigation{display:flex;flex-direction:column;gap:5px}
         .navLink{position:relative;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 13px;border-radius:14px;text-decoration:none;color:var(--text-muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
         .navLink:hover{background:var(--navy-06);color:var(--text-primary)}
-        .navLink.active{background:#172B4D;color:#FFFFFF}.navLink.active svg{color:#FFFFFF}
+        .navLink.active{background:#172B4D;color:#FFFFFF}.navLink.active svg{color:#FFFFFF}.navLink.active .navBadge{background:rgba(255,255,255,.18);color:#FFFFFF}.navLink.active .activeMark{display:none}
         .navLink span:nth-child(2){flex:1}
         .navBadge{min-width:25px;height:23px;border-radius:8px;padding:0 6px;background:var(--favorite-red-soft-12);color:var(--favorite-red);font-size:11px;display:grid;place-items:center;font-weight:800}
         .activeMark{position:absolute;right:0;top:11px;bottom:11px;width:3px;border-radius:4px;background:var(--blue-bright)}
@@ -84,10 +84,11 @@ export default function AdminPage() {
         .subheading{color:var(--text-muted);font-size:13px;margin:7px 0 0}
         .statsGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-bottom:30px}
         .statCard{background:var(--surface);border:1px solid var(--border-subtle);border-radius:22px;padding:21px 20px;min-height:142px;box-shadow:var(--glass-shadow)}
-        .statLabel{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);font-weight:600;margin:0 0 15px}.statLabel svg{width:16px;height:16px;flex-shrink:0;color:var(--blue-bright)}
+        .statLabel{position:relative;display:block;padding-left:24px;white-space:nowrap;font-size:12px;color:var(--text-muted);font-weight:600;margin:0 0 15px}.statLabel svg{position:absolute;left:0;top:1px;width:16px;height:16px;flex-shrink:0;color:var(--blue-bright)}
         .statValue{font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-.5px;margin:0}
         .statNote{display:block;font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.7}
         .statNote.warning{color:#B45309;font-weight:700}
+        @media(prefers-color-scheme:dark){.statNote.warning{color:#F5B544}}
         .salesCard{grid-column:span 2;background:var(--gradient-brand);border:0;color:white;position:relative;overflow:hidden;min-height:142px}
         .salesCard:after{content:"";position:absolute;width:170px;height:170px;border:1px solid var(--white-22);border-radius:50%;left:-45px;top:-85px;box-shadow:0 0 0 22px var(--white-05),0 0 0 44px var(--white-035)}
         .salesCard .statLabel,.salesCard .statNote{color:var(--white-75)}
@@ -101,11 +102,12 @@ export default function AdminPage() {
         .alertCard{display:flex;align-items:center;gap:13px;padding:17px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--border-subtle);text-decoration:none;color:var(--text-primary);min-width:0;transition:transform .15s,border-color .15s}
         .alertCard:hover{transform:translateY(-2px);border-color:var(--blue-bright)}
         .alertIcon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex-shrink:0;background:#FDF3D7;color:#B45309}
+        @media(prefers-color-scheme:dark){.alertIcon{background:#3B2B12;color:#F5B544}}
         .alertText{flex:1;min-width:0}
         .alertText strong{display:block;font-size:13px;line-height:1.6}
         .alertText span{display:block;color:var(--text-muted);font-size:11px;margin-top:5px}
         .alertArrow{color:var(--text-muted);flex-shrink:0}
-        .activityHeader{display:grid;grid-template-columns:minmax(110px,1fr) 3fr minmax(90px,auto);gap:13px;padding:12px 18px;background:var(--glass-bg);color:var(--text-muted);font-size:11px;font-weight:800;border-bottom:1px solid var(--border-subtle)}.activityHeader span:last-child{text-align:left}
+        .activityHeader{display:grid;grid-template-columns:159px 3fr minmax(90px,auto);gap:13px;padding:12px 18px;background:var(--glass-bg);color:var(--text-muted);font-size:11px;font-weight:800;border-bottom:1px solid var(--border-subtle)}.activityHeader span:last-child{text-align:left}
         .activityList{background:var(--surface);border:1px solid var(--border-subtle);border-radius:22px;overflow:hidden}.activityMore{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:13px;color:var(--blue-bright);font-size:12px;font-weight:700;text-decoration:none}
         .activityRow{display:flex;align-items:center;gap:13px;padding:14px 18px;border-bottom:1px solid var(--border-subtle)}
         .activityRow:last-child{border-bottom:0}
@@ -178,7 +180,7 @@ export default function AdminPage() {
               <h3 className="sectionTitle"><History size={19} />آخر النشاط</h3>
               <div className="activityList">
                 <div className="activityHeader"><span>المستخدم</span><span>الإجراء</span><span>الوقت</span></div>
-                {activity.map(([initial, action, time], index) => <div className="activityRow" key={index}><span className="activityAvatar">{initial}</span><span className="activityUser">مسؤول</span><span className="activityAction">{action}</span><time className="activityTime">{time}</time></div>)}
+                {activity.map(([initial, action, time, user], index) => <div className="activityRow" key={index}><span className="activityAvatar">{initial}</span><span className="activityUser">{user}</span><span className="activityAction">{action}</span><time className="activityTime">{time}</time></div>)}
               </div>
               <a className="activityMore" href="/admin#audit">عرض السجل كاملاً <ChevronLeft size={16} /></a>
             </section>
@@ -189,7 +191,7 @@ export default function AdminPage() {
 
       <div className={drawerOpen ? "drawerScrim open" : "drawerScrim"} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
       <aside className={drawerOpen ? "mobileDrawer open" : "mobileDrawer"} aria-label="قائمة الإدارة" aria-hidden={!drawerOpen}>
-        <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /><span className="brandStatus">لوحة الإدارة</span></div>
+        <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /></div>
         <div className="drawerHeader"><strong>لوحة الإدارة</strong><button type="button" className="drawerClose" onClick={() => setDrawerOpen(false)} aria-label="إغلاق القائمة"><X size={19} /></button></div>
         <div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div>
         <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon, badge }) => (
