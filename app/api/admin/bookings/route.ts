@@ -47,7 +47,8 @@ export async function GET() {
         const { data: signed, error: signedError } = await supabase.storage
           .from("booking-receipts")
           .createSignedUrl(row.receipt_url, 60 * 10);
-        if (!signedError) receiptUrl = signed.signedUrl;
+        if (signedError) throw signedError;
+        receiptUrl = signed.signedUrl;
       }
       const name = row.user_name?.trim() || row.user_email || "عميل";
       return {
