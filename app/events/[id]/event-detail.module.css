@@ -98,3 +98,17 @@
 @keyframes totalAmountIn{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:360px){.quantityCard{gap:8px;padding:12px}.counter{gap:8px}.counter button{width:32px;height:32px}.total strong{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.rollUp .digitOld,.rollUp .digitNew,.rollDown .digitOld,.rollDown .digitNew,.counterBump,.totalAmount{animation:none!important}.digitOld{display:none}.digitNew{transform:none!important;opacity:1!important}}
+
+@media print {
+  .hero,
+  .heroImage,
+  .heroShade {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+  .heroImage {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
