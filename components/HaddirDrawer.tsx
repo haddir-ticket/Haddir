@@ -18,7 +18,7 @@ const role = "organizer" satisfies DemoRole;
 
 const roleActions: { role: DemoRole; label: string; icon: typeof CalendarCheck }[] = [
   { role: "attendee", label: "تذاكري", icon: Ticket },
-  { role: "organizer", label: "إدارة فعالياتي", icon: CalendarCheck },
+  { role: "organizer", label: "لوحة المعلن", icon: CalendarCheck },
   { role: "artist", label: "ملف الفنان", icon: Music2 },
   { role: "venue", label: "إدارة المكان", icon: Settings },
 ];
@@ -116,7 +116,7 @@ export default function HaddirDrawer() {
           {visibleMenuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
         </div>
         {session?.user && <div className={s.drawerGroup}>
-          {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${(menuItems.length + i) * 40}ms` } as React.CSSProperties} key={label} onClick={() => { closeDrawer(); router.push("/owner"); }}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
+          {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${(menuItems.length + i) * 40}ms` } as React.CSSProperties} key={label} onClick={() => { closeDrawer(); router.push("/advertiser"); }}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
         </div>}
         {session?.user && <button type="button" className={`${s.drawerLink} ${s.drawerItem}`} style={{ background: "var(--favorite-red-soft-12)", color: "var(--favorite-red)", margin: "4px 0 10px", "--stagger": `${(menuItems.length + roleActions.length) * 40}ms` } as React.CSSProperties} onClick={() => signOut()}><LogOut style={{ color: "var(--favorite-red)" }} />تسجيل الخروج</button>}
         <div className={s.drawerUtilityLinks}>
