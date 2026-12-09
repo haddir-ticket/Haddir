@@ -32,29 +32,6 @@ export default function AdminPage() {
   }, []);
 
   const currentSection = sections.find((section) => section.id === active) ?? sections[0];
-  const ownerCard = (
-    <div className="ownerCard">
-      <div className="ownerAvatar">م</div>
-      <div className="ownerDetails"><strong>مالك المنصة</strong><span>المالك</span></div>
-      <span className="roleChip">المالك</span>
-    </div>
-  );
-
-  const nav = (
-    <nav className="navigation" aria-label="أقسام لوحة الإدارة">
-      {sections.map(({ id, label, icon: Icon, badge }) => (
-        <a key={id} href={id === "home" ? "/admin" : `/admin#${id}`}
-          className={active === id ? "navLink active" : "navLink"}
-          aria-current={active === id ? "page" : undefined}
-          onClick={() => { setActive(id); setDrawerOpen(false); }}>
-          <Icon size={19} strokeWidth={1.8} /><span>{label}</span>
-          {badge !== undefined && <span className="navBadge">{badge}</span>}
-          {active === id && <span className="activeMark" />}
-        </a>
-      ))}
-    </nav>
-  );
-
   const alerts = [
     { title: "9 حجوزات تجاوزت مهلة المراجعة", detail: "الحجوزات", href: "/admin#bookings", icon: Clock3 },
     { title: "3 حسابات تنتظر التحقق", detail: "المستخدمون والأدوار", href: "/admin#users-roles", icon: Users },
@@ -86,6 +63,7 @@ export default function AdminPage() {
         .menuButton{display:none}
         .layout{display:flex;min-height:calc(100vh - 76px)}
         .rail{width:268px;flex:0 0 268px;border-left:1px solid var(--border-subtle);background:var(--surface);padding:20px 14px;display:flex;flex-direction:column}
+        .brandBlock{display:flex;align-items:center;gap:10px;padding:8px 12px 20px;margin-bottom:8px}.brandMark{width:38px;height:38px;border-radius:13px;background:var(--gradient-brand);color:white;display:grid;place-items:center;font-weight:900;font-size:19px}.brandName{font-size:19px;font-weight:900}.statusDot{width:7px;height:7px;border-radius:50%;background:#16A34A;margin-right:2px}.brandStatus{font-size:11px;color:var(--text-muted)}
         .ownerCard{display:flex;align-items:center;gap:10px;padding:14px 12px;margin-bottom:18px;border:1px solid var(--border-subtle);border-radius:18px;background:var(--glass-bg)}
         .ownerAvatar{width:42px;height:42px;border-radius:14px;background:var(--gradient-brand);color:white;display:grid;place-items:center;font-weight:800;font-size:17px;flex-shrink:0}
         .ownerDetails{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
@@ -94,8 +72,7 @@ export default function AdminPage() {
         .navigation{display:flex;flex-direction:column;gap:5px}
         .navLink{position:relative;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 13px;border-radius:14px;text-decoration:none;color:var(--text-muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
         .navLink:hover{background:var(--navy-06);color:var(--text-primary)}
-        .navLink.active{background:var(--blue-bright-13);color:var(--blue-deep)}
-        :global(:root[data-theme="dark"]) .navLink.active{color:var(--blue-bright)}
+        .navLink.active{background:#172B4D;color:#FFFFFF}.navLink.active svg{color:#FFFFFF}
         .navLink span:nth-child(2){flex:1}
         .navBadge{min-width:25px;height:23px;border-radius:8px;padding:0 6px;background:var(--favorite-red-soft-12);color:var(--favorite-red);font-size:11px;display:grid;place-items:center;font-weight:800}
         .activeMark{position:absolute;right:0;top:11px;bottom:11px;width:3px;border-radius:4px;background:var(--blue-bright)}
@@ -105,12 +82,12 @@ export default function AdminPage() {
         .pageHeading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
         .pageHeading h2{font-size:24px;font-weight:800;margin:0}
         .subheading{color:var(--text-muted);font-size:13px;margin:7px 0 0}
-        .statsGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:30px}
+        .statsGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-bottom:30px}
         .statCard{background:var(--surface);border:1px solid var(--border-subtle);border-radius:22px;padding:21px 20px;min-height:142px;box-shadow:var(--glass-shadow)}
-        .statLabel{font-size:13px;color:var(--text-muted);font-weight:600;margin:0 0 15px}
+        .statLabel{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);font-weight:600;margin:0 0 15px}.statLabel svg{width:16px;height:16px;flex-shrink:0;color:var(--blue-bright)}
         .statValue{font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-.5px;margin:0}
         .statNote{display:block;font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.7}
-        .statNote.warning{color:color-mix(in srgb,var(--lime) 58%,#B45309);font-weight:700}
+        .statNote.warning{color:#B45309;font-weight:700}
         .salesCard{grid-column:span 2;background:var(--gradient-brand);border:0;color:white;position:relative;overflow:hidden;min-height:142px}
         .salesCard:after{content:"";position:absolute;width:170px;height:170px;border:1px solid var(--white-22);border-radius:50%;left:-45px;top:-85px;box-shadow:0 0 0 22px var(--white-05),0 0 0 44px var(--white-035)}
         .salesCard .statLabel,.salesCard .statNote{color:var(--white-75)}
@@ -123,30 +100,32 @@ export default function AdminPage() {
         .alertsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
         .alertCard{display:flex;align-items:center;gap:13px;padding:17px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--border-subtle);text-decoration:none;color:var(--text-primary);min-width:0;transition:transform .15s,border-color .15s}
         .alertCard:hover{transform:translateY(-2px);border-color:var(--blue-bright)}
-        .alertIcon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex-shrink:0;background:var(--lime-soft-16);color:color-mix(in srgb,var(--lime) 50%,#B45309)}
+        .alertIcon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex-shrink:0;background:#FDF3D7;color:#B45309}
         .alertText{flex:1;min-width:0}
         .alertText strong{display:block;font-size:13px;line-height:1.6}
         .alertText span{display:block;color:var(--text-muted);font-size:11px;margin-top:5px}
         .alertArrow{color:var(--text-muted);flex-shrink:0}
-        .activityList{background:var(--surface);border:1px solid var(--border-subtle);border-radius:22px;overflow:hidden}
+        .activityHeader{display:grid;grid-template-columns:minmax(110px,1fr) 3fr minmax(90px,auto);gap:13px;padding:12px 18px;background:var(--glass-bg);color:var(--text-muted);font-size:11px;font-weight:800;border-bottom:1px solid var(--border-subtle)}.activityHeader span:last-child{text-align:left}
+        .activityList{background:var(--surface);border:1px solid var(--border-subtle);border-radius:22px;overflow:hidden}.activityMore{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:13px;color:var(--blue-bright);font-size:12px;font-weight:700;text-decoration:none}
         .activityRow{display:flex;align-items:center;gap:13px;padding:14px 18px;border-bottom:1px solid var(--border-subtle)}
         .activityRow:last-child{border-bottom:0}
         .activityAvatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--blue-bright-13);color:var(--blue-bright);font-size:12px;font-weight:800;flex-shrink:0}
         .activityAction{flex:1;font-size:12px;font-weight:600;line-height:1.7}
-        .activityTime{font-size:11px;color:var(--text-muted);white-space:nowrap}
+        .activityUser{width:110px;font-size:11px;color:var(--text-muted);font-weight:600}.activityTime{font-size:11px;color:var(--text-muted);white-space:nowrap}
         .placeholder{padding:28px;border:1px solid var(--border-subtle);border-radius:22px;background:var(--surface);box-shadow:var(--glass-shadow)}
         .placeholder h3{font-size:19px;margin:0 0 10px;font-weight:800}
         .placeholder p{font-size:13px;color:var(--text-muted);margin:0;line-height:1.8}
-        .drawerScrim{display:none}
-        @media(max-width:1050px){.statsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.salesCard{grid-column:span 2}}
+        .mobileDrawer{display:none}.drawerScrim{display:none}
+        @media(max-width:1050px){.statsGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.salesCard{grid-column:span 2}}
         @media(max-width:760px){
+          .statsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.mobileDrawer{display:flex}
           .topbar{height:66px;padding:0 16px;gap:12px}.topTitle{font-size:18px}.backButton{width:38px;height:38px}.menuButton{display:grid;width:38px;height:38px}
           .layout{min-height:calc(100vh - 66px)}.rail{display:none}.content{padding:23px 16px}
           .pageHeading h2{font-size:21px}.subheading{font-size:12px}
           .statsGrid{gap:11px}.statCard{padding:17px 15px;min-height:132px;border-radius:18px}.statValue{font-size:27px}.statLabel{font-size:12px;margin-bottom:13px}.statNote{font-size:10px}
           .salesCard .statValue{font-size:26px}.salesMeta{font-size:11px;flex-wrap:wrap}
           .alertsGrid{grid-template-columns:1fr}.alertCard{padding:14px}
-          .activityRow{padding:13px 12px;gap:10px}.activityTime{font-size:10px}.activityAction{font-size:11px}
+          .activityHeader{display:none}.activityUser{display:none}.activityRow{padding:13px 12px;gap:10px}.activityTime{font-size:10px}.activityAction{font-size:11px}
           .drawerScrim{display:block;position:fixed;inset:0;z-index:40;background:var(--ticket-scrim);opacity:0;pointer-events:none;transition:opacity .2s}
           .drawerScrim.open{opacity:1;pointer-events:auto}
           .mobileDrawer{position:fixed;z-index:41;top:0;bottom:0;right:0;width:min(88vw,340px);padding:18px 14px;background:var(--surface);border-left:1px solid var(--border-subtle);display:flex;flex-direction:column;transform:translateX(105%);transition:transform .24s ease;box-shadow:var(--drawer-shadow);overflow:auto}
@@ -169,19 +148,23 @@ export default function AdminPage() {
 
       <div className="layout">
         <aside className="rail" aria-label="التنقل الجانبي">
-          {nav}
-          <div className="railBottom">{ownerCard}<button type="button" className="logout"><LogOut size={18} />تسجيل الخروج</button></div>
+          <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /><span className="brandStatus">لوحة الإدارة</span></div>
+          <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon, badge }) => (
+            <a key={id} href={id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
+              <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{badge !== undefined && <span className="navBadge">{badge}</span>}{active === id && <span className="activeMark" />}
+            </a>))}</nav>
+          <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div><button type="button" className="logout"><LogOut size={18} />تسجيل الخروج</button></div>
         </aside>
 
         <main className="content">
           {active === "home" ? <>
             <div className="pageHeading"><div><h2>الرئيسية</h2><p className="subheading">نظرة عامة على منصة حاضر</p></div><span className="roleChip"><Activity size={14} /> ملخص المنصة</span></div>
             <section className="statsGrid" aria-label="مؤشرات المنصة">
-              <article className="statCard"><p className="statLabel">الفعاليات الجارية</p><p className="statValue">6</p><span className="statNote">من 11 منشورة</span></article>
-              <article className="statCard"><p className="statLabel">القادمة خلال 7 أيام</p><p className="statValue">4</p><span className="statNote">فعاليات على وشك البدء</span></article>
-              <article className="statCard"><p className="statLabel">المستخدمون الجدد</p><p className="statValue">41</p><span className="statNote">خلال آخر 7 أيام</span></article>
-              <article className="statCard"><p className="statLabel">الحجوزات المعلقة</p><p className="statValue">23</p><span className="statNote warning">9 تجاوزت مهلة المراجعة</span></article>
-              <article className="statCard salesCard"><p className="statLabel">مبيعات الشهر</p><p className="statValue">4,820,000 ج.س</p><div className="salesMeta"><TrendingUp size={15} /><span>نسبة حاضر منها</span><strong>723,000 ج.س · 15%</strong></div></article>
+              <article className="statCard"><p className="statLabel"><CalendarDays />الفعاليات الجارية</p><p className="statValue">6</p><span className="statNote">من 11 منشورة</span></article>
+              <article className="statCard"><p className="statLabel"><Clock3 />القادمة خلال 7 أيام</p><p className="statValue">4</p><span className="statNote">فعاليات على وشك البدء</span></article>
+              <article className="statCard"><p className="statLabel"><Users />المستخدمون الجدد</p><p className="statValue">41</p><span className="statNote">خلال آخر 7 أيام</span></article>
+              <article className="statCard"><p className="statLabel"><ClipboardList />الحجوزات المعلقة</p><p className="statValue">23</p><span className="statNote warning">9 تجاوزت مهلة المراجعة</span></article>
+              <article className="statCard salesCard"><p className="statLabel"><Wallet />مبيعات الشهر</p><p className="statValue">4,820,000 ج.س</p><div className="salesMeta"><TrendingUp size={15} /><span>نسبة حاضر منها</span><strong>723,000 ج.س · 15%</strong></div></article>
             </section>
 
             <section className="sectionBlock">
@@ -194,19 +177,25 @@ export default function AdminPage() {
             <section className="sectionBlock">
               <h3 className="sectionTitle"><History size={19} />آخر النشاط</h3>
               <div className="activityList">
-                {activity.map(([initial, action, time], index) => <div className="activityRow" key={index}><span className="activityAvatar">{initial}</span><span className="activityAction">{action}</span><time className="activityTime">{time}</time></div>)}
+                <div className="activityHeader"><span>المستخدم</span><span>الإجراء</span><span>الوقت</span></div>
+                {activity.map(([initial, action, time], index) => <div className="activityRow" key={index}><span className="activityAvatar">{initial}</span><span className="activityUser">مسؤول</span><span className="activityAction">{action}</span><time className="activityTime">{time}</time></div>)}
               </div>
+              <a className="activityMore" href="/admin#audit">عرض السجل كاملاً <ChevronLeft size={16} /></a>
             </section>
           </> : <div className="pageHeading"><h2>{currentSection.label}</h2><span className="roleChip">المالك</span></div>}
-          {active !== "home" && <section className="placeholder"><h3>{currentSection.label}</h3><p>هذا القسم قيد التجهيز.</p></section>}
+          {active !== "home" && <section className="placeholder"><p>هذا القسم قيد التجهيز.</p></section>}
         </main>
       </div>
 
       <div className={drawerOpen ? "drawerScrim open" : "drawerScrim"} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
       <aside className={drawerOpen ? "mobileDrawer open" : "mobileDrawer"} aria-label="قائمة الإدارة" aria-hidden={!drawerOpen}>
+        <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /><span className="brandStatus">لوحة الإدارة</span></div>
         <div className="drawerHeader"><strong>لوحة الإدارة</strong><button type="button" className="drawerClose" onClick={() => setDrawerOpen(false)} aria-label="إغلاق القائمة"><X size={19} /></button></div>
-        {ownerCard}
-        {nav}
+        <div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div>
+        <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon, badge }) => (
+          <a key={id} href={id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
+            <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{badge !== undefined && <span className="navBadge">{badge}</span>}{active === id && <span className="activeMark" />}
+          </a>))}</nav>
         <div className="railBottom"><button type="button" className="logout"><LogOut size={18} />تسجيل الخروج</button></div>
       </aside>
     </div>
