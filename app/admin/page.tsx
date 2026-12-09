@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import {
   ArrowLeft, Menu, X, LayoutDashboard, Users, CalendarDays, GitBranch,
   ClipboardList, Wallet, Bell, Settings, History, ShieldCheck, LogOut,
@@ -51,7 +51,7 @@ export default function AdminPage() {
 
   if (status === "authenticated" && permission === "checking") return null;
   if (status === "authenticated" && permission === "denied") {
-    return <main dir="rtl">ما عندك صلاحية</main>;
+    return <main dir="rtl"><p>ما عندك صلاحية</p><button type="button" onClick={() => signOut()}>تسجيل الخروج</button><a href="/">الرجوع للرئيسية</a></main>;
   }
 
   const currentSection = sections.find((section) => section.id === active) ?? sections[0];
@@ -178,7 +178,7 @@ export default function AdminPage() {
             <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
               <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{badge !== undefined && <span className="navBadge">{badge}</span>}{active === id && <span className="activeMark" />}
             </a>))}</nav>
-          <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div><button type="button" className="logout"><LogOut size={18} />تسجيل الخروج</button></div>
+          <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
         </aside>
 
         <main className="content">
@@ -221,7 +221,7 @@ export default function AdminPage() {
           <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
             <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{badge !== undefined && <span className="navBadge">{badge}</span>}{active === id && <span className="activeMark" />}
           </a>))}</nav>
-        <div className="railBottom"><button type="button" className="logout"><LogOut size={18} />تسجيل الخروج</button></div>
+        <div className="railBottom"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
       </aside>
     </div>
   );
