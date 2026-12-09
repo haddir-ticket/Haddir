@@ -84,11 +84,11 @@ export default function AdminPage() {
         .subheading{color:var(--text-muted);font-size:13px;margin:7px 0 0}
         .statsGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-bottom:30px}
         .statCard{background:var(--surface);border:1px solid var(--border-subtle);border-radius:22px;padding:21px 20px;min-height:142px;box-shadow:var(--glass-shadow)}
-        .statLabel{position:relative;display:block;padding-left:24px;white-space:nowrap;font-size:12px;color:var(--text-muted);font-weight:600;margin:0 0 15px}.statLabel :global(svg){position:absolute;left:0;top:1px;width:16px;height:16px;flex-shrink:0;color:var(--blue-bright)}
+        .statLabel{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:var(--text-muted);font-weight:600;margin:0 0 15px}.statLabel :global(svg){width:16px;height:16px;flex-shrink:0;color:var(--blue-bright)}
         .statValue{font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-.5px;margin:0}
         .statNote{display:block;font-size:11px;color:var(--text-muted);margin-top:10px;line-height:1.7}
         .statNote.warning{color:#B45309;font-weight:700}
-        :root[data-theme="dark"] .statNote.warning{color:#F5B544}
+        :global(:root[data-theme="dark"]) .statNote.warning{color:#F5B544}
         .salesCard{grid-column:span 2;background:var(--gradient-brand);border:0;color:white;position:relative;overflow:hidden;min-height:142px}
         .salesCard:after{content:"";position:absolute;width:170px;height:170px;border:1px solid var(--white-22);border-radius:50%;left:-45px;top:-85px;box-shadow:0 0 0 22px var(--white-05),0 0 0 44px var(--white-035)}
         .salesCard .statLabel,.salesCard .statNote{color:var(--white-75)}
@@ -102,7 +102,7 @@ export default function AdminPage() {
         .alertCard{display:flex;align-items:center;gap:13px;padding:17px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--border-subtle);text-decoration:none;color:var(--text-primary);min-width:0;transition:transform .15s,border-color .15s}
         .alertCard:hover{transform:translateY(-2px);border-color:var(--blue-bright)}
         .alertIcon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex-shrink:0;background:#FDF3D7;color:#B45309}
-        :root[data-theme="dark"] .alertIcon{background:#3B2B12;color:#F5B544}
+        :global(:root[data-theme="dark"]) .alertIcon{background:#3B2B12;color:#F5B544}
         .alertText{flex:1;min-width:0}
         .alertText strong{display:block;font-size:13px;line-height:1.6}
         .alertText span{display:block;color:var(--text-muted);font-size:11px;margin-top:5px}
