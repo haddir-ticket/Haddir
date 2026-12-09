@@ -19,6 +19,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [receipt, setReceipt] = useState<File | null>(null);
+  const [phone, setPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [bookingError, setBookingError] = useState(false);
@@ -98,6 +99,24 @@ export default function PayView({ event, eventId, tierId, count, category, total
         </section>
 
         <section className={styles.methodSection}>
+          <label className={styles.sectionLabel} htmlFor="booking-phone">رقم الجوال</label>
+          <input
+            id="booking-phone"
+            className={styles.dropdownTrigger}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            dir="ltr"
+            style={{ textAlign: "left" }}
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            placeholder="أدخل رقم الجوال"
+            maxLength={40}
+            required
+          />
+        </section>
+
+        <section className={styles.methodSection}>
           <label className={styles.sectionLabel}>طريقة الدفع</label>
           <div className={styles.dropdown}>
             <button type="button" className={styles.dropdownTrigger} aria-haspopup="listbox" aria-expanded={dropdownOpen} onClick={() => setDropdownOpen((open) => !open)}>
@@ -143,7 +162,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
           <ReceiptAttachment file={receipt} onChange={setReceipt} />
         </>}
       </div>
-      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || submitting || sessionStatus === "loading") ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || submitting || sessionStatus === "loading"} onClick={async () => {
+      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || !phone.trim() || submitting || sessionStatus === "loading") ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || !phone.trim() || submitting || sessionStatus === "loading"} onClick={async () => {
         if (!selectedMethod || !receipt || submitting) return;
         if (!session?.user?.email) {
           await signIn("google");
@@ -154,7 +173,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
           const response = await fetch("/api/bookings", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ eventId, tierId, quantity: count }),
+            body: JSON.stringify({ eventId, tierId, quantity: count, phone: phone.trim() }),
           });
           const result = await response.json();
           if (response.status === 401) {
