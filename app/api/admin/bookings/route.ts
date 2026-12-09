@@ -65,7 +65,7 @@ export async function GET() {
         sortAt: row.created_at || "",
         name,
         email: row.user_email || "—",
-        initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join(""),
+        initials: name.split(/\s+/).slice(0, 2).map((part: string) => part[0]).join(""),
         paymentMethod: row.payment_methods || null,
         receiptUrl,
         status: row.status === "approved" ? "confirmed" : row.status === "rejected" ? "unconfirmed" : "pending",
