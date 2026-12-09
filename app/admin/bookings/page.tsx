@@ -1,11 +1,12 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
+import AdminAccessGate from "@/components/AdminAccessGate";
 import {useAdminBookings,updateAdminBookingStatus,type AdminBooking} from "@/data/admin-bookings-store";
 type B=AdminBooking;
 
 import {ArrowLeft,Search,ChevronDown,Clock3,CalendarDays,Ticket,X,Check,AlertTriangle,ReceiptText,ChevronLeft} from "lucide-react";
 const money=(n:number)=>`${n.toLocaleString("en-US")} ج.س`;
-export default function AdminBookingsPage(){
+function AdminBookingsContent(){
 const bookings=useAdminBookings();const [tab,setTab]=useState<"pending"|"confirmed"|"unconfirmed">("pending"),[q,setQ]=useState(""),[event,setEvent]=useState("الكل"),[old,setOld]=useState(true),[selected,setSelected]=useState<B|null>(null),[reject,setReject]=useState(false),[reason,setReason]=useState(""),[free,setFree]=useState(""),[notice,setNotice]=useState(""),[pageNotice,setPageNotice]=useState("");const rejectRef=useRef<HTMLDivElement|null>(null);useEffect(()=>{if(reject)rejectRef.current?.scrollIntoView({behavior:"smooth",block:"end"});},[reject]);useEffect(()=>{if(!pageNotice)return;const timer=window.setTimeout(()=>setPageNotice(""),3500);return()=>window.clearTimeout(timer);},[pageNotice]);
 const events=Array.from(new Set(bookings.map(b=>b.event)));const source=bookings.filter(b=>b.status===tab);const counts={pending:bookings.filter(b=>b.status==="pending").length,confirmed:bookings.filter(b=>b.status==="confirmed").length,unconfirmed:bookings.filter(b=>b.status==="unconfirmed").length};
 const list=useMemo(()=>source.filter(b=>(event==="الكل"||b.event===event)&&(!q.trim()||[b.id,b.ticket,b.email].some(v=>v.toLowerCase().includes(q.trim().toLowerCase())))).sort((a,b)=>old?a.sortAt.localeCompare(b.sortAt):b.sortAt.localeCompare(a.sortAt)),[source,event,q,old]);
@@ -32,4 +33,9 @@ return <main className="bookings" dir="rtl"><header className="top"><button clas
 @media(max-width:760px){.pageNotice{left:14px;right:14px;width:auto;max-width:none;transform:none}.top{height:66px;padding:0 15px;gap:11px}.top h1{font-size:18px}.iconBtn{width:38px;height:38px}.pending{font-size:11px;padding:6px 9px}.content{padding:20px 14px}.search{height:46px;padding:0 12px}.filters{gap:8px}.event{flex:1;min-width:0}.event select{min-width:0;width:100%}.sort{white-space:nowrap;padding:0 9px}.tabs{margin-top:20px}.tabs button{padding:12px 9px;font-size:11px;gap:5px}.listTitle strong{font-size:13px}.cards{grid-template-columns:1fr;gap:10px}.card{padding:15px;border-radius:17px}.card h2{font-size:15px}.backdrop{align-items:flex-end;padding:0}.sheet{width:100%;max-height:94vh;border-radius:24px 24px 0 0;border-bottom:0}.handle{display:block;width:38px;height:4px;border-radius:9px;background:var(--border-subtle);margin:9px auto 0}.sheetHead{padding:15px 18px 12px}.scroll{padding:14px 18px}.actions{padding:12px 18px calc(12px + env(safe-area-inset-bottom))}.lock{font-size:11px}.amounts b{font-size:12px}.reasons{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 `}</style></main>;
+}
+
+
+export default function AdminBookingsPage(){
+  return <AdminAccessGate><AdminBookingsContent /></AdminAccessGate>;
 }
