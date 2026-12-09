@@ -26,6 +26,20 @@ export default function PayView({ event, eventId, tierId, count, category, total
   const [bookingNo, setBookingNo] = useState("");
 
   useEffect(() => {
+    if (!session?.user?.email) return;
+    let cancelled = false;
+    fetch("/api/bookings", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (!cancelled && typeof data?.phone === "string" && /^249[0-9]{9}$/.test(data.phone)) {
+          setPhone(data.phone.slice(3));
+        }
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [session?.user?.email]);
+
+  useEffect(() => {
     if (!event) return;
     try {
       const saved = sessionStorage.getItem("haddir-payment-method");
@@ -100,20 +114,24 @@ export default function PayView({ event, eventId, tierId, count, category, total
 
         <section className={styles.methodSection}>
           <label className={styles.sectionLabel} htmlFor="booking-phone">رقم الجوال</label>
-          <input
-            id="booking-phone"
-            className={styles.dropdownTrigger}
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            dir="ltr"
-            style={{ textAlign: "left" }}
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            placeholder="أدخل رقم الجوال"
-            maxLength={40}
-            required
-          />
+          <div style={{ display: "flex", alignItems: "center", gap: 10, direction: "ltr" }}>
+            <span className={styles.dropdownTrigger} style={{ width: "auto", minWidth: 64, display: "grid", placeItems: "center", fontWeight: 700 }}>249</span>
+            <input
+              id="booking-phone"
+              className={styles.dropdownTrigger}
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              dir="ltr"
+              style={{ flex: 1, minWidth: 0, textAlign: "left" }}
+              value={phone}
+              onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 9))}
+              placeholder="9 أرقام"
+              maxLength={9}
+              pattern="[0-9]{9}"
+              required
+            />
+          </div>
         </section>
 
         <section className={styles.methodSection}>
@@ -173,7 +191,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
           const response = await fetch("/api/bookings", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ eventId, tierId, quantity: count, phone: phone.trim() }),
+            body: JSON.stringify({ eventId, tierId, quantity: count, phone: `249${phone}` }),
           });
           const result = await response.json();
           if (response.status === 401) {
