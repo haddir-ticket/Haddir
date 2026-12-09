@@ -16,7 +16,7 @@ export default function OwnerReport(){
   const t=totals(e),att=t.sold?Math.round(t.entered/t.sold*100):0;
   return <>
     <nav className={s.screenActions} dir="rtl" aria-label="إجراءات التقرير">
-      <Link href={"/owner/"+e.id}><ArrowRight/>رجوع للفعالية</Link>
+      <Link href={"/advertiser/"+e.id}><ArrowRight/>رجوع للفعالية</Link>
       <button type="button" onClick={()=>window.print()}>تحميل التقرير PDF</button>
     </nav>
     <main className={s.report} dir="rtl">
