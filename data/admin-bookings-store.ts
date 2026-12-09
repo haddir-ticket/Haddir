@@ -12,6 +12,7 @@ export type AdminBooking = {
   receiptAmount: number;
   receiptTime: string;
   bookedAt: string;
+  sortAt: string;
   name: string;
   email: string;
   initials: string;
