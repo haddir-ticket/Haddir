@@ -11,7 +11,7 @@ import { savePendingBookingNotice } from "@/app/notifications/pending-booking-no
 
 const formatPrice = (amount: number) => new Intl.NumberFormat("en-US").format(amount) + " ج.س";
 
-export default function PayView({ event, eventId, count, category, total }: { event: SupabaseEventItem | undefined; eventId: string; count: number; category: string; total: number }) {
+export default function PayView({ event, eventId, tierId, count, category, total }: { event: SupabaseEventItem | undefined; eventId: string; tierId: string; count: number; category: string; total: number }) {
   const router = useRouter();
   const [selectedMethod, setSelectedMethod] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -19,6 +19,7 @@ export default function PayView({ event, eventId, count, category, total }: { ev
   const [receipt, setReceipt] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [bookingError, setBookingError] = useState(false);
 
   useEffect(() => {
     if (!event) return;
@@ -54,7 +55,7 @@ export default function PayView({ event, eventId, count, category, total }: { ev
     };
   }, [selectedMethod]);
 
-  if (!event) {
+  if (!event || bookingError) {
     return <main className={styles.page} dir="rtl"><p className={styles.missing}>الفعالية غير موجودة</p></main>;
   }
 
@@ -139,18 +140,32 @@ export default function PayView({ event, eventId, count, category, total }: { ev
           <ReceiptAttachment file={receipt} onChange={setReceipt} />
         </>}
       </div>
-      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || submitting) ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || submitting} onClick={() => {
+      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || submitting) ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || submitting} onClick={async () => {
         if (!selectedMethod || !receipt || submitting) return;
         setSubmitting(true);
-        window.setTimeout(() => {
-          setSubmitting(false);
+        try {
+          const response = await fetch("/api/bookings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ eventId, tierId, quantity: count }),
+          });
+          const result = await response.json();
+          if (!response.ok || typeof result?.id !== "string") {
+            setBookingError(true);
+            setSubmitting(false);
+            return;
+          }
           try {
             sessionStorage.removeItem("haddir-payment-method");
           } catch {
             // Storage may be unavailable.
           }
+          setSubmitting(false);
           setShowSuccess(true);
-        }, 2000);
+        } catch {
+          setBookingError(true);
+          setSubmitting(false);
+        }
       }}>
         {submitting ? <><span className={styles.loadingSpinner} aria-hidden="true" /> جارٍ تأكيد الحجز...</> : "تأكيد الحجز"}
       </button>
