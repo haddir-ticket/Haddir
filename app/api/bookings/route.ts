@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "@/auth";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
@@ -34,6 +34,21 @@ export async function GET() {
 }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const maxReceiptSize = 5 * 1024 * 1024;
+const receiptTypes = new Map([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"],
+  ["application/pdf", "pdf"],
+]);
+
+function hasValidFileSignature(bytes: Uint8Array, mimeType: string) {
+  if (mimeType === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mimeType === "image/png") return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  if (mimeType === "image/webp") return String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  if (mimeType === "application/pdf") return String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-";
+  return false;
+}
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -44,18 +59,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
   }
 
-  let body: unknown;
+  let form: FormData;
   try {
-    body = await request.json();
+    form = await request.formData();
   } catch {
-    return NextResponse.json({ error: "الفعالية غير موجودة" }, { status: 400 });
+    return NextResponse.json({ error: "بيانات الحجز غير صالحة" }, { status: 400 });
   }
 
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return NextResponse.json({ error: "الفعالية غير موجودة" }, { status: 400 });
-  }
+  const eventId = form.get("eventId");
+  const tierId = form.get("tierId");
+  const paymentMethodId = form.get("paymentMethodId");
+  const quantityValue = form.get("quantity");
+  const phone = form.get("phone");
+  const receipt = form.get("receipt");
 
-  const { eventId, tierId, quantity, phone } = body as Record<string, unknown>;
+  const quantity = typeof quantityValue === "string" ? Number(quantityValue) : NaN;
   if (
     typeof phone !== "string" ||
     !/^249[0-9]{9}$/.test(phone.trim()) ||
@@ -63,11 +81,24 @@ export async function POST(request: Request) {
     !uuidPattern.test(eventId) ||
     typeof tierId !== "string" ||
     !uuidPattern.test(tierId) ||
+    typeof paymentMethodId !== "string" ||
+    !uuidPattern.test(paymentMethodId) ||
     !Number.isInteger(quantity) ||
-    (quantity as number) < 1 ||
-    (quantity as number) > 5
+    quantity < 1 ||
+    quantity > 5 ||
+    !(receipt instanceof File)
   ) {
-    return NextResponse.json({ error: "الفعالية غير موجودة" }, { status: 400 });
+    return NextResponse.json({ error: "بيانات الحجز أو الإيصال غير صالحة" }, { status: 400 });
+  }
+
+  const extension = receiptTypes.get(receipt.type);
+  if (!extension || receipt.size <= 0 || receipt.size > maxReceiptSize) {
+    return NextResponse.json({ error: "الإيصال يجب أن يكون صورة JPG أو PNG أو WEBP أو ملف PDF بحجم لا يتجاوز 5 ميجابايت" }, { status: 400 });
+  }
+
+  const bytes = new Uint8Array(await receipt.arrayBuffer());
+  if (!hasValidFileSignature(bytes, receipt.type)) {
+    return NextResponse.json({ error: "نوع ملف الإيصال لا يطابق محتواه" }, { status: 400 });
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -85,13 +116,8 @@ export async function POST(request: Request) {
     .select("id")
     .eq("id", eventId)
     .maybeSingle();
-
-  if (eventError) {
-    return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
-  }
-  if (!event) {
-    return NextResponse.json({ error: "الفعالية غير موجودة" }, { status: 400 });
-  }
+  if (eventError) return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
+  if (!event) return NextResponse.json({ error: "الفعالية غير موجودة" }, { status: 400 });
 
   const { data: tier, error: tierError } = await supabase
     .from("ticket_tiers")
@@ -99,15 +125,19 @@ export async function POST(request: Request) {
     .eq("id", tierId)
     .eq("event_id", eventId)
     .maybeSingle();
+  if (tierError) return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
+  if (!tier) return NextResponse.json({ error: "الفئة غير موجودة" }, { status: 400 });
 
-  if (tierError) {
-    return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
-  }
-  if (!tier) {
-    return NextResponse.json({ error: "الفعالية غير موجودة" }, { status: 400 });
-  }
+  const { data: paymentMethod, error: paymentError } = await supabase
+    .from("payment_methods")
+    .select("id")
+    .eq("id", paymentMethodId)
+    .eq("event_id", eventId)
+    .maybeSingle();
+  if (paymentError) return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
+  if (!paymentMethod) return NextResponse.json({ error: "طريقة الدفع غير صالحة" }, { status: 400 });
 
-  const total = Number(tier.price) * (quantity as number);
+  const total = Number(tier.price) * quantity;
   if (!Number.isSafeInteger(total)) {
     return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
   }
@@ -120,7 +150,6 @@ export async function POST(request: Request) {
       phone: phoneValue,
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id" });
-
   if (profileError) {
     return NextResponse.json({ error: "تعذر حفظ رقم الجوال في الملف الشخصي" }, { status: 500 });
   }
@@ -135,6 +164,14 @@ export async function POST(request: Request) {
     .map((part) => khartoumDate.find((item) => item.type === part)?.value ?? "")
     .join("");
 
+  const receiptPath = `${randomUUID()}/receipt.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from("booking-receipts")
+    .upload(receiptPath, bytes, { contentType: receipt.type, upsert: false });
+  if (uploadError) {
+    return NextResponse.json({ error: "تعذر رفع إيصال الدفع، حاول مرة أخرى" }, { status: 500 });
+  }
+
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const bookingNo = `HDR-${datePart}-${randomInt(0, 10000).toString().padStart(4, "0")}`;
     const { data: booking, error: bookingError } = await supabase
@@ -142,12 +179,14 @@ export async function POST(request: Request) {
       .insert({
         event_id: eventId,
         tier_id: tierId,
-        quantity: quantity as number,
+        payment_method_id: paymentMethodId,
+        quantity,
         total,
         user_email: userEmail,
         user_name: userName,
         phone: phoneValue,
         booking_no: bookingNo,
+        receipt_url: receiptPath,
       })
       .select("id, booking_no")
       .single();
@@ -156,9 +195,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ id: booking.id, bookingNo: booking.booking_no }, { status: 201 });
     }
     if (bookingError?.code !== "23505") {
+      await supabase.storage.from("booking-receipts").remove([receiptPath]);
       return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
     }
   }
 
+  await supabase.storage.from("booking-receipts").remove([receiptPath]);
   return NextResponse.json({ error: "تعذر تأكيد الحجز، حاول مرة أخرى" }, { status: 500 });
 }
