@@ -1,7 +1,6 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import AdminAccessGate from "@/components/AdminAccessGate";
-import AdminAccessGate from "@/components/AdminAccessGate";
 import {useAdminBookings,updateAdminBookingStatus,type AdminBooking} from "@/data/admin-bookings-store";
 type B=AdminBooking;
 
@@ -36,10 +35,6 @@ return <main className="bookings" dir="rtl"><header className="top"><button clas
 `}</style></main>;
 }
 
-
-function AdminBookingsContent(){
-  return <AdminAccessGate><AdminBookingsContent /></AdminAccessGate>;
-}
 
 
 export default function AdminBookingsPage(){
