@@ -37,10 +37,10 @@ export default function EventPaymentPage() {
         data?.eventId === eventId &&
         data?.count === count &&
         data?.category === category &&
-        typeof data?.method === "string" &&
-        event.paymentMethods.includes(data.method)
+        typeof data?.methodId === "string" &&
+        event.paymentMethods.some((method) => method.id === data.methodId)
       ) {
-        setSelectedMethod(data.method);
+        setSelectedMethod(data.methodId);
       }
     } catch {
       // Storage may be unavailable or contain invalid data.
@@ -65,7 +65,10 @@ export default function EventPaymentPage() {
     return <main className={styles.page} dir="rtl"><p className={styles.missing}>الفعالية غير موجودة</p></main>;
   }
 
-  const accountNumber = "0000000000";
+  const activeMethod = selectedMethod
+    ? event.paymentMethods.find((method) => method.id === selectedMethod) ?? event.paymentMethods[0]
+    : null;
+  const accountNumber = activeMethod?.account ?? event.paymentMethods[0]?.account ?? "";
   const copyAccount = async () => {
     try {
       await navigator.clipboard.writeText(accountNumber);
@@ -101,23 +104,23 @@ export default function EventPaymentPage() {
           <label className={styles.sectionLabel}>طريقة الدفع</label>
           <div className={styles.dropdown}>
             <button type="button" className={styles.dropdownTrigger} aria-haspopup="listbox" aria-expanded={dropdownOpen} onClick={() => setDropdownOpen((open) => !open)}>
-              <span className={selectedMethod ? styles.selectedValue : styles.placeholder}>{selectedMethod || "اختر طريقة الدفع"}</span>
+              <span className={selectedMethod ? styles.selectedValue : styles.placeholder}>{activeMethod?.bank || "اختر طريقة الدفع"}</span>
               <ChevronDown className={dropdownOpen ? styles.chevronOpen : ""} aria-hidden="true" />
             </button>
             {dropdownOpen && <div className={styles.options} role="listbox" aria-label="طرق الدفع">
-              {event.paymentMethods.map((method, index) => (
-                <button type="button" role="option" aria-selected={selectedMethod === method} key={`${method}-${index}`} className={selectedMethod === method ? styles.optionSelected : ""} onClick={() => {
-                  setSelectedMethod(method);
+              {event.paymentMethods.map((method) => (
+                <button type="button" role="option" aria-selected={selectedMethod === method.id} key={method.id} className={selectedMethod === method.id ? styles.optionSelected : ""} onClick={() => {
+                  setSelectedMethod(method.id);
                   setDropdownOpen(false);
                   setCopied(false);
                   try {
-                    sessionStorage.setItem("haddir-payment-method", JSON.stringify({ eventId, count, category, method }));
+                    sessionStorage.setItem("haddir-payment-method", JSON.stringify({ eventId, count, category, methodId: method.id }));
                   } catch {
                     // Storage may be unavailable.
                   }
                 }}>
-                  {method}
-                  {selectedMethod === method && <Check aria-hidden="true" />}
+                  {method.bank}
+                  {selectedMethod === method.id && <Check aria-hidden="true" />}
                 </button>
               ))}
             </div>}
@@ -127,7 +130,7 @@ export default function EventPaymentPage() {
         {selectedMethod && <>
           <section className={styles.transferCard} aria-live="polite">
             <h2>بيانات التحويل</h2>
-            <div className={styles.transferService}><span>الخدمة</span><strong>{selectedMethod}</strong></div>
+            <div className={styles.transferService}><span>الخدمة</span><strong>{activeMethod?.bank ?? event.paymentMethods[0]?.bank}</strong></div>
             <div className={styles.accountBlock}>
               <span>رقم الحساب</span>
               <div className={styles.accountNumber}>
@@ -138,7 +141,7 @@ export default function EventPaymentPage() {
                 </button>
               </div>
             </div>
-            <div className={styles.transferService}><span>اسم صاحب الحساب</span><strong>اسم تجريبي</strong></div>
+            <div className={styles.transferService}><span>اسم صاحب الحساب</span><strong>{activeMethod?.beneficiary ?? event.paymentMethods[0]?.beneficiary}</strong></div>
           </section>
           <ReceiptAttachment file={receipt} onChange={setReceipt} />
         </>}
