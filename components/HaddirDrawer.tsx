@@ -39,6 +39,7 @@ export default function HaddirDrawer() {
   const { data: session } = useSession();
   const visibleMenuItems = session?.user ? menuItems : menuItems.filter(({ href }) => href === "/help");
   const canManageEvents = session?.user?.role === "organizer" || session?.user?.role === "admin";
+  const canManageEvents = session?.user?.role === "organizer" || session?.user?.role === "admin";
   const [drawer, setDrawer] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
   const drawerTouchStartX = useRef<number | null>(null);
