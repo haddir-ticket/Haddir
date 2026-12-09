@@ -234,7 +234,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
         </section>}
       </div>
 
-      <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ count: String(count), category: selectedTicket.name, total: String(selectedTicket.price * count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
+      <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ tierId: selectedTicket.id, count: String(count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
       </main>
     </>
   );
