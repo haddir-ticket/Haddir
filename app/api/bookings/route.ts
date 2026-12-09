@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
-  let body: { eventId?: unknown; tierId?: unknown; quantity?: unknown };
+  let body: unknown;
 
   try {
     body = await request.json();
@@ -12,7 +12,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "الفعالية غير موجودة" }, { status: 400 });
   }
 
-  const { eventId, tierId, quantity } = body;
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "الفعالية غير موجودة" }, { status: 400 });
+  }
+
+  const { eventId, tierId, quantity } = body as Record<string, unknown>;
   if (
     typeof eventId !== "string" ||
     !uuidPattern.test(eventId) ||
@@ -72,7 +76,7 @@ export async function POST(request: Request) {
     .insert({
       event_id: eventId,
       tier_id: tierId,
-      quantity,
+      quantity: quantity as number,
       total,
     })
     .select("id")
