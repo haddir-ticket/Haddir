@@ -19,7 +19,7 @@ function TicketPoster({ event, used }: { event: TicketEvent; used: boolean }) {
       {event.image ? (
         <>
           {!loaded && <span className={styles.posterSkeleton} />}
-          <img src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} className={loaded ? styles.posterLoaded : ""} />
+          <img ref={(node) => { if (node && node.complete && !loaded) setLoaded(true); }} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} className={loaded ? styles.posterLoaded : ""} />
         </>
       ) : null}
       <span className={styles.posterGlow} />

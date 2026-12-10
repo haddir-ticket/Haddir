@@ -33,7 +33,7 @@ function EventThumb({ event, index }: { event: EventItem; index: number }) {
   return <div ref={thumbRef} data-visible={isVisible} className={s.thumb} aria-hidden="true">
     <div className={s.thumbArt}><CategoryIcon category={event.category} /></div>
     {event.image && !loaded && <span className={s.thumbSkeleton} />}
-    {event.image && <img className={`${s.thumbImage} ${loaded ? s.thumbImageLoaded : ""}`} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />}
+    {event.image && <img ref={(node) => { if (node && node.complete && !loaded) setLoaded(true); }} className={s.thumbImage + (loaded ? " " + s.thumbImageLoaded : "")} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} />}
     <span className={s.thumbNumber}>{String(index).padStart(2, "0")}</span>
     <small className={s.thumbCategory}>{event.category}</small>
   </div>;
