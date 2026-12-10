@@ -94,7 +94,7 @@ export async function PATCH(request: Request) {
     if (!data) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
     const bookingNo = data.booking_no || data.id.slice(0, 8);
-    const ticketNo = \`TKT-\${String(bookingNo).replace(/^HDR-/, "")}\`;
+    const ticketNo = `TKT-${String(bookingNo).replace(/^HDR-/, "")}`;
     const userEmail = (data.user_email || "").trim().toLowerCase();
 
     if (status === "approved" && userEmail) {
