@@ -11,6 +11,7 @@ type ScanRow = {
   out_holder?: string | null;
   out_people?: number | null;
   out_tier?: string | null;
+  out_event?: string | null;
   out_used_at?: string | null;
   out_used_by?: string | null;
 };
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
         holder: row?.out_holder ?? undefined,
         people: row?.out_people ?? undefined,
         tier: row?.out_tier ?? undefined,
+        event: row?.out_event ?? undefined,
         usedAt: row?.out_used_at ?? undefined,
         usedBy: row?.out_used_by ?? undefined,
       },

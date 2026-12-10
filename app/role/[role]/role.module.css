@@ -17,3 +17,5 @@
 .switchEvent{display:flex;align-items:center;justify-content:center;gap:7px;padding:6px;border:0;background:transparent;color:#9fb0d6;font-size:12px;font-weight:700}
 .switchEvent svg{width:15px;height:15px}
 .scannedBy{margin:14px 0 0;color:#aab6d4;font-size:12px;line-height:1.7;word-break:break-all}
+.result_not-assigned{color:#ffca46;border-color:#ffca4644}
+.scannedEvent{margin:0 0 12px;color:#c2cce6;font-size:13px;font-weight:700}

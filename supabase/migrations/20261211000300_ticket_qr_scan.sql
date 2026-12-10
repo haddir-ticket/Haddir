@@ -46,6 +46,27 @@ create unique index if not exists tickets_qr_token_key on public.tickets (qr_tok
 create unique index if not exists tickets_entry_code_key on public.tickets (entry_code);
 create index if not exists tickets_used_at_idx on public.tickets (used_at);
 
+-- Which organizer may open which event. The dashboard writes this table with the
+-- service role; an organizer may read only his own rows.
+create table if not exists public.organizer_events (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  organizer_email text not null,
+  created_at timestamptz not null default now(),
+  unique (event_id, organizer_email)
+);
+
+create index if not exists organizer_events_email_idx on public.organizer_events (lower(organizer_email));
+
+alter table public.organizer_events enable row level security;
+revoke all on public.organizer_events from anon, authenticated;
+grant select on public.organizer_events to authenticated;
+
+drop policy if exists "organizers read their own assignments" on public.organizer_events;
+create policy "organizers read their own assignments" on public.organizer_events
+  for select to authenticated
+  using (lower(organizer_email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+
 -- One scan, one entry. The ticket row is locked before the used check, so two
 -- gates scanning the same ticket at the same moment cannot both say "valid".
 create or replace function public.scan_ticket(
@@ -58,6 +79,7 @@ create or replace function public.scan_ticket(
   out_holder text,
   out_people int,
   out_tier text,
+  out_event text,
   out_used_at timestamptz,
   out_used_by text
 )
@@ -69,12 +91,14 @@ declare
   v_ticket public.tickets;
   v_booking public.bookings;
   v_tier text;
+  v_event text;
+  v_holder text;
   v_changed int;
   v_code text := btrim(coalesce(p_code, ''));
   v_scanner text := nullif(btrim(coalesce(p_scanner, '')), '');
 begin
   if v_code = '' then
-    return query select 'invalid'::text, null::text, null::text, null::int, null::text, null::timestamptz, null::text;
+    return query select 'invalid'::text, null::text, null::text, null::int, null::text, null::text, null::timestamptz, null::text;
     return;
   end if;
 
@@ -89,25 +113,51 @@ begin
   end if;
 
   if not found then
-    return query select 'invalid'::text, null::text, null::text, null::int, null::text, null::timestamptz, null::text;
+    return query select 'invalid'::text, null::text, null::text, null::int, null::text, null::text, null::timestamptz, null::text;
     return;
   end if;
 
   select b.* into v_booking from public.bookings b where b.id = v_ticket.booking_id;
   if not found then
-    return query select 'invalid'::text, v_ticket.ticket_no, null::text, null::int, null::text, null::timestamptz, null::text;
+    return query select 'invalid'::text, v_ticket.ticket_no, null::text, null::int, null::text, null::text, null::timestamptz, null::text;
     return;
   end if;
 
   select tt.name into v_tier from public.ticket_tiers tt where tt.id = v_booking.tier_id;
+  select e.title into v_event from public.events e where e.id = v_booking.event_id;
+
+  -- The name on the account they signed in with, then the name typed on the
+  -- booking if the profile has none.
+  select nullif(btrim(pr.full_name), '') into v_holder
+  from public.profiles pr
+  where lower(pr.user_id) = lower(coalesce(v_booking.user_email, ''))
+  limit 1;
+  v_holder := coalesce(v_holder, nullif(btrim(v_booking.user_name), ''), 'زائر');
 
   if p_event_id is not null and v_booking.event_id is distinct from p_event_id then
-    return query select 'other_event'::text, v_ticket.ticket_no, v_booking.user_name, v_booking.quantity, v_tier, null::timestamptz, null::text;
+    return query select 'other_event'::text, v_ticket.ticket_no, v_holder, v_booking.quantity, v_tier, v_event, null::timestamptz, null::text;
+    return;
+  end if;
+
+  -- Owner and administrative supervisor may scan any event; an organizer only
+  -- the events the dashboard assigned to him.
+  if p_event_id is not null
+     and not exists (
+       select 1 from public.profiles pr
+       where lower(pr.user_id) = lower(coalesce(v_scanner, ''))
+         and pr.role in ('owner', 'admin_supervisor')
+     )
+     and not exists (
+       select 1 from public.organizer_events oe
+       where oe.event_id = p_event_id
+         and lower(oe.organizer_email) = lower(coalesce(v_scanner, ''))
+     ) then
+    return query select 'not_assigned'::text, v_ticket.ticket_no, v_holder, v_booking.quantity, v_tier, v_event, null::timestamptz, null::text;
     return;
   end if;
 
   if v_ticket.used_at is not null then
-    return query select 'used'::text, v_ticket.ticket_no, v_booking.user_name, v_booking.quantity, v_tier, v_ticket.used_at, v_ticket.used_by;
+    return query select 'used'::text, v_ticket.ticket_no, v_holder, v_booking.quantity, v_tier, v_event, v_ticket.used_at, v_ticket.used_by;
     return;
   end if;
 
@@ -118,11 +168,11 @@ begin
 
   if v_changed = 0 then
     select t.* into v_ticket from public.tickets t where t.id = v_ticket.id;
-    return query select 'used'::text, v_ticket.ticket_no, v_booking.user_name, v_booking.quantity, v_tier, v_ticket.used_at, v_ticket.used_by;
+    return query select 'used'::text, v_ticket.ticket_no, v_holder, v_booking.quantity, v_tier, v_event, v_ticket.used_at, v_ticket.used_by;
     return;
   end if;
 
-  return query select 'valid'::text, v_ticket.ticket_no, v_booking.user_name, v_booking.quantity, v_tier, now(), coalesce(v_scanner, 'unknown');
+  return query select 'valid'::text, v_ticket.ticket_no, v_holder, v_booking.quantity, v_tier, v_event, now(), coalesce(v_scanner, 'unknown');
 end;
 $$;
 

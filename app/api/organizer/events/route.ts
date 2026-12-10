@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { canUseDashboard } from "@/lib/roles";
 
@@ -31,6 +32,8 @@ export async function GET() {
   if (!(canUseDashboard(role) || role === "organizer")) {
     return NextResponse.json({ error: "ما عندك صلاحية لمسح التذاكر" }, { status: 403 });
   }
+  const session = await auth();
+  const email = session?.user?.email?.trim().toLowerCase() ?? "";
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -49,8 +52,20 @@ export async function GET() {
       .limit(100);
     if (error) throw error;
 
+    // An organizer opens the gate for the events the dashboard assigned to him;
+    // the owner and the administrative supervisor see every event.
+    let allowed: Set<string> | null = null;
+    if (!canUseDashboard(role)) {
+      const { data: assigned, error: assignedError } = await supabase
+        .from("organizer_events")
+        .select("event_id")
+        .eq("organizer_email", email);
+      if (assignedError) throw assignedError;
+      allowed = new Set((assigned ?? []).map((row) => String(row.event_id)));
+    }
+
     const today = new Date().toISOString().slice(0, 10);
-    const events = (data ?? []).map((row) => ({
+    const events = (data ?? []).filter((row) => !allowed || allowed.has(String(row.id))).map((row) => ({
       id: row.id as string,
       title: (row.title as string) || "فعالية",
       date: formatDate(row.start_date as string | null),
