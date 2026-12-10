@@ -195,3 +195,16 @@ $$;
 -- Only the server calls this. Nobody signed in as a customer may scan.
 revoke all on function public.scan_ticket(text, uuid, text) from public, anon, authenticated;
 grant execute on function public.scan_ticket(text, uuid, text) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- فهارس البحث في جدول المستخدمين (الاسم/البريد/الهاتف، بحث جزئي)
+-- بدونه يصير ilike '%...%' مسحاً كاملاً للجدول، وهذا يظهر مع كثرة الحسابات.
+-- ---------------------------------------------------------------------------
+create extension if not exists pg_trgm with schema extensions;
+
+create index if not exists profiles_phone_trgm_idx
+  on public.profiles using gin (phone gin_trgm_ops);
+create index if not exists profiles_full_name_trgm_idx
+  on public.profiles using gin (full_name gin_trgm_ops);
+create index if not exists profiles_user_id_trgm_idx
+  on public.profiles using gin (user_id gin_trgm_ops);
