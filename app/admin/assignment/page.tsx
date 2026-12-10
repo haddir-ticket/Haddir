@@ -5,11 +5,12 @@ import Link from "next/link";
 import { ArrowLeft, GitBranch, Trash2, UserRoundPlus } from "lucide-react";
 
 import AdminAccessGate from "@/components/AdminAccessGate";
+import { ROLE_LABELS, isUserRole } from "@/lib/roles";
 
 type EventRow = { id: string; title: string; date: string };
-type OrganizerRow = { email: string; name: string };
-type Assignment = { id: string; eventId: string; eventTitle: string; eventDate: string; organizerEmail: string; organizerName: string };
-type Payload = { events: EventRow[]; organizers: OrganizerRow[]; assignments: Assignment[] };
+type MemberRow = { email: string; name: string; role: string };
+type Assignment = { id: string; eventId: string; eventTitle: string; eventDate: string; organizerEmail: string; organizerName: string; memberRole?: string | null };
+type Payload = { events: EventRow[]; members: MemberRow[]; assignments: Assignment[] };
 
 const STYLES = `
 .assign{min-height:100vh;background:var(--page-bg);color:var(--text-primary);padding-bottom:40px}
@@ -116,10 +117,10 @@ function AssignmentScreen() {
                 </select>
               </label>
               <label className="field">
-                <span>المنظّم (البواب)</span>
-                <select value={organizerEmail} onChange={(event) => setOrganizerEmail(event.target.value)} aria-label="المنظّم">
-                  <option value="">اختر منظّماً</option>
-                  {payload.organizers.map((organizer) => <option key={organizer.email} value={organizer.email}>{organizer.name}</option>)}
+                <span>الحساب</span>
+                <select value={organizerEmail} onChange={(event) => setOrganizerEmail(event.target.value)} aria-label="الحساب">
+                  <option value="">اختر حساباً</option>
+                  {payload.members.map((member) => <option key={member.email} value={member.email}>{member.name} — {isUserRole(member.role) ? ROLE_LABELS[member.role] : member.role}</option>)}
                 </select>
               </label>
               <button type="button" className="add" disabled={!eventId || !organizerEmail || busy === "add"} onClick={() => void assign()}>
@@ -127,13 +128,14 @@ function AssignmentScreen() {
               </button>
             </section>
             {notice ? <p className="notice">{notice}</p> : null}
-            {!payload.organizers.length ? <p className="notice">ما في حسابات بدور منظّم بعد. غيّر دور حساب من صفحة المستخدمين والأدوار أولاً.</p> : null}
+            {!payload.members.length ? <p className="notice">ما في حسابات بأدوار قابلة للإسناد بعد. غيّر دور حساب من صفحة المستخدمين والأدوار أولاً.</p> : null}
             {assignments.length ? (
               <div className="list">
                 {assignments.map((assignment) => (
                   <article className="row" key={assignment.id}>
                     <div className="who">
                       <strong>{assignment.organizerName}</strong>
+                      {assignment.memberRole && isUserRole(assignment.memberRole) ? <small>الدور: {ROLE_LABELS[assignment.memberRole]}</small> : null}
                       <small dir="ltr">{assignment.organizerEmail}</small>
                       <small>{assignment.eventTitle}{assignment.eventDate ? ` · ${assignment.eventDate}` : ""}</small>
                     </div>
@@ -147,7 +149,7 @@ function AssignmentScreen() {
               <p className="empty">ما في إسناد بعد. اختر فعالية ومنظّماً واضغط إسناد، ويظهر عند المنظّم في شاشة مسح التذاكر.</p>
             )}
             <p className="foot">
-              المنظّم يرى في شاشة المسح الفعاليات المسندة له فقط، والمسح يرفض أي تذكرة لفعالية غير مسندة له. المالك والمشرف الاداري يرون كل الفعاليات.
+              المنظّم ومشرف الفعالية يفتحون البوابة على الفعاليات المسندة لهم فقط، والمسح يرفض أي تذكرة لفعالية غير مسندة لهم. المعلن يرى بيانات الفعاليات المسندة له فقط. المالك والمشرف الاداري يرون كل الفعاليات، والإسناد لهم للتسجيل فقط.
             </p>
           </>
         ) : null}

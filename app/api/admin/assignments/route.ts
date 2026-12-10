@@ -4,6 +4,10 @@ import { NextResponse } from "next/server";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { canUseDashboard } from "@/lib/roles";
 
+/** Every role that can be assigned to an event. The owner is not assigned: the owner sees everything. */
+const ASSIGNABLE_ROLES = ["organizer", "event_supervisor", "admin_supervisor", "advertiser"] as const;
+type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
+
 function getAdminSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -26,7 +30,7 @@ export async function GET() {
     const supabase = getAdminSupabase();
     const [eventsResult, organizersResult, assignmentsResult] = await Promise.all([
       supabase.from("events").select("id, title, start_date").order("start_date", { ascending: false }).limit(200),
-      supabase.from("profiles").select("user_id, role, full_name").eq("role", "organizer").order("user_id", { ascending: true }),
+      supabase.from("profiles").select("user_id, role, full_name").in("role", ASSIGNABLE_ROLES).order("user_id", { ascending: true }),
       supabase.from("organizer_events").select("id, event_id, organizer_email, created_at").order("created_at", { ascending: false }),
     ]);
     if (eventsResult.error) throw eventsResult.error;
@@ -39,11 +43,13 @@ export async function GET() {
       date: formatDate(row.start_date as string | null),
     }));
     const eventById = new Map(events.map((event) => [event.id, event]));
-    const organizers = (organizersResult.data ?? []).map((row) => ({
+    const members = (organizersResult.data ?? []).map((row) => ({
       email: String(row.user_id ?? "").trim().toLowerCase(),
       name: String(row.full_name ?? "").trim() || String(row.user_id ?? ""),
+      role: String(row.role ?? "customer") as AssignableRole,
     }));
-    const nameByEmail = new Map(organizers.map((organizer) => [organizer.email, organizer.name]));
+    const nameByEmail = new Map(members.map((member) => [member.email, member.name]));
+    const roleByEmail = new Map(members.map((member) => [member.email, member.role]));
 
     const assignments = (assignmentsResult.data ?? []).map((row) => {
       const eventId = String(row.event_id);
@@ -55,11 +61,15 @@ export async function GET() {
         eventDate: eventById.get(eventId)?.date ?? "",
         organizerEmail: email,
         organizerName: nameByEmail.get(email) ?? email,
+        memberRole: roleByEmail.get(email) ?? null,
         assignedAt: String(row.created_at ?? ""),
       };
     });
 
-    return NextResponse.json({ events, organizers, assignments }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      { events, members, assignments, assignableRoles: ASSIGNABLE_ROLES },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch {
     return NextResponse.json({ error: "تعذّر تحميل الإسناد" }, { status: 500 });
   }
@@ -92,13 +102,13 @@ export async function POST(request: Request) {
       .eq("user_id", organizerEmail)
       .maybeSingle();
     if (profileError) throw profileError;
-    if (!profile || profile.role !== "organizer") {
-      return NextResponse.json({ error: "هذا الحساب ليس منظّماً" }, { status: 400 });
+    if (!profile || !(ASSIGNABLE_ROLES as readonly string[]).includes(String(profile.role))) {
+      return NextResponse.json({ error: "هذا الحساب دوره لا يُسند إلى فعالية" }, { status: 400 });
     }
 
     const { error } = await supabase
-      .from("organizer_events")
-      .upsert({ event_id: eventId, organizer_email: organizerEmail }, { onConflict: "event_id,organizer_email" });
+      .from("event_assignments")
+      .upsert({ event_id: eventId, member_email: organizerEmail }, { onConflict: "event_id,member_email" });
     if (error) throw error;
 
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
@@ -120,7 +130,7 @@ export async function DELETE(request: Request) {
 
   try {
     const supabase = getAdminSupabase();
-    const { error } = await supabase.from("organizer_events").delete().eq("id", id);
+    const { error } = await supabase.from("event_assignments").delete().eq("id", id);
     if (error) throw error;
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch {

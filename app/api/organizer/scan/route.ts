@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   }
 
   const role = await getCurrentUserRole();
-  if (!(canUseDashboard(role) || role === "organizer")) {
+  if (!(canUseDashboard(role) || role === "organizer" || role === "event_supervisor")) {
     return NextResponse.json({ error: "ما عندك صلاحية لمسح التذاكر" }, { status: 403 });
   }
 

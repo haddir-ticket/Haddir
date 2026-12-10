@@ -29,7 +29,7 @@ function formatTime(value?: string | null) {
 /** The events a gatekeeper can open a scanner for. */
 export async function GET() {
   const role = await getCurrentUserRole();
-  if (!(canUseDashboard(role) || role === "organizer")) {
+  if (!(canUseDashboard(role) || role === "organizer" || role === "event_supervisor")) {
     return NextResponse.json({ error: "ما عندك صلاحية لمسح التذاكر" }, { status: 403 });
   }
   const session = await auth();
@@ -52,14 +52,15 @@ export async function GET() {
       .limit(100);
     if (error) throw error;
 
-    // An organizer opens the gate for the events the dashboard assigned to him;
-    // the owner and the administrative supervisor see every event.
+    // An organizer or an event supervisor opens the gate for the events the
+    // dashboard assigned to them; the owner and the administrative supervisor
+    // see every event.
     let allowed: Set<string> | null = null;
     if (!canUseDashboard(role)) {
       const { data: assigned, error: assignedError } = await supabase
-        .from("organizer_events")
+        .from("event_assignments")
         .select("event_id")
-        .eq("organizer_email", email);
+        .eq("member_email", email);
       if (assignedError) throw assignedError;
       allowed = new Set((assigned ?? []).map((row) => String(row.event_id)));
     }

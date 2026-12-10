@@ -46,26 +46,42 @@ create unique index if not exists tickets_qr_token_key on public.tickets (qr_tok
 create unique index if not exists tickets_entry_code_key on public.tickets (entry_code);
 create index if not exists tickets_used_at_idx on public.tickets (used_at);
 
--- Which organizer may open which event. The dashboard writes this table with the
--- service role; an organizer may read only his own rows.
-create table if not exists public.organizer_events (
+-- Which member is assigned to which event. Covers every non-customer role:
+-- organizer and event_supervisor (the gate), advertiser (their reports), and
+-- admin_supervisor (for the record; admins keep full visibility anyway).
+create table if not exists public.event_assignments (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.events(id) on delete cascade,
-  organizer_email text not null,
+  member_email text not null,
   created_at timestamptz not null default now(),
-  unique (event_id, organizer_email)
+  unique (event_id, member_email)
 );
 
-create index if not exists organizer_events_email_idx on public.organizer_events (lower(organizer_email));
+create index if not exists event_assignments_email_idx on public.event_assignments (lower(member_email));
 
-alter table public.organizer_events enable row level security;
-revoke all on public.organizer_events from anon, authenticated;
-grant select on public.organizer_events to authenticated;
+-- If an earlier copy of this file was run, it created organizer_events; carry
+-- its rows over and drop it. Nothing is lost.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'public' and table_name = 'organizer_events'
+  ) then
+    insert into public.event_assignments (event_id, member_email)
+    select event_id, organizer_email from public.organizer_events
+    on conflict (event_id, member_email) do nothing;
+    drop table public.organizer_events;
+  end if;
+end $$;
 
-drop policy if exists "organizers read their own assignments" on public.organizer_events;
-create policy "organizers read their own assignments" on public.organizer_events
+alter table public.event_assignments enable row level security;
+revoke all on public.event_assignments from anon, authenticated;
+grant select on public.event_assignments to authenticated;
+
+drop policy if exists "members read their own assignments" on public.event_assignments;
+create policy "members read their own assignments" on public.event_assignments
   for select to authenticated
-  using (lower(organizer_email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+  using (lower(member_email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 
 -- One scan, one entry. The ticket row is locked before the used check, so two
 -- gates scanning the same ticket at the same moment cannot both say "valid".
@@ -139,8 +155,8 @@ begin
     return;
   end if;
 
-  -- Owner and administrative supervisor may scan any event; an organizer only
-  -- the events the dashboard assigned to him.
+  -- Owner and administrative supervisor may scan any event; an organizer or an
+  -- event supervisor only the events the dashboard assigned to them.
   if p_event_id is not null
      and not exists (
        select 1 from public.profiles pr
@@ -148,9 +164,9 @@ begin
          and pr.role in ('owner', 'admin_supervisor')
      )
      and not exists (
-       select 1 from public.organizer_events oe
-       where oe.event_id = p_event_id
-         and lower(oe.organizer_email) = lower(coalesce(v_scanner, ''))
+       select 1 from public.event_assignments ea
+       where ea.event_id = p_event_id
+         and lower(ea.member_email) = lower(coalesce(v_scanner, ''))
      ) then
     return query select 'not_assigned'::text, v_ticket.ticket_no, v_holder, v_booking.quantity, v_tier, v_event, null::timestamptz, null::text;
     return;
