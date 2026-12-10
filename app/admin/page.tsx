@@ -14,7 +14,7 @@ const sections = [
   { id: "users-roles", label: "المستخدمون والأدوار", icon: Users },
   { id: "events", label: "الفعاليات", icon: CalendarDays },
   { id: "assignment", label: "الإسناد", icon: GitBranch },
-  { id: "bookings", label: "الحجوزات", icon: ClipboardList, badge: 23 },
+  { id: "bookings", label: "الحجوزات", icon: ClipboardList },
   { id: "finance", label: "المالية", icon: Wallet },
   { id: "notifications", label: "الإشعارات", icon: Bell },
   { id: "settings", label: "الإعدادات", icon: Settings },
@@ -43,6 +43,56 @@ export default function AdminPage() {
   }, [status]);
 
 
+  const [overview, setOverview] = useState<{
+    events: number;
+    upcoming: number;
+    bookings: number;
+    pending: number;
+    confirmed: number;
+    revenue: number;
+    recent: { id: string; event: string; name: string; status: string; at: string }[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (permission !== "allowed") return;
+    let current = true;
+    Promise.all([
+      fetch("/api/admin/events", { cache: "no-store" }).then((response) => (response.ok ? response.json() : [])),
+      fetch("/api/admin/bookings", { cache: "no-store" }).then((response) => (response.ok ? response.json() : [])),
+    ])
+      .then(([events, bookings]) => {
+        if (!current) return;
+        const eventList = Array.isArray(events) ? events : [];
+        const bookingList = Array.isArray(bookings) ? bookings : [];
+        const now = Date.now();
+        const week = now + 7 * 24 * 60 * 60 * 1000;
+        const upcoming = eventList.filter((event: { startDate?: string }) => {
+          const at = event.startDate ? Date.parse(event.startDate) : NaN;
+          return !Number.isNaN(at) && at >= now && at <= week;
+        }).length;
+        const confirmedList = bookingList.filter((booking: { status: string }) => booking.status === "confirmed");
+        setOverview({
+          events: eventList.length,
+          upcoming,
+          bookings: bookingList.length,
+          pending: bookingList.filter((booking: { status: string }) => booking.status === "pending").length,
+          confirmed: confirmedList.length,
+          revenue: confirmedList.reduce((total: number, booking: { amount?: number }) => total + Number(booking.amount || 0), 0),
+          recent: bookingList.slice(0, 5).map((booking: { id: string; event: string; name: string; status: string; bookedAt: string }) => ({
+            id: booking.id,
+            event: booking.event,
+            name: booking.name,
+            status: booking.status,
+            at: booking.bookedAt,
+          })),
+        });
+      })
+      .catch(() => {
+        if (current) setOverview({ events: 0, upcoming: 0, bookings: 0, pending: 0, confirmed: 0, revenue: 0, recent: [] });
+      });
+    return () => { current = false; };
+  }, [permission]);
+
   useEffect(() => {
     const syncSection = () => setActive(window.location.hash.slice(1) || "home");
     syncSection();
@@ -56,25 +106,7 @@ export default function AdminPage() {
   }
 
   const currentSection = sections.find((section) => section.id === active) ?? sections[0];
-  const alerts = [
-    { title: "9 حجوزات تجاوزت مهلة المراجعة", detail: "الحجوزات", href: "/admin/bookings", icon: Clock3 },
-    { title: "3 حسابات تنتظر التحقق", detail: "المستخدمون والأدوار", href: "/admin#users-roles", icon: Users },
-    { title: "فعالية تحتاج مراجعة بياناتها", detail: "الفعاليات", href: "/admin#events", icon: CalendarDays },
-    { title: "تحديث صلاحيات يحتاج اعتماداً", detail: "الحماية", href: "/admin#security", icon: ShieldCheck },
-  ];
-
-  const activity = [
-    ["م", "تم اعتماد فعالية «ليالي الخرطوم»", "قبل 4 دقائق", "محمد علي"],
-    ["س", "تم إنشاء حساب مستخدم جديد", "قبل 12 دقيقة", "سارة أحمد"],
-    ["ع", "تمت مراجعة حجز #BK-2041", "قبل 19 دقيقة", "عمر حسن"],
-    ["م", "تم تحديث صلاحيات أحد المشرفين", "قبل 32 دقيقة", "مريم خالد"],
-    ["ن", "تم نشر فعالية «موسيقى النيل»", "قبل 46 دقيقة", "نادر يوسف"],
-    ["ر", "تم إسناد طلب إلى فريق الدعم", "قبل ساعة", "ريم عبدالله"],
-    ["أ", "تمت معالجة إشعار مالي", "قبل ساعة و20 دقيقة", "أحمد عمر"],
-    ["س", "تم تعديل إعدادات الإشعارات", "قبل ساعتين", "سلمى محمود"],
-    ["ل", "تم إغلاق بلاغ أمني", "قبل 3 ساعات", "ليلى محمد"],
-    ["ه", "تم تسجيل دخول مسؤول", "قبل 4 ساعات", "هبة صالح"],
-  ];
+  const money=(value:number)=>`${value.toLocaleString("en-US")} ج.س`;
 
   return (
     <div className="adminPage" dir="rtl">
@@ -175,9 +207,9 @@ export default function AdminPage() {
       <div className="layout">
         <aside className="rail" aria-label="التنقل الجانبي">
           <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /><span className="brandStatus">لوحة الإدارة</span></div>
-          <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon, badge }) => (
+          <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon }) => (
             <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
-              <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{badge !== undefined && <span className="navBadge">{badge}</span>}{active === id && <span className="activeMark" />}
+              <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{id === "bookings" && overview && overview.pending > 0 ? <span className="navBadge">{overview.pending}</span> : null}{active === id && <span className="activeMark" />}
             </a>))}</nav>
           <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
         </aside>
@@ -186,27 +218,27 @@ export default function AdminPage() {
           {active === "home" ? <>
             <div className="pageHeading"><div><h2>الرئيسية</h2><p className="subheading">نظرة عامة على منصة حاضر</p></div><span className="roleChip"><Activity size={14} /> ملخص المنصة</span></div>
             <section className="statsGrid" aria-label="مؤشرات المنصة">
-              <article className="statCard"><p className="statLabel"><CalendarDays />الفعاليات الجارية</p><p className="statValue">6</p><span className="statNote">من 11 منشورة</span></article>
-              <article className="statCard"><p className="statLabel"><Clock3 />القادمة خلال 7 أيام</p><p className="statValue">4</p><span className="statNote">فعاليات على وشك البدء</span></article>
-              <article className="statCard"><p className="statLabel"><Users />المستخدمون الجدد</p><p className="statValue">41</p><span className="statNote">خلال آخر 7 أيام</span></article>
-              <article className="statCard"><p className="statLabel"><ClipboardList />الحجوزات المعلقة</p><p className="statValue">23</p><span className="statNote warning">9 تجاوزت مهلة المراجعة</span></article>
-              <article className="statCard salesCard"><p className="statLabel"><Wallet />مبيعات الشهر</p><p className="statValue">4,820,000 ج.س</p><div className="salesMeta"><TrendingUp size={15} /><span>نسبة حاضر منها</span><strong>723,000 ج.س · 15%</strong></div></article>
+              <article className="statCard"><p className="statLabel"><CalendarDays />الفعاليات</p><p className="statValue">{overview ? overview.events : "—"}</p><span className="statNote">كل الفعاليات في قاعدة البيانات</span></article>
+              <article className="statCard"><p className="statLabel"><Clock3 />القادمة خلال 7 أيام</p><p className="statValue">{overview ? overview.upcoming : "—"}</p><span className="statNote">فعاليات على وشك البدء</span></article>
+              <article className="statCard"><p className="statLabel"><ClipboardList />الحجوزات المؤكدة</p><p className="statValue">{overview ? overview.confirmed : "—"}</p><span className="statNote">من أصل {overview ? overview.bookings : 0} حجزاً</span></article>
+              <article className="statCard"><p className="statLabel"><Clock3 />الحجوزات المعلقة</p><p className="statValue">{overview ? overview.pending : "—"}</p><span className={overview && overview.pending ? "statNote warning" : "statNote"}>{overview && overview.pending ? "بانتظار المراجعة" : "لا شيء بانتظار المراجعة"}</span></article>
+              <article className="statCard salesCard"><p className="statLabel"><Wallet />مبيعات الحجوزات المؤكدة</p><p className="statValue">{overview ? money(overview.revenue) : "—"}</p><div className="salesMeta"><TrendingUp size={15} /><span>مجموع المبالغ المقبولة</span><strong>{overview ? `${overview.confirmed} حجزاً` : "—"}</strong></div></article>
             </section>
 
             <section className="sectionBlock">
               <h3 className="sectionTitle"><AlertTriangle size={19} />التنبيهات</h3>
-              <div className="alertsGrid">
-                {alerts.map(({ title, detail, href, icon: Icon }) => <a className="alertCard" href={href} key={title}><span className="alertIcon"><Icon size={19} /></span><span className="alertText"><strong>{title}</strong><span>المعالجة من صفحة {detail}</span></span><ChevronLeft size={18} className="alertArrow" /></a>)}
-              </div>
+              {overview && overview.pending > 0 ? <div className="alertsGrid"><a className="alertCard" href="/admin/bookings"><span className="alertIcon"><Clock3 size={19} /></span><span className="alertText"><strong>{overview.pending} حجز بانتظار المراجعة</strong><span>المعالجة من صفحة الحجوزات</span></span><ChevronLeft size={18} className="alertArrow" /></a></div> : null}
+              {overview && overview.pending === 0 && overview.events === 0 ? <div className="alertsGrid"><a className="alertCard" href="/admin/events"><span className="alertIcon"><CalendarDays size={19} /></span><span className="alertText"><strong>ما في فعاليات بعد</strong><span>أضف أول فعالية من صفحة الفعاليات</span></span><ChevronLeft size={18} className="alertArrow" /></a></div> : null}
+              {overview && overview.pending === 0 && overview.events > 0 ? <p className="statNote">لا توجد تنبيهات.</p> : null}
             </section>
 
             <section className="sectionBlock">
-              <h3 className="sectionTitle"><History size={19} />آخر النشاط</h3>
-              <div className="activityList">
-                <div className="activityHeader"><span>المستخدم</span><span>الإجراء</span><span>الوقت</span></div>
-                {activity.map(([initial, action, time, user], index) => <div className="activityRow" key={index}><span className="activityAvatar">{initial}</span><span className="activityUser">{user}</span><span className="activityAction">{action}</span><time className="activityTime">{time}</time></div>)}
-              </div>
-              <a className="activityMore" href="/admin#audit">عرض السجل كاملاً <ChevronLeft size={16} /></a>
+              <h3 className="sectionTitle"><History size={19} />آخر الحجوزات</h3>
+              {overview && overview.recent.length ? <div className="activityList">
+                <div className="activityHeader"><span>العميل</span><span>الحجز</span><span>الوقت</span></div>
+                {overview.recent.map((row) => <div className="activityRow" key={row.id}><span className="activityAvatar">{row.name.slice(0, 1)}</span><span className="activityUser">{row.name}</span><span className="activityAction">{row.id} · {row.event}</span><time className="activityTime">{row.at}</time></div>)}
+              </div> : <p className="statNote">ما في حجوزات بعد.</p>}
+              <a className="activityMore" href="/admin/bookings">كل الحجوزات <ChevronLeft size={16} /></a>
             </section>
           </> : <div className="pageHeading"><h2>{currentSection.label}</h2><span className="roleChip">المالك</span></div>}
           {active !== "home" && <section className="placeholder"><p>هذا القسم قيد التجهيز.</p></section>}
@@ -218,9 +250,9 @@ export default function AdminPage() {
         <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /></div>
         <div className="drawerHeader"><strong>لوحة الإدارة</strong><button type="button" className="drawerClose" onClick={() => setDrawerOpen(false)} aria-label="إغلاق القائمة"><X size={19} /></button></div>
         <div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div>
-        <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon, badge }) => (
+        <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon }) => (
           <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
-            <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{badge !== undefined && <span className="navBadge">{badge}</span>}{active === id && <span className="activeMark" />}
+            <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{id === "bookings" && overview && overview.pending > 0 ? <span className="navBadge">{overview.pending}</span> : null}{active === id && <span className="activeMark" />}
           </a>))}</nav>
         <div className="railBottom"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
       </aside>
