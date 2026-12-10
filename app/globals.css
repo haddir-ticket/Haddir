@@ -5,3 +5,34 @@ button:focus,a:focus,[role="button"]:focus{outline:none}
 button:active,a:active,[role="button"]:active{transform:scale(.94)}
 button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:1px solid var(--lime);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){button,a,[role="button"]{transition:none}}
+
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light !important;
+    --page-bg: #fff !important;
+    --surface: #fff !important;
+    --text-primary: #252943 !important;
+    --text-muted: #52566b !important;
+    --border-subtle: #d9dce6 !important;
+    --glass-bg: #fff !important;
+    --glass-fallback: #fff !important;
+    --glass-border: #d9dce6 !important;
+    --glass-shadow: none !important;
+    --blue-deep: #1e40af !important;
+    --blue-bright: #2563eb !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    background-color: #fff !important;
+    color: #252943 !important;
+  }
+  body {
+    margin: 0 !important;
+  }
+  body * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+}
