@@ -1,7 +1,8 @@
 "use client";
 
 import { startNavigation } from "@/lib/navigation-signal";
-import { useLiveRefresh } from "@/lib/use-live-refresh";
+import { useResource } from "@/lib/use-resource";
+import ScreenState from "@/components/ScreenState";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -11,6 +12,7 @@ import styles from "./notifications.module.css";
 
 type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending";
 type Notice = { id: number | string; kind: NoticeKind; title: string; body: string; ageMinutes: number; unread: boolean; ticket?: string; reason?: string; status?: string; createdAt?: string };
+type ServerNotice = { id: string; kind: NoticeKind; title: string; body: string; ticket?: string; unread: boolean; createdAt?: string };
 
 
 
@@ -48,8 +50,6 @@ export default function NotificationsPage() {
   const { data: session } = useSession();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [tab, setTab] = useState<"unread" | "read">("unread");
-  const [liveTick, setLiveTick] = useState(0);
-  useLiveRefresh(() => setLiveTick((value) => value + 1));
   const unreadCount = notices.filter((notice) => notice.unread).length;
   const visibleNotices = useMemo(() => notices.filter((notice) => tab === "unread" ? notice.unread : !notice.unread), [notices, tab]);
 
@@ -61,31 +61,30 @@ export default function NotificationsPage() {
     }
   }, []);
 
+  const notifications = useResource<ServerNotice[]>("notifications", async () => {
+    const response = await fetch("/api/notifications", { cache: "no-store" });
+    if (!response.ok) throw new Error("تعذّر تحميل الإشعارات");
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
+  }, { enabled: Boolean(session?.user) });
+
   useEffect(() => {
-    if (!session?.user) return;
-    let active = true;
-    fetch("/api/notifications", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : []))
-      .then((data: { id: string; kind: NoticeKind; title: string; body: string; ticket?: string; unread: boolean; createdAt?: string }[]) => {
-        if (!active || !Array.isArray(data)) return;
-        const serverNotices: Notice[] = data.map((item) => ({
-          id: item.id,
-          kind: item.kind,
-          title: item.title,
-          body: item.body,
-          ageMinutes: 0,
-          unread: item.unread,
-          ticket: item.ticket,
-          createdAt: item.createdAt,
-        }));
-        setNotices((current) => [
-          ...serverNotices,
-          ...current.filter((notice) => typeof notice.id === "string" && notice.id.startsWith("pending-booking-")),
-        ]);
-      })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [session?.user, liveTick]);
+    if (!notifications.data) return;
+    const serverNotices: Notice[] = notifications.data.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      title: item.title,
+      body: item.body,
+      ageMinutes: 0,
+      unread: item.unread,
+      ticket: item.ticket,
+      createdAt: item.createdAt,
+    }));
+    setNotices((current) => [
+      ...serverNotices,
+      ...current.filter((notice) => typeof notice.id === "string" && notice.id.startsWith("pending-booking-")),
+    ]);
+  }, [notifications.data]);
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("haddir:unread-notifications", { detail: unreadCount }));
@@ -133,6 +132,7 @@ export default function NotificationsPage() {
       <button type="button" role="tab" aria-selected={tab === "unread"} className={tab === "unread" ? styles.notificationTabActive : ""} onClick={() => setTab("unread")}>غير مقروءة <span>{unreadCount}</span></button>
       <button type="button" role="tab" aria-selected={tab === "read"} className={tab === "read" ? styles.notificationTabActive : ""} onClick={() => setTab("read")}>مقروءة</button>
     </div>
+    <ScreenState status={notifications.status} error={notifications.error} onRetry={notifications.reload} label="جارٍ تحميل إشعاراتك…">
     {visibleNotices.length ? <div className={styles.notificationList}>
       {visibleNotices.map((notice) => {
         const card = <article className={`${styles.notificationCard} ${notice.unread ? styles.notificationCardUnread : ""} ${notice.kind === "pending" ? styles.notificationCardPending : ""}`}>
@@ -149,6 +149,7 @@ export default function NotificationsPage() {
         return notice.kind === "accepted" ? <div role="button" tabIndex={0} className={styles.notificationActionCard} key={notice.id} onClick={() => openAccepted(notice)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openAccepted(notice); } }} aria-label={notice.title + "، فتح التذكرة"}>{card}<span className={styles.notificationTicketHint}><Ticket aria-hidden="true" /> عرض التذكرة</span></div> : <div key={notice.id}>{card}</div>;
       })}
     </div> : <div className={styles.notificationsEmpty}><Bell aria-hidden="true" /><p>{tab === "unread" ? "لا توجد إشعارات غير مقروءة" : "لا توجد إشعارات مقروءة"}</p></div>}
+    </ScreenState>
     </>}
   </main>;
 }

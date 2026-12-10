@@ -1,6 +1,7 @@
 "use client";
 
-import { useLiveRefresh } from "@/lib/use-live-refresh";
+import { useResource } from "@/lib/use-resource";
+import ScreenState from "@/components/ScreenState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Ticket as TicketIcon, UserRound, X, Download } from "lucide-react";
@@ -98,19 +99,13 @@ export default function TicketsPage() {
     };
   }, [selected]);
 
-  const [tickets, setTickets] = useState<TicketItem[]>([]);
-  const [liveTick, setLiveTick] = useState(0);
-  useLiveRefresh(() => setLiveTick((value) => value + 1));
-  useEffect(() => {
-    let active = true;
-    fetch("/api/tickets", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : []))
-      .then((data: TicketItem[]) => {
-        if (active && Array.isArray(data)) setTickets(data);
-      })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [liveTick]);
+  const ticketsResource = useResource<TicketItem[]>("tickets", async () => {
+    const response = await fetch("/api/tickets", { cache: "no-store" });
+    if (!response.ok) throw new Error(response.status === 401 ? "سجّل الدخول بحساب قوقل لعرض تذاكرك." : "تعذّر تحميل التذاكر");
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
+  });
+  const tickets = ticketsResource.data ?? [];
 
   const uniqueTickets = useMemo(() => {
     const seen = new Set<string>();
@@ -215,6 +210,7 @@ export default function TicketsPage() {
           </button>
         </div>
 
+        <ScreenState status={ticketsResource.status} error={ticketsResource.error} onRetry={ticketsResource.reload} label="جارٍ تحميل تذاكرك…">
         {shownTickets.length ? (
           <div className={styles.ticketList}>
             {shownTickets.map((ticket) => <TicketCard key={ticket.ticketNumber} ticket={ticket} onOpen={setSelected} />)}
@@ -227,6 +223,7 @@ export default function TicketsPage() {
             <Link href="/" className={styles.explore}>استكشف الفعاليات</Link>
           </div>
         )}
+        </ScreenState>
       </section>
 
 

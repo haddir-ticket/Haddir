@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
+import { InlineState } from "@/components/ScreenState";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 import AdminAccessGate from "@/components/AdminAccessGate";
 import { ROLE_LABELS, USER_ROLES, canChangeRole, type UserRole } from "@/lib/roles";
@@ -92,13 +93,8 @@ function UsersAndRoles() {
         ) : null}
       </header>
       <div className="content">
-        {error ? <p className="state">{error}</p> : null}
-        {!error && !payload ? (
-          <p className="state">
-            <Loader2 size={16} />
-            جارٍ التحميل…
-          </p>
-        ) : null}
+        {error ? <InlineState status="error" error={error} onRetry={() => { setError(""); void load(); }} /> : null}
+        {!error && !payload ? <InlineState status="loading" label="جارٍ تحميل المستخدمين…" /> : null}
         {notice ? (
           <p className="notice" role="status">
             {notice}

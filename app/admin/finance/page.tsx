@@ -1,5 +1,7 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useResource } from "@/lib/use-resource";
+import { InlineState } from "@/components/ScreenState";
 import AdminAccessGate from "@/components/AdminAccessGate";
 import { ArrowLeft, Download, ChevronDown, Ticket, Clock3, XCircle, TrendingUp, ArrowUpRight, CalendarDays } from "lucide-react";
 
@@ -13,16 +15,13 @@ const sum = (list: ApiBooking[]) => list.reduce((total, row) => total + Number(r
 function AdminFinanceContent(){
  const [period,setPeriod]=useState("هذا الشهر");
  const [eventName,setEventName]=useState("كل الفعاليات");
- const [rows,setRows]=useState<ApiBooking[]|null>(null);
-
- useEffect(()=>{
-  let current=true;
-  fetch("/api/admin/bookings",{cache:"no-store"})
-   .then(response=>response.ok?response.json():[])
-   .then((data:ApiBooking[])=>{if(current)setRows(Array.isArray(data)?data:[]);})
-   .catch(()=>{if(current)setRows([]);});
-  return ()=>{current=false;};
- },[]);
+ const bookingsResource=useResource<ApiBooking[]>("admin-bookings",async()=>{
+  const response=await fetch("/api/admin/bookings",{cache:"no-store"});
+  if(!response.ok)throw new Error(response.status===401||response.status===403?"ما عندك صلاحية عرض البيانات المالية.":"تعذّر تحميل البيانات المالية");
+  const data=await response.json();
+  return Array.isArray(data)?data:[];
+ });
+ const rows=bookingsResource.data;
 
  const inPeriod=useMemo(()=>{
   if(!rows)return [];
@@ -54,7 +53,7 @@ function AdminFinanceContent(){
  },[confirmed,event]);
  const list=(event?confirmed.filter(row=>row.event===event.name):confirmed).slice(0,5);
  const printReport=()=>window.print();
- const loading=rows===null;
+ const loading=bookingsResource.status==="loading";
  const empty=!loading&&!confirmed.length&&!pending.length&&!rejected.length;
  return <main className="finance" dir="rtl">
   <header className="top"><button className="back" aria-label="رجوع" onClick={()=>{if(window.history.length>1)window.history.back();else window.location.href="/admin";}}><ArrowLeft size={20}/></button><h1>المالية</h1><button className="pdf" onClick={printReport}><Download size={17}/>تنزيل التقرير</button></header>
@@ -72,7 +71,8 @@ function AdminFinanceContent(){
     <article><span className="miniIcon amber"><Clock3 size={17}/></span><small>المبالغ المعلّقة</small><strong>{money(sum(pending))}</strong><em>{pending.length} حجزاً</em></article>
     <article><span className="miniIcon red"><XCircle size={17}/></span><small>المبالغ المرفوضة</small><strong>{money(sum(rejected))}</strong><em>{rejected.length} حجزاً</em></article>
    </section>
-   {loading?<section className="section"><p className="note">جارٍ تحميل البيانات…</p></section>:null}
+   {loading?<section className="section"><InlineState status="loading" label="جارٍ تحميل البيانات المالية…"/></section>:null}
+   {bookingsResource.status==="error"?<section className="section"><InlineState status="error" error={bookingsResource.error} onRetry={bookingsResource.reload}/></section>:null}
    {empty?<section className="section"><div className="sectionHead"><h2>لا توجد بيانات مالية بعد</h2><span>{period}</span></div><p className="note">ما في حجوزات في هذه الفترة. أول ما يوصل حجز ويتراجع، الأرقام هنا تتحدّث من قاعدة البيانات.</p></section>:null}
    {event?<>
     <section className="section"><div className="sectionHead"><h2>تفصيل الفئات</h2><span>{event.count} حجزاً</span></div><div className="tableWrap"><table><thead><tr><th>الفئة</th><th>التذاكر</th><th>الإيراد</th></tr></thead><tbody>{categories.map(item=><tr key={item.name}><td>{item.name}</td><td>{item.count}</td><td>{money(item.amount)}</td></tr>)}</tbody></table></div></section>

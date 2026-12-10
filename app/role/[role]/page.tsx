@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
 import { ArrowLeft, Flashlight, FlashlightOff, Keyboard, ScanLine, X, Delete, Check, Clock3, RotateCw } from "lucide-react";
-import { ROLE_LABELS, isUserRole, type UserRole } from "@/lib/roles";
+import { ROLE_LABELS, canUseDashboard, isUserRole, type UserRole } from "@/lib/roles";
+import { useResource } from "@/lib/use-resource";
+import ScreenState from "@/components/ScreenState";
 import styles from "./role.module.css";
 
 type MockEvent = { id: string; name: string; owner: string; date: string; place: string };
@@ -21,14 +24,31 @@ const TICKETS: Record<string,{holder:string;people:number;type:"عادي"|"VIP"}
 };
 const USED:Record<string,string>={"1002":"08:31","2002":"07:55"};
 
+async function loadSessionRole(): Promise<{ role: UserRole | null }> {
+ const response = await fetch("/api/admin/authorization", { cache: "no-store" });
+ const payload = await response.json().catch(() => null);
+ const value = payload && typeof payload === "object" ? (payload as { role?: unknown }).role : null;
+ return { role: isUserRole(value) ? value : null };
+}
+
 export default function RolePage(){
  const params=useParams<{role:string}>(); const role=params.role;
  if(!isUserRole(role)||role==="customer") notFound();
+ const gate=useResource<{ role: UserRole | null }>("session-role",loadSessionRole);
+ if(gate.status==="loading") return <ScreenState status="loading" label="جارٍ التحقق من صلاحيتك…"/>;
+ if(gate.status==="error") return <ScreenState status="error" error={gate.error} onRetry={gate.reload}/>;
+ const viewer=gate.data?.role??null;
+ if(!viewer) return <GateCard title="سجّل الدخول أولاً" body="هذه الصفحة تحتاج حساب حاضر مسجّل دخول."/>;
+ if(viewer!==role&&!canUseDashboard(viewer)) return <GateCard title="ما عندك صلاحية لهذه الصفحة" body={"هذه الصفحة مخصّصة لـ"+ROLE_LABELS[role]+" فقط."}/>;
  if(role!=="organizer"){
   const copy:Partial<Record<UserRole,string>>={owner:"ستتيح هذه الصفحة إدارة المنصة ومتابعة إعداداتها العامة.",admin_supervisor:"ستتيح هذه الصفحة إدارة المنصة ومتابعة إعداداتها العامة.",event_supervisor:"ستتيح هذه الصفحة مراجعة الحجوزات ومتابعة حالتها.",advertiser:"ستتيح هذه الصفحة متابعة الحملات الإعلانية ونتائجها."};
   return <main className={styles.page} dir="rtl"><section className={styles.card}><h1>{ROLE_LABELS[role]}</h1><p>{copy[role]}</p><span className={styles.tag}>واجهة تجريبية فقط</span></section></main>;
  }
  return <Scanner/>;
+}
+
+function GateCard({title,body}:{title:string;body:string}){
+ return <main className={styles.page} dir="rtl"><section className={styles.card}><h1>{title}</h1><p>{body}</p><Link className={styles.tag} href="/">الرجوع للرئيسية</Link></section></main>;
 }
 
 function Scanner(){

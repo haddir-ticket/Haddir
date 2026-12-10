@@ -1,7 +1,8 @@
 "use client";
 
-import { useLiveRefresh } from "@/lib/use-live-refresh";
-import { useEffect, useState } from "react";
+import { useResource, type ResourceStatus } from "@/lib/use-resource";
+import ScreenState, { InlineState } from "@/components/ScreenState";
+import { useEffect, useMemo, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import {
@@ -28,8 +29,6 @@ export default function AdminPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { status } = useSession();
   const [permission, setPermission] = useState<"checking" | "allowed" | "denied">("checking");
-  const [liveTick, setLiveTick] = useState(0);
-  useLiveRefresh(() => setLiveTick((value) => value + 1));
 
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -46,55 +45,49 @@ export default function AdminPage() {
   }, [status]);
 
 
-  const [overview, setOverview] = useState<{
-    events: number;
-    upcoming: number;
-    bookings: number;
-    pending: number;
-    confirmed: number;
-    revenue: number;
-    recent: { id: string; event: string; name: string; status: string; at: string }[];
-  } | null>(null);
+  const eventsResource = useResource<{ startDate?: string }[]>("admin-events", async () => {
+    const response = await fetch("/api/admin/events", { cache: "no-store" });
+    if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? "ما عندك صلاحية لعرض بيانات اللوحة." : "تعذّر تحميل الفعاليات");
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
+  }, { enabled: permission === "allowed" });
 
-  useEffect(() => {
-    if (permission !== "allowed") return;
-    let current = true;
-    Promise.all([
-      fetch("/api/admin/events", { cache: "no-store" }).then((response) => (response.ok ? response.json() : [])),
-      fetch("/api/admin/bookings", { cache: "no-store" }).then((response) => (response.ok ? response.json() : [])),
-    ])
-      .then(([events, bookings]) => {
-        if (!current) return;
-        const eventList = Array.isArray(events) ? events : [];
-        const bookingList = Array.isArray(bookings) ? bookings : [];
-        const now = Date.now();
-        const week = now + 7 * 24 * 60 * 60 * 1000;
-        const upcoming = eventList.filter((event: { startDate?: string }) => {
-          const at = event.startDate ? Date.parse(event.startDate) : NaN;
-          return !Number.isNaN(at) && at >= now && at <= week;
-        }).length;
-        const confirmedList = bookingList.filter((booking: { status: string }) => booking.status === "confirmed");
-        setOverview({
-          events: eventList.length,
-          upcoming,
-          bookings: bookingList.length,
-          pending: bookingList.filter((booking: { status: string }) => booking.status === "pending").length,
-          confirmed: confirmedList.length,
-          revenue: confirmedList.reduce((total: number, booking: { amount?: number }) => total + Number(booking.amount || 0), 0),
-          recent: bookingList.slice(0, 5).map((booking: { id: string; event: string; name: string; status: string; bookedAt: string }) => ({
-            id: booking.id,
-            event: booking.event,
-            name: booking.name,
-            status: booking.status,
-            at: booking.bookedAt,
-          })),
-        });
-      })
-      .catch(() => {
-        if (current) setOverview({ events: 0, upcoming: 0, bookings: 0, pending: 0, confirmed: 0, revenue: 0, recent: [] });
-      });
-    return () => { current = false; };
-  }, [permission, liveTick]);
+  const bookingsResource = useResource<{ id: string; event: string; name: string; status: string; amount?: number; bookedAt: string }[]>("admin-bookings", async () => {
+    const response = await fetch("/api/admin/bookings", { cache: "no-store" });
+    if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? "ما عندك صلاحية لعرض الحجوزات." : "تعذّر تحميل الحجوزات");
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
+  }, { enabled: permission === "allowed" });
+
+  const overviewStatus: ResourceStatus = eventsResource.status === "error" || bookingsResource.status === "error"
+    ? "error"
+    : eventsResource.status === "loading" || bookingsResource.status === "loading"
+      ? "loading"
+      : "ready";
+  const overviewError = eventsResource.error || bookingsResource.error;
+  const reloadOverview = () => { eventsResource.reload(); bookingsResource.reload(); };
+
+  const overview = useMemo(() => {
+    const eventList = eventsResource.data;
+    const bookingList = bookingsResource.data;
+    if (!eventList || !bookingList) return null;
+    const now = Date.now();
+    const week = now + 7 * 24 * 60 * 60 * 1000;
+    const upcoming = eventList.filter((event) => {
+      const at = event.startDate ? Date.parse(event.startDate) : NaN;
+      return !Number.isNaN(at) && at >= now && at <= week;
+    }).length;
+    const confirmedList = bookingList.filter((booking) => booking.status === "confirmed");
+    return {
+      events: eventList.length,
+      upcoming,
+      bookings: bookingList.length,
+      pending: bookingList.filter((booking) => booking.status === "pending").length,
+      confirmed: confirmedList.length,
+      revenue: confirmedList.reduce((total, booking) => total + Number(booking.amount || 0), 0),
+      recent: bookingList.slice(0, 5).map((booking) => ({ id: booking.id, event: booking.event, name: booking.name, status: booking.status, at: booking.bookedAt })),
+    };
+  }, [eventsResource.data, bookingsResource.data]);
 
   useEffect(() => {
     const syncSection = () => setActive(window.location.hash.slice(1) || "home");
@@ -103,7 +96,9 @@ export default function AdminPage() {
     return () => window.removeEventListener("hashchange", syncSection);
   }, []);
 
-  if (status === "loading" || (status === "authenticated" && permission === "checking")) return null;
+  if (status === "loading" || (status === "authenticated" && permission === "checking")) {
+    return <div className="adminPage" dir="rtl"><ScreenState status="loading" label="جارٍ التحقق من صلاحيتك…" /></div>;
+  }
   if (status !== "authenticated" || permission !== "allowed") {
     return <main className="adminPage deniedScreen" dir="rtl"><section className="placeholder deniedCard"><p>ما عندك صلاحية</p><div className="deniedActions"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button><Link className="activityMore" href="/">الرجوع للرئيسية</Link></div></section><style jsx>{`.deniedScreen{display:grid;place-items:center;min-height:100vh;padding:24px;box-sizing:border-box}.deniedCard{width:min(100%,420px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}.placeholder{padding:28px;border:1px solid var(--border-subtle);border-radius:22px;background:var(--surface);box-shadow:var(--glass-shadow)}.deniedCard p{margin:0;font-size:16px}.deniedActions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;width:100%}.logout{display:flex;align-items:center;gap:10px;height:44px;border:0;border-radius:14px;background:var(--favorite-red-soft-7);color:var(--favorite-red);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.deniedActions .logout{width:auto;padding:0 16px}.activityMore{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--blue-bright);font-size:12px;font-weight:700;text-decoration:none}.deniedActions .activityMore{min-height:44px;padding:0 12px;margin:0}`}</style></main>;
   }
@@ -220,13 +215,21 @@ export default function AdminPage() {
         <main className="content">
           {active === "home" ? <>
             <div className="pageHeading"><div><h2>الرئيسية</h2><p className="subheading">نظرة عامة على منصة حاضر</p></div><span className="roleChip"><Activity size={14} /> ملخص المنصة</span></div>
-            <section className="statsGrid" aria-label="مؤشرات المنصة">
+            <section className="statsGrid" aria-label="مؤشرات المنصة">{overviewStatus !== "ready" ? (
+              <article className="statCard" style={{ gridColumn: "1 / -1" }}>
+                <InlineState status={overviewStatus} error={overviewError} onRetry={reloadOverview} label="جارٍ تحميل أرقام المنصة…" />
+              </article>
+            ) : (
+              <>
+
               <article className="statCard"><p className="statLabel"><CalendarDays />الفعاليات</p><p className="statValue">{overview ? overview.events : "—"}</p><span className="statNote">كل الفعاليات في قاعدة البيانات</span></article>
               <article className="statCard"><p className="statLabel"><Clock3 />القادمة خلال 7 أيام</p><p className="statValue">{overview ? overview.upcoming : "—"}</p><span className="statNote">فعاليات على وشك البدء</span></article>
               <article className="statCard"><p className="statLabel"><ClipboardList />الحجوزات المؤكدة</p><p className="statValue">{overview ? overview.confirmed : "—"}</p><span className="statNote">من أصل {overview ? overview.bookings : 0} حجزاً</span></article>
               <article className="statCard"><p className="statLabel"><Clock3 />الحجوزات المعلقة</p><p className="statValue">{overview ? overview.pending : "—"}</p><span className={overview && overview.pending ? "statNote warning" : "statNote"}>{overview && overview.pending ? "بانتظار المراجعة" : "لا شيء بانتظار المراجعة"}</span></article>
               <article className="statCard salesCard"><p className="statLabel"><Wallet />مبيعات الحجوزات المؤكدة</p><p className="statValue">{overview ? money(overview.revenue) : "—"}</p><div className="salesMeta"><TrendingUp size={15} /><span>مجموع المبالغ المقبولة</span><strong>{overview ? `${overview.confirmed} حجزاً` : "—"}</strong></div></article>
-            </section>
+                          </>
+            )}
+</section>
 
             <section className="sectionBlock">
               <h3 className="sectionTitle"><AlertTriangle size={19} />التنبيهات</h3>
@@ -240,7 +243,7 @@ export default function AdminPage() {
               {overview && overview.recent.length ? <div className="activityList">
                 <div className="activityHeader"><span>العميل</span><span>الحجز</span><span>الوقت</span></div>
                 {overview.recent.map((row) => <div className="activityRow" key={row.id}><span className="activityAvatar">{row.name.slice(0, 1)}</span><span className="activityUser">{row.name}</span><span className="activityAction">{row.id} · {row.event}</span><time className="activityTime">{row.at}</time></div>)}
-              </div> : <p className="statNote">ما في حجوزات بعد.</p>}
+              </div> : (overviewStatus === "ready" ? <p className="statNote">ما في حجوزات بعد.</p> : null)}
               <a className="activityMore" href="/admin/bookings">كل الحجوزات <ChevronLeft size={16} /></a>
             </section>
           </> : <div className="pageHeading"><h2>{currentSection.label}</h2><span className="roleChip">المالك</span></div>}

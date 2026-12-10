@@ -31,15 +31,23 @@ export async function GET() {
       .order("created_at", { ascending: false });
     if (error) throw error;
 
-    const bookings = await Promise.all((data ?? []).map(async (row) => {
-      let receiptUrl: string | null = null;
-      if (row.receipt_url) {
-        const { data: signed, error: signedError } = await supabase.storage
-          .from("booking-receipts")
-          .createSignedUrl(row.receipt_url, 60 * 10);
-        if (signedError) throw signedError;
-        receiptUrl = signed.signedUrl;
+    const receiptPaths = Array.from(new Set(
+      (data ?? []).map((row) => row.receipt_url).filter((path): path is string => Boolean(path)),
+    ));
+    const signedByPath = new Map<string, string>();
+    if (receiptPaths.length) {
+      // One batch call instead of a signed-URL round trip per booking.
+      const { data: signedList, error: signedError } = await supabase.storage
+        .from("booking-receipts")
+        .createSignedUrls(receiptPaths, 60 * 10);
+      if (signedError) throw signedError;
+      for (const item of signedList ?? []) {
+        if (item.path && item.signedUrl) signedByPath.set(item.path, item.signedUrl);
       }
+    }
+
+    const bookings = (data ?? []).map((row) => {
+      const receiptUrl = row.receipt_url ? signedByPath.get(row.receipt_url) ?? null : null;
       const name = row.user_name?.trim() || row.user_email || "عميل";
       return {
         dbId: row.id,
@@ -60,7 +68,7 @@ export async function GET() {
         receiptUrl,
         status: row.status === "approved" ? "confirmed" : row.status === "rejected" ? "unconfirmed" : "pending",
       };
-    }));
+    });
     return NextResponse.json(bookings, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Failed to load bookings" }, { status: 500 });

@@ -1,6 +1,7 @@
 "use client";
-import { useLiveRefresh } from "@/lib/use-live-refresh";
-import { useEffect, useRef, useState } from "react";
+import { InlineState } from "@/components/ScreenState";
+import { useRef, useState } from "react";
+import { invalidateResource, useResource } from "@/lib/use-resource";
 import AdminAccessGate from "@/components/AdminAccessGate";
 import { ArrowLeft, Plus, Pencil, Trash2, CalendarDays, MapPin, Banknote, CreditCard, X, Check, AlertTriangle, Upload } from "lucide-react";
 import type { SupabaseEventItem, EventDraft } from "../../../lib/events";
@@ -16,15 +17,15 @@ const arabicDate = (value: string) => { if (!value) return ""; const [y,m,d]=val
 const displayTime = (value: string) => { if (!value) return ""; const [h,m]=value.split(":").map(Number); const hour=h%12||12; const period=h<12?"صباحًا":h<16?"ظهرًا":"مساءً"; return `${hour}${m?":"+String(m).padStart(2,"0"):""} ${period}`; };
 const money = (value: number) => value===0 ? "مجانًا" : `${new Intl.NumberFormat("en-US").format(value)} ج.س`;
 const parsePrice = (value: string) => { const normalized=value.trim().replace(/[٬,\s]/g,"").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))); return normalized===""?NaN:Number(normalized); };
+const fetchAdminEvents=async()=>{const response=await fetch("/api/admin/events",{cache:"no-store"});if(!response.ok)throw new Error(response.status===401||response.status===403?"ما عندك صلاحية لعرض الفعاليات.":"تعذّر تحميل الفعاليات");const data=await response.json();return Array.isArray(data)?(data as EventItem[]):[];};
 function AdminEventsContent(){ 
- const [events,setEvents]=useState<EventItem[]>([]);
- const [loading,setLoading]=useState(true);
- const [requestError,setRequestError]=useState("");
- const [retry,setRetry]=useState<(()=>void)|null>(null);
- const loadEvents=async()=>{setLoading(true);setRequestError("");setRetry(null);try{const response=await fetch("/api/admin/events");if(!response.ok)throw new Error();setEvents(await response.json());}catch{setRequestError("تعذّر تحميل الفعاليات");setRetry(()=>loadEvents);}finally{setLoading(false);}};
-const refreshEventsQuiet=async()=>{try{const response=await fetch("/api/admin/events",{cache:"no-store"});if(!response.ok)return;const data=await response.json();if(Array.isArray(data))setEvents(data);}catch{}};
-useLiveRefresh(refreshEventsQuiet);
- useEffect(()=>{void loadEvents();},[]);
+ const eventsResource=useResource<EventItem[]>("admin-events",fetchAdminEvents);
+ const events=eventsResource.data??[];
+ const loading=eventsResource.status==="loading";
+ const [actionError,setActionError]=useState("");
+ const [actionRetry,setActionRetry]=useState<(()=>void)|null>(null);
+ const requestError=actionError||eventsResource.error||"";
+ const retry=actionError?actionRetry:eventsResource.reload;
  const [form,setForm]=useState<Draft|null>(null);
  const [editingId,setEditingId]=useState<string|null>(null);
  const [deleteId,setDeleteId]=useState<string|null>(null);
@@ -65,15 +66,15 @@ useLiveRefresh(refreshEventsQuiet);
  const dateText=arabicDate(form.startDate)+(endText?" — "+endText:"");
  const timeText=displayTime(form.startTime)+(endTime?" – "+displayTime(endTime):"");
  const draft:Draft={...form,category:form.category.trim(),city:form.city.trim(),venue:form.venue.trim(),place: `${form.city.trim()} — ${form.venue.trim()}`,mapUrl:form.mapUrl?.trim()||undefined,startDate:form.startDate,endDate,startTime:form.startTime,endTime,isOngoing:form.isOngoing,about:form.about.trim(),ticketTiers:tiers.map(t=>({...t,name:t.name.trim()})),featured:form.featured,date:dateText,time:timeText,price:money(Math.min(...tiers.map(t=>t.price))),paymentMethods:form.paymentMethods.map(m=>({...m}))};
- setRequestError("");setRetry(null);try{const response=await fetch("/api/admin/events",{method:editingId===null?"POST":"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(editingId===null?draft:{id:editingId,draft})});if(!response.ok)throw new Error();closeForm();await loadEvents();}catch{setRequestError("تعذّر حفظ الفعالية");setRetry(()=>saveEvent);}};
+ setActionError("");setActionRetry(null);try{const response=await fetch("/api/admin/events",{method:editingId===null?"POST":"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(editingId===null?draft:{id:editingId,draft})});if(!response.ok)throw new Error();closeForm();invalidateResource("admin-events");}catch{setActionError("تعذّر حفظ الفعالية");setActionRetry(()=>saveEvent);}};
  const saveMethod=()=>{if(!form||!methodDraft)return;if(![methodDraft.bank,methodDraft.beneficiary,methodDraft.account].every(v=>v.trim())){setError("أكمل اسم البنك واسم المستفيد ورقم الحساب.");return;}const next=[...form.paymentMethods];const method={...methodDraft,id:methodDraft.id||`pay-${Date.now()}-${next.length}`};if(methodIndex===null)next.push(method);else next[methodIndex]=method;setForm({...form,paymentMethods:next});setMethodDraft(null);setMethodIndex(null);setError("");};
  const beginMethodEdit=(method:PaymentMethod,index:number)=>{setMethodDraft({...method});setMethodIndex(index);setError("");};
  const deleteMethod=(index:number)=>{if(!form||form.paymentMethods.length<=1)return;setForm({...form,paymentMethods:form.paymentMethods.filter((_,i)=>i!==index)});if(methodIndex===index){setMethodDraft(null);setMethodIndex(null);}};
  const openMethodForm=()=>{setMethodDraft(emptyMethod());setMethodIndex(null);setError("");requestAnimationFrame(()=>methodFormRef.current?.scrollIntoView({block:"end",behavior:"smooth"}));};
- const deleteEvent=async()=>{if(deleteId===null)return;const id=deleteId;setRequestError("");setRetry(null);try{const response=await fetch("/api/admin/events",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(response.status===409){const payload=await response.json().catch(()=>({}));const count=Number(payload.bookingCount||0);setDeleteId(null);setRequestError(count>0?`لا يمكن حذف الفعالية: عليها ${count} حجز. ألغِ الحجوزات أولاً ثم أعد المحاولة.`:"لا يمكن حذف الفعالية: عليها حجوزات مرتبطة. ألغِ الحجوزات أولاً ثم أعد المحاولة.");return;}if(!response.ok)throw new Error();setDeleteId(null);await loadEvents();}catch{setRequestError("تعذّر حذف الفعالية");setRetry(()=>deleteEvent);}};
+ const deleteEvent=async()=>{if(deleteId===null)return;const id=deleteId;setActionError("");setActionRetry(null);try{const response=await fetch("/api/admin/events",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(response.status===409){const payload=await response.json().catch(()=>({}));const count=Number(payload.bookingCount||0);setDeleteId(null);setActionError(count>0?`لا يمكن حذف الفعالية: عليها ${count} حجز. ألغِ الحجوزات أولاً ثم أعد المحاولة.`:"لا يمكن حذف الفعالية: عليها حجوزات مرتبطة. ألغِ الحجوزات أولاً ثم أعد المحاولة.");return;}if(!response.ok)throw new Error();setDeleteId(null);invalidateResource("admin-events");}catch{setActionError("تعذّر حذف الفعالية");setActionRetry(()=>deleteEvent);}};
  return <main className="eventsAdmin" dir="rtl">
  <header className="top"><button className="iconBtn" aria-label="رجوع" onClick={()=>{if(window.history.length>1)window.history.back();else window.location.href="/admin";}}><ArrowLeft size={20}/></button><h1>الفعاليات</h1><button className="addButton" onClick={openAdd}><Plus size={17}/>إضافة فعالية</button></header>
- <div className="content">{loading&&!requestError&&<p role="status">جارٍ تحميل الفعاليات</p>}{requestError&&<p role="status">{requestError}{retry&&<> <button type="button" onClick={()=>retry?.()}>إعادة المحاولة</button></>}</p>}<div className="listTitle"><strong>جميع الفعاليات</strong><span>{events.length} فعالية</span></div><div className="eventCards">
+ <div className="content">{loading&&!requestError&&<InlineState status="loading" label="جارٍ تحميل الفعاليات…"/>}{requestError&&<InlineState status="error" error={requestError} onRetry={()=>retry?.()}/>}<div className="listTitle"><strong>جميع الفعاليات</strong><span>{events.length} فعالية</span></div><div className="eventCards">
  {events.map(event=><article className="eventCard" key={event.id}><div className="eventHead"><h2>{event.title}</h2><span className="methodCount"><CreditCard size={14}/>{paymentCountLabel(event.paymentMethods.length)}</span></div><div className="eventMeta"><span><CalendarDays size={15}/>{event.date} · {event.time}</span><span><MapPin size={15}/>{event.place}</span><strong><Banknote size={15}/>{event.price}</strong></div><div className="cardActions"><button className="editAction" onClick={()=>openEdit(event)}><Pencil size={15}/>تعديل</button><button className="deleteAction" onClick={()=>setDeleteId(event.id)}><Trash2 size={15}/>حذف</button></div></article>)}
  {!events.length&&<div className="empty">لا توجد فعاليات حالياً. أضف فعالية جديدة للبدء.</div>}</div></div>
  {form&&<div className="backdrop" onClick={closeForm}><section className="sheet" role="dialog" aria-modal="true" aria-labelledby="eventFormTitle" onClick={e=>e.stopPropagation()}><div className="handle"/><header className="sheetHead"><div><small>{editingId===null?"فعالية جديدة":"تعديل بيانات الفعالية"}</small><h2 id="eventFormTitle">{editingId===null?"إضافة فعالية":"تعديل الفعالية"}</h2></div><button className="iconBtn" aria-label="إغلاق" onClick={closeForm}><X size={20}/></button></header>
