@@ -83,15 +83,54 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid booking status" }, { status: 400 });
   }
   try {
-    const { data, error } = await getAdminSupabase()
+    const supabase = getAdminSupabase();
+    const { data, error } = await supabase
       .from("bookings")
       .update({ status })
       .eq("id", id)
-      .select("id, status")
+      .select("id, status, booking_no, user_email")
       .maybeSingle();
     if (error) throw error;
     if (!data) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
-    return NextResponse.json(data);
+
+    const bookingNo = data.booking_no || data.id.slice(0, 8);
+    const ticketNo = \`TKT-\${String(bookingNo).replace(/^HDR-/, "")}\`;
+    const userEmail = (data.user_email || "").trim().toLowerCase();
+
+    if (status === "approved" && userEmail) {
+      const { error: ticketError } = await supabase
+        .from("tickets")
+        .upsert({ booking_id: data.id, ticket_no: ticketNo, user_email: userEmail, status: "valid" }, { onConflict: "booking_id" });
+      if (ticketError) throw ticketError;
+
+      const { error: noticeError } = await supabase
+        .from("notifications")
+        .upsert({
+          user_email: userEmail,
+          booking_id: data.id,
+          kind: "accepted",
+          title: "تم قبول الحجز",
+          body: "تم تأكيد حجزك بنجاح. تذكرتك جاهزة في تذاكري.",
+          ticket_no: ticketNo,
+        }, { onConflict: "booking_id,kind" });
+      if (noticeError) throw noticeError;
+    }
+
+    if (status === "rejected" && userEmail) {
+      const { error: noticeError } = await supabase
+        .from("notifications")
+        .upsert({
+          user_email: userEmail,
+          booking_id: data.id,
+          kind: "rejected",
+          title: "تم رفض الحجز",
+          body: "تعذّر تأكيد الحجز. راجع إيصال الدفع أو تواصل مع المنظّم.",
+          ticket_no: bookingNo,
+        }, { onConflict: "booking_id,kind" });
+      if (noticeError) throw noticeError;
+    }
+
+    return NextResponse.json({ id: data.id, status: data.status, ticketNo: status === "approved" ? ticketNo : null });
   } catch {
     return NextResponse.json({ error: "Failed to update booking" }, { status: 500 });
   }
