@@ -104,7 +104,7 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
 
   const items = events.filter((e) => (e.title + e.category + e.place).includes(query));
   const current = featureEvents[slide];
-  if (!current) return <main className={s.page} dir="rtl"><p style={{ padding: "64px 24px", textAlign: "center", color: "var(--text-muted)" }}>لا توجد فعاليات حالياً</p></main>;
+  if (!current) return <><main className={s.page} dir="rtl"><p style={{ padding: "64px 24px", textAlign: "center", color: "var(--text-muted)" }}>لا توجد فعاليات حالياً</p></main><HaddirDrawer /></>;
 
   return (
     <main className={s.page}>
