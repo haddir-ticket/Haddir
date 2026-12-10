@@ -24,6 +24,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
   const [submitting, setSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [bookingError, setBookingError] = useState(false);
+  const [bookingErrorText, setBookingErrorText] = useState("الفعالية غير موجودة");
   const [bookingNo, setBookingNo] = useState("");
 
   useEffect(() => {
@@ -75,7 +76,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
   }, [selectedMethod]);
 
   if (!event || bookingError) {
-    return <main className={styles.page} dir="rtl"><p className={styles.missing}>الفعالية غير موجودة</p></main>;
+    return <main className={styles.page} dir="rtl"><p className={styles.missing}>{bookingErrorText}</p></main>;
   }
 
   const activeMethod = selectedMethod
@@ -207,6 +208,8 @@ export default function PayView({ event, eventId, tierId, count, category, total
             return;
           }
           if (!response.ok || typeof result?.id !== "string" || typeof result?.bookingNo !== "string") {
+            if (response.status === 409 && typeof result?.error === "string") setBookingErrorText(result.error);
+            else setBookingErrorText("تعذر تأكيد الحجز، حاول مرة أخرى");
             setBookingError(true);
             setSubmitting(false);
             return;

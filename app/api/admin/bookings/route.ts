@@ -92,53 +92,28 @@ export async function PATCH(request: Request) {
   }
   try {
     const supabase = getAdminSupabase();
-    const { data, error } = await supabase
-      .from("bookings")
-      .update({ status })
-      .eq("id", id)
-      .select("id, status, booking_no, user_email")
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
-
-    const bookingNo = data.booking_no || data.id.slice(0, 8);
-    const ticketNo = `TKT-${String(bookingNo).replace(/^HDR-/, "")}`;
-    const userEmail = (data.user_email || "").trim().toLowerCase();
-
-    if (status === "approved" && userEmail) {
-      const { error: ticketError } = await supabase
-        .from("tickets")
-        .upsert({ booking_id: data.id, ticket_no: ticketNo, user_email: userEmail, status: "valid" }, { onConflict: "booking_id" });
-      if (ticketError) throw ticketError;
-
-      const { error: noticeError } = await supabase
-        .from("notifications")
-        .upsert({
-          user_email: userEmail,
-          booking_id: data.id,
-          kind: "accepted",
-          title: "تم قبول الحجز",
-          body: "تم تأكيد حجزك بنجاح. تذكرتك جاهزة في تذاكري.",
-          ticket_no: ticketNo,
-        }, { onConflict: "booking_id,kind" });
-      if (noticeError) throw noticeError;
+    // Status, ticket and notification are written in one database transaction,
+    // so an approval can no longer land without its ticket.
+    if (status === "approved") {
+      const { data, error } = await supabase.rpc("approve_booking", { p_booking_id: id });
+      if (error) {
+        if (error.code === "HDR01") return NextResponse.json({ error: "نفدت تذاكر هذه الفئة" }, { status: 409 });
+        if (error.code === "HDR05") return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+        throw error;
+      }
+      const row = (Array.isArray(data) ? data[0] : data) as { out_booking_id?: string; out_ticket_no?: string } | null;
+      if (!row?.out_booking_id) throw new Error("approval returned no row");
+      return NextResponse.json({ id: row.out_booking_id, status: "approved", ticketNo: row.out_ticket_no ?? null });
     }
 
-    if (status === "rejected" && userEmail) {
-      const { error: noticeError } = await supabase
-        .from("notifications")
-        .upsert({
-          user_email: userEmail,
-          booking_id: data.id,
-          kind: "rejected",
-          title: "تم رفض الحجز",
-          body: "تعذّر تأكيد الحجز. راجع إيصال الدفع أو تواصل مع المنظّم.",
-          ticket_no: bookingNo,
-        }, { onConflict: "booking_id,kind" });
-      if (noticeError) throw noticeError;
+    const { data, error } = await supabase.rpc("reject_booking", { p_booking_id: id });
+    if (error) {
+      if (error.code === "HDR05") return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+      throw error;
     }
-
-    return NextResponse.json({ id: data.id, status: data.status, ticketNo: status === "approved" ? ticketNo : null });
+    const row = (Array.isArray(data) ? data[0] : data) as { out_booking_id?: string } | null;
+    if (!row?.out_booking_id) throw new Error("rejection returned no row");
+    return NextResponse.json({ id: row.out_booking_id, status: "rejected", ticketNo: null });
   } catch {
     return NextResponse.json({ error: "Failed to update booking" }, { status: 500 });
   }

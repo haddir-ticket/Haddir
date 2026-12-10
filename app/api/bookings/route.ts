@@ -121,7 +121,7 @@ export async function POST(request: Request) {
 
   const { data: tier, error: tierError } = await supabase
     .from("ticket_tiers")
-    .select("price")
+    .select("id")
     .eq("id", tierId)
     .eq("event_id", eventId)
     .maybeSingle();
@@ -136,11 +136,6 @@ export async function POST(request: Request) {
     .maybeSingle();
   if (paymentError) return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
   if (!paymentMethod) return NextResponse.json({ error: "طريقة الدفع غير صالحة" }, { status: 400 });
-
-  const total = Number(tier.price) * quantity;
-  if (!Number.isSafeInteger(total)) {
-    return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
-  }
 
   const phoneValue = phone.trim();
   const { error: profileError } = await supabase
@@ -174,27 +169,35 @@ export async function POST(request: Request) {
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const bookingNo = `HDR-${datePart}-${randomInt(0, 10000).toString().padStart(4, "0")}`;
-    const { data: booking, error: bookingError } = await supabase
-      .from("bookings")
-      .insert({
-        event_id: eventId,
-        tier_id: tierId,
-        payment_method_id: paymentMethodId,
-        quantity,
-        total,
-        user_email: userEmail,
-        user_name: userName,
-        phone: phoneValue,
-        booking_no: bookingNo,
-        receipt_url: receiptPath,
-      })
-      .select("id, booking_no")
-      .single();
+    // One statement reserves stock, checks capacity and writes the booking.
+    const { data, error } = await supabase.rpc("reserve_booking", {
+      p_event_id: eventId,
+      p_tier_id: tierId,
+      p_payment_method_id: paymentMethodId,
+      p_quantity: quantity,
+      p_user_email: userEmail.trim().toLowerCase(),
+      p_user_name: userName,
+      p_phone: phoneValue,
+      p_booking_no: bookingNo,
+      p_receipt_url: receiptPath,
+    });
 
-    if (!bookingError && booking) {
-      return NextResponse.json({ id: booking.id, bookingNo: booking.booking_no }, { status: 201 });
+    if (!error) {
+      const row = (Array.isArray(data) ? data[0] : data) as { out_booking_id?: string; out_booking_no?: string } | null;
+      if (row?.out_booking_id && row.out_booking_no) {
+        return NextResponse.json({ id: row.out_booking_id, bookingNo: row.out_booking_no }, { status: 201 });
+      }
     }
-    if (bookingError?.code !== "23505") {
+
+    if (error?.code === "HDR01") {
+      await supabase.storage.from("booking-receipts").remove([receiptPath]);
+      return NextResponse.json({ error: "نفدت تذاكر هذه الفئة. جرّب فئة أخرى أو فعالية تانية." }, { status: 409 });
+    }
+    if (error?.code === "HDR02") {
+      await supabase.storage.from("booking-receipts").remove([receiptPath]);
+      return NextResponse.json({ error: "الفئة غير موجودة" }, { status: 400 });
+    }
+    if (error?.code !== "23505") {
       await supabase.storage.from("booking-receipts").remove([receiptPath]);
       return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
     }

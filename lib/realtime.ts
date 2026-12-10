@@ -1,6 +1,6 @@
 "use client";
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type RealtimeChannel, type SupabaseClient } from "@supabase/supabase-js";
 import { invalidateResource } from "@/lib/use-resource";
 
 /** Tables whose changes should refresh the screens that read them. */
@@ -22,23 +22,55 @@ function browserClient(): SupabaseClient | null {
   return client;
 }
 
+async function fetchRealtimeToken(): Promise<string | null> {
+  try {
+    const response = await fetch("/api/realtime-token", { cache: "no-store" });
+    if (!response.ok) return null;
+    const payload = await response.json().catch(() => null);
+    return payload && typeof payload.token === "string" ? payload.token : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Live updates over the Supabase socket. Every change invalidates the cached
  * resource for that table, so mounted screens refetch once, together.
- * The slow poll in useResource stays as the fallback when the socket is down
- * or when the database policy does not broadcast changes to this client.
+ *
+ * The socket carries a short-lived token for the signed-in user, because
+ * postgres_changes only delivers rows the client is allowed to select. Without
+ * that token (or without the RLS policies) nothing arrives and the slow poll in
+ * useResource is the fallback.
  */
 export function subscribeToDataChanges(onStatus?: (status: string) => void): () => void {
   const supabase = browserClient();
   if (!supabase) return () => {};
-  const channel = supabase.channel("haddir-data");
-  for (const table of Object.keys(TABLE_RESOURCES)) {
-    channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
-      invalidateResource(TABLE_RESOURCES[table]);
-    });
-  }
-  channel.subscribe((status) => onStatus?.(status));
+
+  let channel: RealtimeChannel | null = null;
+  let cancelled = false;
+
+  void (async () => {
+    const token = await fetchRealtimeToken();
+    if (cancelled) return;
+    if (!token) {
+      onStatus?.("poll-only");
+      return;
+    }
+    supabase.realtime.setAuth(token);
+
+    const next = supabase.channel("haddir-data");
+    for (const table of Object.keys(TABLE_RESOURCES)) {
+      next.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+        invalidateResource(TABLE_RESOURCES[table]);
+      });
+    }
+    channel = next;
+    next.subscribe((status) => onStatus?.(status));
+  })();
+
   return () => {
-    void supabase.removeChannel(channel);
+    cancelled = true;
+    if (channel) void supabase.removeChannel(channel);
+    channel = null;
   };
 }
