@@ -7,7 +7,7 @@ import Link from "next/link";
 import { CalendarDays, Ticket as TicketIcon, UserRound, X, Download } from "lucide-react";
 import { toBlob } from "html-to-image";
 type TicketEvent = { title: string; date: string; time: string; place: string; image?: string };
-type TicketItem = { ticketNumber: string; status: "new" | "used"; attendees: number; event: TicketEvent };
+type TicketItem = { ticketNumber: string; status: "new" | "used"; attendees: number; qr?: string; code?: string; usedAt?: string; usedBy?: string; event: TicketEvent };
 import { qrMatrix } from "@/lib/qr";
 import styles from "./tickets.module.css";
 
@@ -130,7 +130,7 @@ export default function TicketsPage() {
   const usedTickets = uniqueTickets.filter((ticket) => ticket.status === "used");
   const shownTickets = tab === "new" ? newTickets : usedTickets;
   const selectedEvent = selected?.event ?? null;
-  const manualCode = selected ? manualEntryCode(selected.ticketNumber) : "";
+  const manualCode = selected ? (selected.code || manualEntryCode(selected.ticketNumber)) : "";
   const ticketImageRef = useRef<HTMLElement | null>(null);
 
   const saveTicketImage = async () => {
@@ -252,7 +252,7 @@ export default function TicketsPage() {
                 <div><span>التاريخ</span><b>{selectedEvent.date} · {selectedEvent.time}</b></div>
                 <div><span>عدد الأشخاص</span><b>{selected.attendees} {selected.attendees === 1 ? "شخص" : "أشخاص"}</b></div>
               </div>
-              <TicketQr value={selected.ticketNumber} />
+              <TicketQr value={selected.qr || selected.ticketNumber} />
               <p className={styles.ticketDocScanNote}>امسح الرمز للتحقق من التذكرة، أو أدخل الكود يدوياً عند البوابة</p>
               <div className={styles.ticketDocCode}>
                 <span>كود الدخول · 10 أرقام</span>

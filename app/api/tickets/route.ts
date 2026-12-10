@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { ticketQrPayload } from "@/lib/ticket-qr";
 
 function formatDate(value?: string | null) {
   if (!value) return "";
@@ -41,22 +42,41 @@ export async function GET() {
     const supabase = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const { data, error } = await supabase
+    // The QR token and the gate code live on the ticket row. If the QR migration
+    // has not run yet the select fails; fall back to the booking number so the
+    // page keeps working, and the gate simply refuses those old codes.
+    let rows: Record<string, unknown>[] | null = null;
+    const full = await supabase
       .from("tickets")
-      .select("ticket_no, status, created_at, bookings(quantity, booking_no, events(title, start_date, start_time, city, venue, image))")
+      .select("ticket_no, status, created_at, qr_token, entry_code, used_at, used_by, bookings(quantity, booking_no, events(title, start_date, start_time, city, venue, image))")
       .eq("user_email", userEmail)
       .order("created_at", { ascending: false });
-    if (error) throw error;
+    if (!full.error) {
+      rows = (full.data ?? []) as Record<string, unknown>[];
+    } else {
+      const legacy = await supabase
+        .from("tickets")
+        .select("ticket_no, status, created_at, bookings(quantity, booking_no, events(title, start_date, start_time, city, venue, image))")
+        .eq("user_email", userEmail)
+        .order("created_at", { ascending: false });
+      if (legacy.error) throw legacy.error;
+      rows = (legacy.data ?? []) as Record<string, unknown>[];
+    }
 
-    const tickets = (data ?? []).map((row) => {
+    const tickets = (rows ?? []).map((row) => {
       const booking = row.bookings as {
         quantity?: number;
         events?: { title?: string; start_date?: string; start_time?: string; city?: string; venue?: string; image?: string | null } | null;
       } | null;
       const event = booking?.events ?? null;
+      const qrToken = typeof row.qr_token === "string" ? row.qr_token : "";
       return {
         ticketNumber: row.ticket_no,
-        status: row.status === "used" ? "used" : "new",
+        status: row.used_at || row.status === "used" ? "used" : "new",
+        qr: qrToken ? ticketQrPayload(qrToken) : String(row.ticket_no ?? ""),
+        code: typeof row.entry_code === "string" ? row.entry_code : "",
+        usedAt: typeof row.used_at === "string" ? row.used_at : undefined,
+        usedBy: typeof row.used_by === "string" ? row.used_by : undefined,
         attendees: booking?.quantity ?? 1,
         event: {
           title: event?.title || "فعالية",

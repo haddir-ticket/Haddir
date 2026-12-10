@@ -3,32 +3,40 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
-import { ArrowLeft, Flashlight, FlashlightOff, Keyboard, ScanLine, X, Delete, Check, Clock3, RotateCw } from "lucide-react";
+import jsQR from "jsqr";
+import { ArrowLeft, Flashlight, FlashlightOff, Keyboard, ScanLine, X, Delete, Check, Clock3, RotateCw, SwitchCamera } from "lucide-react";
 import { ROLE_LABELS, canUseDashboard, isUserRole, type UserRole } from "@/lib/roles";
-import { useResource } from "@/lib/use-resource";
+import { useResource, invalidateResource } from "@/lib/use-resource";
+import { formatEntryCode } from "@/lib/ticket-qr";
 import ScreenState from "@/components/ScreenState";
 import styles from "./role.module.css";
 
-type MockEvent = { id: string; name: string; owner: string; date: string; place: string };
-type NetworkState = "good" | "unstable" | "offline";
+type OrganizerEvent = { id: string; title: string; date: string; time: string; place: string; image?: string; startDate: string };
 type ResultKind = "valid" | "used" | "invalid" | "other-event" | "weak";
-type ScanResult = { kind: ResultKind; ticket: string; holder?: string; people?: number; type?: "عادي" | "VIP"; firstEntry?: string };
-const EVENTS: MockEvent[] = [
- {id:"e1",name:"ليلة الخرطوم الموسيقية",owner:"سارة محمد",date:"الجمعة، ١٢ ديسمبر",place:"قاعة الصداقة"},
- {id:"e2",name:"مهرجان النيل",owner:"أحمد الطيب",date:"السبت، ١٣ ديسمبر",place:"حدائق المقرن"},
-];
-const TICKETS: Record<string,{holder:string;people:number;type:"عادي"|"VIP"}> = {
- "1001":{holder:"معتز عبد الله",people:2,type:"عادي"},
- "1006":{holder:"ريم خالد",people:1,type:"VIP"},
- "2001":{holder:"مريم حسن",people:3,type:"VIP"},
-};
-const USED:Record<string,string>={"1002":"08:31","2002":"07:55"};
+type ScanResult = { kind: ResultKind; ticket: string; holder?: string; people?: number; tier?: string; usedAt?: string; usedBy?: string };
+type ScanResponse = { status?: ResultKind; ticket?: string; holder?: string; people?: number; tier?: string; usedAt?: string; usedBy?: string; error?: string };
+
+const SELECTED_EVENT_KEY = "haddir:scan-event";
 
 async function loadSessionRole(): Promise<{ role: UserRole | null }> {
  const response = await fetch("/api/admin/authorization", { cache: "no-store" });
  const payload = await response.json().catch(() => null);
  const value = payload && typeof payload === "object" ? (payload as { role?: unknown }).role : null;
  return { role: isUserRole(value) ? value : null };
+}
+
+async function loadEvents(): Promise<OrganizerEvent[]> {
+ const response = await fetch("/api/organizer/events", { cache: "no-store" });
+ if (!response.ok) throw new Error(response.status === 403 ? "ما عندك صلاحية لمسح التذاكر" : "تعذّر تحميل الفعاليات");
+ const data = await response.json();
+ return Array.isArray(data) ? data : [];
+}
+
+function formatMoment(value?: string): string {
+ if (!value) return "";
+ const date = new Date(value);
+ if (Number.isNaN(date.getTime())) return "";
+ return new Intl.DateTimeFormat("ar-SD-u-nu-latn", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Khartoum" }).format(date);
 }
 
 export default function RolePage(){
@@ -52,43 +60,145 @@ function GateCard({title,body}:{title:string;body:string}){
 }
 
 function Scanner(){
- const [event,setEvent]=useState<MockEvent|null>(EVENTS.length===1?EVENTS[0]:null);
- const [network,setNetwork]=useState<NetworkState>("good");
- const [flash,setFlash]=useState(false); const [manual,setManual]=useState(false);
+ const eventsResource=useResource<OrganizerEvent[]>("organizer-events",loadEvents);
+ const [event,setEvent]=useState<OrganizerEvent|null>(null);
+ const [online,setOnline]=useState(true);
+ const [manual,setManual]=useState(false);
  const [number,setNumber]=useState(""); const [result,setResult]=useState<ScanResult|null>(null);
- const [entered,setEntered]=useState(0); const [duplicate,setDuplicate]=useState(0); const [rejected,setRejected]=useState(0); const [scanIndex,setScanIndex]=useState(0);
- const counted=useRef<Record<string,string>>({}); const pending=useRef(""); const lock=useRef<{release:()=>Promise<void>}|null>(null);
- const sample=["1001","1001","1002","1003","1004","1005","1006"];
+ const [busy,setBusy]=useState(false); const [entered,setEntered]=useState(0); const [duplicate,setDuplicate]=useState(0); const [rejected,setRejected]=useState(0);
+ const lastCode=useRef(""); const lastAt=useRef(0); const pending=useRef("");
+
  useEffect(()=>{
-  let active=true;
-  const request=async()=>{try{const n=navigator as Navigator&{wakeLock?:{request:(t:"screen")=>Promise<{release:()=>Promise<void>}>}};if(active&&n.wakeLock)lock.current=await n.wakeLock.request("screen");}catch{/* Wake Lock is optional. */}};
-  void request();const vis=()=>{if(document.visibilityState==="visible")void request();};document.addEventListener("visibilitychange",vis);
-  return()=>{active=false;document.removeEventListener("visibilitychange",vis);void lock.current?.release();lock.current=null;};
+  const sync=()=>setOnline(navigator.onLine!==false);
+  sync(); window.addEventListener("online",sync); window.addEventListener("offline",sync);
+  return ()=>{window.removeEventListener("online",sync);window.removeEventListener("offline",sync);};
  },[]);
+
+ const events=eventsResource.data??[];
+ useEffect(()=>{
+  if(event||!events.length) return;
+  const saved=typeof window==="undefined"?null:window.localStorage.getItem(SELECTED_EVENT_KEY);
+  const match=events.find((item)=>item.id===saved);
+  if(match) setEvent(match);
+ },[events,event]);
+
+ const chooseEvent=(next:OrganizerEvent)=>{
+  setEvent(next); setResult(null); setEntered(0); setDuplicate(0); setRejected(0);
+  try{window.localStorage.setItem(SELECTED_EVENT_KEY,next.id);}catch{}
+ };
+
  const feedback=(kind:ResultKind)=>{
   try{if("vibrate"in navigator)navigator.vibrate(kind==="valid"?[70,35,90]:kind==="weak"?[35,50,35]:180);}catch{}
   try{const AC=window.AudioContext||(window as Window&{webkitAudioContext?:typeof AudioContext}).webkitAudioContext;if(!AC)return;const c=new AC(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=kind==="valid"?880:kind==="weak"?330:220;g.gain.setValueAtTime(.08,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.16);o.start();o.stop(c.currentTime+.17);o.onended=()=>void c.close();}catch{}
  };
- const verify=useCallback((code:string)=>{
-  pending.current=code;let next:ScanResult;
-  if(network!=="good")next={kind:"weak",ticket:code};
-  else if((event?.id==="e1"&&["2001","2002"].includes(code))||(event?.id==="e2"&&["1001","1002"].includes(code))){next={kind:"other-event",ticket:code};setRejected(v=>v+1);}
-  else if(USED[code]||counted.current[code]){next={kind:"used",ticket:code,firstEntry:USED[code]||counted.current[code]};setDuplicate(v=>v+1);}
-  else if(TICKETS[code]){next={kind:"valid",ticket:code,...TICKETS[code]};counted.current[code]=new Date().toLocaleTimeString("ar-SD",{hour:"2-digit",minute:"2-digit"});setEntered(v=>v+1);}
-  else{next={kind:"invalid",ticket:code};setRejected(v=>v+1);}
-  setResult(next);setManual(false);setNumber("");feedback(next.kind);
- },[event,network]);
- const retry=()=>{if(network==="good")verify(pending.current);else{setResult({kind:"weak",ticket:pending.current});feedback("weak");}};
- const keypad=(key:string)=>setNumber(v=>(v+key).slice(0,16));
- if(!event)return <main className={styles.scannerPage} dir="rtl"><header className={styles.pickHeader}><span className={styles.brandMark}>حاضر</span><h1>اختر الفعالية</h1><p>الفعاليات المعيّن عليها منظّم الدخول</p></header><section className={styles.eventList}>{EVENTS.map(e=><button type="button" className={styles.eventCard} key={e.id} onClick={()=>setEvent(e)}><span className={styles.eventCardTop}><span className={styles.eventBadge}>فعالية</span><ArrowLeft size={18}/></span><strong>{e.name}</strong><span className={styles.eventOwner}>المالك: {e.owner}</span><span className={styles.eventMeta}><span>{e.date}</span><span>{e.place}</span></span></button>)}</section></main>;
- const titles:Record<ResultKind,string>={valid:"تذكرة صالحة",used:"مستخدمة من قبل",invalid:"تذكرة غير صالحة","other-event":"تذكرة لفعالية تانية",weak:"تعذر التحقق، النت ضعيف"};
- const descriptions:Record<ResultKind,string>={valid:"تم التحقق بنجاح",used:"تم تسجيل دخول هذه التذكرة مسبقاً",invalid:"لم يتم العثور على تذكرة بهذا الرقم","other-event":"هذه التذكرة ليست للفعالية المختارة",weak:"تأكد من الاتصال وحاول مرة أخرى"};
+
+ const verify=useCallback(async (code:string)=>{
+  if(!event) return;
+  const now=Date.now();
+  if(code===lastCode.current&&now-lastAt.current<4000) return;
+  lastCode.current=code; lastAt.current=now; pending.current=code;
+  setManual(false); setNumber(""); setBusy(true);
+  try{
+   const response=await fetch("/api/organizer/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,eventId:event.id})});
+   const payload:ScanResponse|null=await response.json().catch(()=>null);
+   if(!response.ok||!payload||!payload.status) throw new Error(payload?.error||"فشل التحقق");
+   const kind:ResultKind=payload.status;
+   if(kind==="valid") setEntered(v=>v+1);
+   else if(kind==="used") setDuplicate(v=>v+1);
+   else setRejected(v=>v+1);
+   setResult({kind,ticket:payload.ticket||code,holder:payload.holder,people:payload.people,tier:payload.tier,usedAt:payload.usedAt,usedBy:payload.usedBy});
+   feedback(kind);
+   if(kind==="valid") invalidateResource(["tickets","notifications","admin-bookings"]);
+  }catch{
+   setResult({kind:"weak",ticket:code}); feedback("weak");
+  }finally{setBusy(false);}
+ },[event]);
+
+ const retry=()=>{ if(pending.current) void verify(pending.current); };
+ const keypad=(key:string)=>setNumber(v=>(v+key).slice(0,10));
+
+ if(eventsResource.status==="loading") return <ScreenState status="loading" label="جارٍ تحميل الفعاليات…"/>;
+ if(eventsResource.status==="error") return <ScreenState status="error" error={eventsResource.error} onRetry={eventsResource.reload}/>;
+
+ if(!event) return <main className={styles.scannerPage} dir="rtl"><header className={styles.pickHeader}><span className={styles.brandMark}>حاضر</span><h1>اختر الفعالية</h1><p>افتح البوابة على الفعالية اللي تقف عليها</p></header>{events.length?<section className={styles.eventList}>{events.map(e=><button type="button" className={styles.eventCard} key={e.id} onClick={()=>chooseEvent(e)}><span className={styles.eventCardTop}><span className={styles.eventBadge}>فعالية</span><ArrowLeft size={18}/></span><strong>{e.title}</strong><span className={styles.eventMeta}><span>{e.date}</span><span>{e.time}</span>{e.place?<span>{e.place}</span>:null}</span></button>)}</section>:<section className={styles.eventList}><p className={styles.cameraHint}>ما في فعاليات بعد.</p></section>}</main>;
+
+ const titles:Record<ResultKind,string>={valid:"تذكرة صالحة",used:"مستخدمة من قبل",invalid:"تذكرة غير صالحة","other-event":"تذكرة لفعالية تانية",weak:"تعذر التحقق"};
+ const descriptions:Record<ResultKind,string>={valid:"تم التحقق من التذكرة وتسجيل الدخول",used:"هذه التذكرة دخلت قبل كذا، ما تتكرر",invalid:"ما في تذكرة بهذا الرمز في قاعدة البيانات","other-event":"هذه التذكرة ليست للفعالية المفتوحة على البوابة",weak:"تأكد من الاتصال وحاول مرة أخرى"};
  return <main className={styles.scannerPage} dir="rtl">
- <header className={styles.scanTopbar}><div className={styles.topbarEvent}><span className={styles.brandMark}>حاضر</span><div className={styles.eventTitleBlock}><strong>{event.name}</strong><small>المالك: {event.owner}</small></div></div><button type="button" className={styles.networkButton+" "+styles["network_"+network]} aria-label="تغيير حالة الشبكة التجريبية" title="حالة الشبكة التجريبية" onClick={()=>setNetwork(v=>v==="good"?"unstable":v==="unstable"?"offline":"good")}><span className={styles.networkDot}/></button></header>
+ <header className={styles.scanTopbar}><div className={styles.topbarEvent}><span className={styles.brandMark}>حاضر</span><div className={styles.eventTitleBlock}><strong>{event.title}</strong><small>{event.date} · {event.time}</small></div></div><button type="button" className={styles.networkButton+" "+styles["network_"+(online?"good":"offline")]} aria-label={online?"متصل بالإنترنت":"لا يوجد اتصال"} title={online?"متصل بالإنترنت":"لا يوجد اتصال"}><span className={styles.networkDot}/></button></header>
  <section className={styles.counterRow} aria-label="إحصاءات الدخول"><div aria-label={"دخلوا: "+entered}><strong>{entered}</strong><span className={styles.counterLabel}>دخلوا</span></div><div aria-label={"مكررة: "+duplicate}><strong>{duplicate}</strong><span className={styles.counterLabel}>مكررة</span></div><div aria-label={"مرفوضة: "+rejected}><strong>{rejected}</strong><span className={styles.counterLabel}>مرفوضة</span></div></section>
- <section className={styles.cameraArea}><div className={styles.cameraWash+(flash?" "+styles.flashOn:"")}/><div className={styles.scanFrame} aria-label="إطار المسح التجريبي"><span/><span/><span/><span/><ScanLine className={styles.scanGlyph}/></div><div className={styles.cameraHint}>وجّه التذكرة داخل الإطار</div><button type="button" className={styles.mockScanButton} onClick={()=>{const code=sample[scanIndex%sample.length];setScanIndex(v=>v+1);verify(code);}}><ScanLine size={20}/> محاكاة مسح تذكرة</button><button type="button" className={styles.flashButton} aria-pressed={flash} aria-label={flash?"إيقاف الكشاف":"تشغيل الكشاف"} onClick={()=>setFlash(v=>!v)}>{flash?<FlashlightOff/>:<Flashlight/>}<span>{flash?"إيقاف":"كشاف"}</span></button></section>
- <footer className={styles.scanActions}><button type="button" className={styles.manualButton} onClick={()=>setManual(true)}><Keyboard size={20}/> إدخال يدوي</button><span className={styles.mockNote}>واجهة تجريبية · لا تستخدم كاميرا حقيقية</span></footer>
- {manual&&<div className={styles.sheetBackdrop} onClick={()=>setManual(false)}><section className={styles.manualSheet} role="dialog" aria-modal="true" aria-labelledby="manual-title" onClick={e=>e.stopPropagation()}><div className={styles.sheetHandle}/><div className={styles.sheetHeading}><h2 id="manual-title">إدخال يدوي</h2><button type="button" aria-label="إغلاق" onClick={()=>setManual(false)}><X/></button></div><label className={styles.ticketInputLabel} htmlFor="ticket-number">رقم التذكرة</label><input id="ticket-number" className={styles.ticketInput} inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={number} onChange={e=>setNumber(e.target.value.replace(/\D/g,"").slice(0,16))} placeholder="أدخل رقم التذكرة" dir="ltr"/><div className={styles.keypad} dir="ltr">{["1","2","3","4","5","6","7","8","9","","0","back"].map((k,i)=>k==="back"?<button type="button" className={styles.backspaceKey} key={k} aria-label="حذف آخر رقم" onClick={()=>setNumber(v=>v.slice(0,-1))}><Delete/></button>:k===""?<span className={styles.emptyKey} aria-hidden="true" key={"blank"+i}/>:<button type="button" key={k} onClick={()=>keypad(k)}>{k}</button>)}</div><div className={styles.sheetActions}><button type="button" className={styles.verifyButton} disabled={!number} onClick={()=>verify(number)}>تحقق</button><button type="button" className={styles.cancelButton} onClick={()=>setManual(false)}>إلغاء</button></div></section></div>}
- {result&&<div className={styles.resultBackdrop}><section className={styles.resultDialog+" "+styles["result_"+result.kind]} role="dialog" aria-modal="true" aria-labelledby="result-title"><div className={styles.resultIcon}>{result.kind==="valid"?"✓":result.kind==="weak"?"⌁":result.kind==="used"?"↻":"!"}</div><h2 id="result-title">{titles[result.kind]}</h2><p>{descriptions[result.kind]}</p>{result.kind==="valid"&&<><strong className={styles.holderName}>{result.holder}</strong><div className={styles.ticketDetails}><span><b>{result.people}</b> أشخاص</span><span className={styles.ticketType}>{result.type}</span></div></>}{result.kind==="used"&&<div className={styles.timeDetail}><Clock3 size={20}/><b>أول دخول: {result.firstEntry}</b></div>}<div className={styles.resultButtons}>{result.kind==="weak"&&<button type="button" className={styles.retryButton} onClick={retry}><RotateCw size={18}/> حاول تاني</button>}<button type="button" className={styles.confirmButton} onClick={()=>setResult(null)}><Check size={18}/> تأكيد</button></div></section></div>}
+ <CameraFeed paused={Boolean(result)||busy} onCode={(code)=>{ void verify(code); }}/>
+ <footer className={styles.scanActions}><button type="button" className={styles.manualButton} onClick={()=>setManual(true)}><Keyboard size={20}/> إدخال يدوي</button><button type="button" className={styles.switchEvent} onClick={()=>setEvent(null)}><SwitchCamera size={15}/> تغيير الفعالية</button></footer>
+ {manual&&<div className={styles.sheetBackdrop} onClick={()=>setManual(false)}><section className={styles.manualSheet} role="dialog" aria-modal="true" aria-labelledby="manual-title" onClick={e=>e.stopPropagation()}><div className={styles.sheetHandle}/><div className={styles.sheetHeading}><h2 id="manual-title">إدخال يدوي</h2><button type="button" aria-label="إغلاق" onClick={()=>setManual(false)}><X/></button></div><label className={styles.ticketInputLabel} htmlFor="ticket-number">كود الدخول (١٠ أرقام)</label><input id="ticket-number" className={styles.ticketInput} inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={number} onChange={e=>setNumber(e.target.value.replace(/\D/g,"").slice(0,10))} placeholder="أدخل كود التذكرة" dir="ltr"/><div className={styles.keypad} dir="ltr">{["1","2","3","4","5","6","7","8","9","","0","back"].map((k,i)=>k==="back"?<button type="button" className={styles.backspaceKey} key={k} aria-label="حذف آخر رقم" onClick={()=>setNumber(v=>v.slice(0,-1))}><Delete/></button>:k===""?<span className={styles.emptyKey} aria-hidden="true" key={"blank"+i}/>:<button type="button" key={k} onClick={()=>keypad(k)}>{k}</button>)}</div><div className={styles.sheetActions}><button type="button" className={styles.verifyButton} disabled={number.length!==10||busy} onClick={()=>{void verify(number);}}>تحقق</button><button type="button" className={styles.cancelButton} onClick={()=>setManual(false)}>إلغاء</button></div></section></div>}
+ {result&&<div className={styles.resultBackdrop}><section className={styles.resultDialog+" "+styles["result_"+result.kind]} role="dialog" aria-modal="true" aria-labelledby="result-title"><div className={styles.resultIcon}>{result.kind==="valid"?"✓":result.kind==="weak"?"⌁":result.kind==="used"?"↻":"!"}</div><h2 id="result-title">{titles[result.kind]}</h2><p>{descriptions[result.kind]}</p>{result.kind==="valid"&&<><strong className={styles.holderName}>{result.holder||"زائر"}</strong><div className={styles.ticketDetails}><span><b>{result.people??1}</b> أشخاص</span>{result.tier?<span className={styles.ticketType}>{result.tier}</span>:null}</div></>}{result.kind==="used"&&<div className={styles.timeDetail}><Clock3 size={20}/><b>أول دخول: {formatMoment(result.usedAt)||"غير مسجّل"}</b></div>}{result.kind==="used"&&result.usedBy?<p className={styles.scannedBy}>سجّلها: {result.usedBy}</p>:null}{(result.kind==="invalid"||result.kind==="other-event")&&result.ticket?<p className={styles.scannedBy} dir="ltr">{result.ticket}</p>:null}<div className={styles.resultButtons}>{result.kind==="weak"&&<button type="button" className={styles.retryButton} onClick={retry}><RotateCw size={18}/> حاول تاني</button>}<button type="button" className={styles.confirmButton} onClick={()=>setResult(null)}><Check size={18}/> تأكيد</button></div></section></div>}
  </main>;
+}
+
+function CameraFeed({paused,onCode}:{paused:boolean;onCode:(code:string)=>void}){
+ const videoRef=useRef<HTMLVideoElement|null>(null);
+ const streamRef=useRef<MediaStream|null>(null);
+ const onCodeRef=useRef(onCode); onCodeRef.current=onCode;
+ const pausedRef=useRef(paused); pausedRef.current=paused;
+ const [state,setState]=useState<"starting"|"on"|"denied"|"unsupported">("starting");
+ const [torchOn,setTorchOn]=useState(false); const [torchable,setTorchable]=useState(false);
+ const [attempt,setAttempt]=useState(0);
+
+ useEffect(()=>{
+  let cancelled=false; let raf=0; let last=0;
+  const canvas=document.createElement("canvas");
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  const tick=(time:number)=>{
+   if(cancelled) return;
+   raf=requestAnimationFrame(tick);
+   const video=videoRef.current;
+   if(!video||!ctx||video.readyState<2||pausedRef.current) return;
+   if(time-last<140) return; last=time;
+   const vw=video.videoWidth||0, vh=video.videoHeight||0;
+   if(!vw||!vh) return;
+   const width=Math.min(480,vw);
+   const height=Math.max(1,Math.round(vh*width/vw));
+   canvas.width=width; canvas.height=height;
+   ctx.drawImage(video,0,0,width,height);
+   const frame=ctx.getImageData(0,0,width,height);
+   const found=jsQR(frame.data,width,height,{inversionAttempts:"dontInvert"});
+   if(found&&found.data) onCodeRef.current(found.data);
+  };
+  setState("starting"); setTorchOn(false);
+  void (async()=>{
+   if(!navigator.mediaDevices?.getUserMedia){ setState("unsupported"); return; }
+   try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+    if(cancelled){stream.getTracks().forEach(track=>track.stop());return;}
+    streamRef.current=stream;
+    const video=videoRef.current;
+    if(!video){stream.getTracks().forEach(track=>track.stop());return;}
+    video.srcObject=stream;
+    await video.play().catch(()=>{});
+    const track=stream.getVideoTracks()[0];
+    const caps=track&&typeof track.getCapabilities==="function"?(track.getCapabilities() as MediaTrackCapabilities&{torch?:boolean}):undefined;
+    setTorchable(Boolean(caps?.torch));
+    setState("on");
+    raf=requestAnimationFrame(tick);
+   }catch(error){
+    setState(error instanceof DOMException&&(error.name==="NotAllowedError"||error.name==="SecurityError")?"denied":"unsupported");
+   }
+  })();
+  return ()=>{cancelled=true;cancelAnimationFrame(raf);streamRef.current?.getTracks().forEach(track=>track.stop());streamRef.current=null;};
+ },[attempt]);
+
+ const toggleTorch=async()=>{
+  const track=streamRef.current?.getVideoTracks()[0];
+  if(!track) return;
+  try{await track.applyConstraints({advanced:[{torch:!torchOn}] as unknown as MediaTrackConstraintSet[]});setTorchOn(v=>!v);}catch{setTorchable(false);}
+ };
+
+ const hint=state==="on"?"وجّه التذكرة داخل الإطار":state==="denied"?"المتصفح ما عنده صلاحية الكاميرا — اسمح بالوصول من إعدادات الموقع، أو استخدم الإدخال اليدوي":state==="unsupported"?"الكاميرا غير متاحة على هذا الجهاز — استخدم الإدخال اليدوي":"جارٍ تشغيل الكاميرا…";
+ return <section className={styles.cameraArea}>
+  <video ref={videoRef} className={styles.cameraVideo} playsInline muted autoPlay aria-label="كاميرا مسح التذاكر"/>
+  <div className={styles.cameraWash+(torchOn?" "+styles.flashOn:"")}/>
+  <div className={styles.scanFrame} aria-hidden="true"><span/><span/><span/><span/><ScanLine className={styles.scanGlyph}/></div>
+  <div className={styles.cameraHint}>{hint}</div>
+  {state!=="on"&&<button type="button" className={styles.cameraRetry} onClick={()=>setAttempt(v=>v+1)}><RotateCw size={16}/> حاول تشغيل الكاميرا</button>}
+  {torchable&&<button type="button" className={styles.flashButton} aria-pressed={torchOn} aria-label={torchOn?"إيقاف الكشاف":"تشغيل الكشاف"} onClick={()=>{void toggleTorch();}}>{torchOn?<FlashlightOff/>:<Flashlight/>}<span>{torchOn?"إيقاف":"كشاف"}</span></button>}
+ </section>;
 }
