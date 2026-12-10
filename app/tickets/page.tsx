@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Ticket as TicketIcon, UserRound, X, Download } from "lucide-react";
 import { toBlob } from "html-to-image";
-import { mockTickets, ticketEvents, type TicketItem } from "@/data/mock-tickets";
+type TicketEvent = { title: string; date: string; time: string; place: string; image?: string };
+type TicketItem = { ticketNumber: string; status: "new" | "used"; attendees: number; event: TicketEvent };
 import styles from "./tickets.module.css";
 
 type TicketTab = "new" | "used";
 
-function TicketPoster({ event, used }: { event: (typeof ticketEvents)[number]; used: boolean }) {
+function TicketPoster({ event, used }: { event: TicketEvent; used: boolean }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <div className={styles.poster}>
@@ -32,7 +33,7 @@ function manualEntryCode(ticketNumber: string) {
   for (const char of ticketNumber) hash = (hash * 131 + char.charCodeAt(0)) % 10000000000;
   return Math.floor(hash).toString().padStart(10, "0");
 }
-function formatManualCode(code: string) { return `${code.slice(0, 4)} ${code.slice(4, 7)} ${code.slice(7)}`; }
+function formatManualCode(code: string) { return \`\${code.slice(0, 4)} \${code.slice(4, 7)} \${code.slice(7)}\`; }
 
 function TicketQr({ value }: { value: string }) {
   const cells = useMemo(() => {
@@ -57,14 +58,13 @@ function TicketQr({ value }: { value: string }) {
 }
 
 function TicketCard({ ticket, onOpen }: { ticket: TicketItem; onOpen: (ticket: TicketItem) => void }) {
-  const event = ticketEvents.find((item) => item.id === ticket.eventId);
-  if (!event) return null;
+  const event = ticket.event;
   const used = ticket.status === "used";
   return (
-    <button type="button" className={`${styles.ticketCard} ${used ? styles.usedCard : ""}`} onClick={() => onOpen(ticket)} aria-label={`تفاصيل تذكرة ${event.title}`}>
+    <button type="button" className={\`\${styles.ticketCard} \${used ? styles.usedCard : ""}\`} onClick={() => onOpen(ticket)} aria-label={\`تفاصيل تذكرة \${event.title}\`}>
       <TicketPoster event={event} used={used} />
       <span className={styles.ticketInfo}>
-        <span className={`${styles.status} ${used ? styles.usedStatus : ""}`}>{used ? "مستخدمة" : "جديدة"}</span>
+        <span className={\`\${styles.status} \${used ? styles.usedStatus : ""}\`}>{used ? "مستخدمة" : "جديدة"}</span>
         <strong className={styles.eventTitle}>{event.title}</strong>
         <span className={styles.meta}><CalendarDays /> <span>{event.date} · {event.time}</span></span>
         <span className={styles.meta}><UserRound /> <span>{ticket.attendees} {ticket.attendees === 1 ? "شخص" : "أشخاص"}</span></span>
@@ -101,14 +101,26 @@ export default function TicketsPage() {
     };
   }, [selected]);
 
+  const [tickets, setTickets] = useState<TicketItem[]>([]);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/tickets", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((data: TicketItem[]) => {
+        if (active && Array.isArray(data)) setTickets(data);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   const uniqueTickets = useMemo(() => {
     const seen = new Set<string>();
-    return mockTickets.filter((ticket) => {
+    return tickets.filter((ticket) => {
       if (seen.has(ticket.ticketNumber)) return false;
       seen.add(ticket.ticketNumber);
       return true;
     });
-  }, []);
+  }, [tickets]);
   useEffect(() => {
     const requestedTicket = new URLSearchParams(window.location.search).get("ticket");
     if (!requestedTicket) return;
@@ -123,7 +135,7 @@ export default function TicketsPage() {
   const newTickets = uniqueTickets.filter((ticket) => ticket.status === "new");
   const usedTickets = uniqueTickets.filter((ticket) => ticket.status === "used");
   const shownTickets = tab === "new" ? newTickets : usedTickets;
-  const selectedEvent = selected ? ticketEvents.find((event) => event.id === selected.eventId) : null;
+  const selectedEvent = selected?.event ?? null;
   const manualCode = selected ? manualEntryCode(selected.ticketNumber) : "";
   const ticketImageRef = useRef<HTMLElement | null>(null);
 
@@ -230,7 +242,7 @@ export default function TicketsPage() {
             <article className={styles.ticketDocument} ref={ticketImageRef}>
               <header className={styles.ticketDocHeader}>
                 <img className={styles.ticketDocLogo} src="/logo/haddir-logo-print.png" alt="شعار حاضر" />
-                <span className={`${styles.ticketDocStatus} ${selected.status === "used" ? styles.ticketDocUsed : ""}`}>{selected.status === "used" ? "مستخدمة" : "تذكرة صالحة"}</span>
+                <span className={\`\${styles.ticketDocStatus} \${selected.status === "used" ? styles.ticketDocUsed : ""}\`}>{selected.status === "used" ? "مستخدمة" : "تذكرة صالحة"}</span>
               </header>
               <div className={styles.ticketDocDashed} />
               <div className={styles.ticketDocHeading}>
@@ -255,7 +267,7 @@ export default function TicketsPage() {
               </div>
               <p className={styles.ticketDocFooter}>احتفظ بتذكرتك وأبرزها عند الدخول</p>
             </article>
-            <button type="button" className={`${styles.saveTicket} ${saving ? styles.saveTicketSaving : ""} ${saveDone ? styles.saveTicketDone : ""}`} onClick={saveTicketImage} aria-label={saving ? "إلغاء حفظ التذكرة" : saveDone ? "تم حفظ التذكرة" : "حفظ التذكرة كصورة"}>
+            <button type="button" className={\`\${styles.saveTicket} \${saving ? styles.saveTicketSaving : ""} \${saveDone ? styles.saveTicketDone : ""}\`} onClick={saveTicketImage} aria-label={saving ? "إلغاء حفظ التذكرة" : saveDone ? "تم حفظ التذكرة" : "حفظ التذكرة كصورة"}>
               {saving ? <svg className={styles.downloadRing} viewBox="0 0 36 36" aria-hidden="true"><circle className={styles.downloadRingTrack} cx="18" cy="18" r="15.5" /><circle className={styles.downloadRingProgress} cx="18" cy="18" r="15.5" /></svg> : saveDone ? <span className={styles.downloadDoneIcon} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4L19 7" /></svg></span> : <><Download /> <span>حفظ التذكرة كصورة</span></>}
               <span className={styles.saveTicketLive} aria-live="polite">{saving ? "جارٍ حفظ الصورة، اضغط للإلغاء" : saveDone ? "تم حفظ التذكرة" : ""}</span>
             </button>
