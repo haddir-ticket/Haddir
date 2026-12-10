@@ -3,7 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-export type EventItem = { id: number | string; title: string; category: string; date: string; time: string; place: string; price: string; image?: string; paymentMethods: { id: string; bank: string; beneficiary: string; account: string }[]; city: string; venue: string; mapUrl?: string; startDate: string; endDate?: string; startTime: string; endTime?: string; isOngoing: boolean; about: string; ticketTiers: { id: string; name: string; price: number; count?: number }[]; featured: boolean };
+export type EventItem = { id: number | string; title: string; category: string; date: string; time: string; place: string; price: string; image?: string; paymentMethods: { id: string; bank: string; beneficiary: string; account: string }[]; city: string; venue: string; mapUrl?: string; startDate: string; endDate?: string; startTime: string; endTime?: string; isOngoing: boolean; about: string; ticketTiers: { id: string; name: string; price: number; count?: number; remaining?: number }[]; featured: boolean };
 
 export type SupabaseEventItem = Omit<EventItem, "id"> & { id: string };
 export type EventDraft = Omit<EventItem, "id">;
@@ -84,7 +84,7 @@ function formatPrice(value: number) {
   return value <= 0 ? "مجانًا" : `${new Intl.NumberFormat("en-US").format(value)} ج.س`;
 }
 
-function mapEvent(row: EventRow): SupabaseEventItem {
+function mapEvent(row: EventRow, taken?: Map<string, number>): SupabaseEventItem {
   const tiers = [...(row.ticket_tiers ?? [])].sort((a, b) => a.position - b.position);
   const payments = [...(row.payment_methods ?? [])].sort((a, b) => a.position - b.position);
   const cheapest = [...tiers].sort((a, b) => Number(a.price) - Number(b.price))[0];
@@ -117,12 +117,32 @@ function mapEvent(row: EventRow): SupabaseEventItem {
       name: tier.name,
       price: Number(tier.price),
       count: tier.ticket_count ?? undefined,
+      // Capacity minus what is taken, counted the way reserve_booking counts it.
+      remaining: tier.ticket_count == null
+        ? undefined
+        : Math.max(tier.ticket_count - (taken?.get(tier.id) ?? 0), 0),
     })),
     featured: row.featured,
   };
 }
 
 const eventSelect = "*, ticket_tiers(*), payment_methods(*)";
+
+/** Aggregate taken stock per tier. Decorative: a failure must never break a page. */
+async function takenByTier(eventIds: string[]): Promise<Map<string, number>> {
+  const taken = new Map<string, number>();
+  if (!eventIds.length) return taken;
+  try {
+    const { data, error } = await (await getReadClient()).rpc("tier_availability", { p_event_ids: eventIds });
+    if (error) return taken;
+    for (const row of (data ?? []) as { tier_id: string; taken: number }[]) {
+      taken.set(row.tier_id, Number(row.taken) || 0);
+    }
+  } catch {
+    // The availability function may not exist yet; the page still renders.
+  }
+  return taken;
+}
 
 function throwIfError(error: { message: string } | null) {
   if (error) throw new Error(error.message);
@@ -184,20 +204,25 @@ async function replaceChildren(client: ReturnType<typeof getAdminClient>, eventI
 async function fetchAdminEvent(id: string) {
   const { data, error } = await getAdminClient().from("events").select(eventSelect).eq("id", id).single();
   throwIfError(error);
-  return mapEvent(data as unknown as EventRow);
+  const row = data as unknown as EventRow;
+  return mapEvent(row, await takenByTier([row.id]));
 }
 
 export async function listEvents(): Promise<SupabaseEventItem[]> {
   const { data, error } = await (await getReadClient()).from("events").select(eventSelect).order("created_at", { ascending: true }).order("id", { ascending: true });
   throwIfError(error);
-  return ((data ?? []) as unknown as EventRow[]).map(mapEvent);
+  const rows = (data ?? []) as unknown as EventRow[];
+  const taken = await takenByTier(rows.map((row) => row.id));
+  return rows.map((row) => mapEvent(row, taken));
 }
 
 export async function getEvent(id: string | number): Promise<SupabaseEventItem | null> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) return null;
   const { data, error } = await (await getReadClient()).from("events").select(eventSelect).eq("id", String(id)).maybeSingle();
   throwIfError(error);
-  return data ? mapEvent(data as unknown as EventRow) : null;
+  if (!data) return null;
+  const row = data as unknown as EventRow;
+  return mapEvent(row, await takenByTier([row.id]));
 }
 
 export async function createEvent(draft: EventDraft): Promise<SupabaseEventItem> {

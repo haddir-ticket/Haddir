@@ -333,3 +333,27 @@ revoke all on function public.replace_event_tiers(uuid, jsonb) from public, anon
 revoke all on function public.replace_event_payment_methods(uuid, jsonb) from public, anon, authenticated;
 grant execute on function public.replace_event_tiers(uuid, jsonb) to service_role;
 grant execute on function public.replace_event_payment_methods(uuid, jsonb) to service_role;
+
+-- 6. Public availability: capacity minus what is taken, counted exactly the way
+--    reserve_booking counts it (pending + approved). It returns aggregate counts
+--    only, so the anon role can read it without any access to bookings.
+create or replace function public.tier_availability(p_event_ids uuid[])
+returns table (tier_id uuid, capacity int, taken int)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select tt.id,
+         tt.ticket_count,
+         coalesce((
+           select sum(b.quantity)
+           from public.bookings b
+           where b.tier_id = tt.id and b.status in ('pending', 'approved')
+         ), 0)::int
+  from public.ticket_tiers tt
+  where tt.event_id = any(p_event_ids)
+$$;
+
+revoke all on function public.tier_availability(uuid[]) from public;
+grant execute on function public.tier_availability(uuid[]) to anon, authenticated, service_role;

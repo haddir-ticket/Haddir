@@ -205,6 +205,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
               return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { pickedTierRef.current = true; if (active) { quantityCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); return; } setSelectedCategory(ticket.id); countRef.current = 0; setCount(0); }} aria-pressed={active}>
                 <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
                 <strong>{ticket.name}</strong>
+                {typeof ticket.remaining === "number" && <small className={ticket.remaining > 0 ? styles.tierRemaining : `${styles.tierRemaining} ${styles.tierRemainingEmpty}`}>{ticket.remaining > 0 ? `متبقي ${ticket.remaining}` : "نفدت"}</small>}
                 <b>{formatPrice(ticket.price)}</b>
               </button>;
             })}

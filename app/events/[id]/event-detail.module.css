@@ -112,3 +112,6 @@
     opacity: 1 !important;
   }
 }
+
+.tierRemaining{padding:3px 8px;border-radius:999px;background:var(--blue-bright-13);color:var(--blue-bright);font-size:10px;font-weight:800;white-space:nowrap}
+.tierRemainingEmpty{background:#FDE8E7;color:#B42318}
