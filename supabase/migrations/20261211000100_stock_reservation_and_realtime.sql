@@ -190,6 +190,10 @@ grant execute on function public.reject_booking(uuid) to service_role;
 --    grants and policies. anon gets nothing: the anon key is public in the
 --    browser bundle, so an anon grant would stream every booking to anyone.
 
+-- profiles.user_id holds the user's email, lowercased (every write in the app
+-- uses the Google email; see lib/user-role.ts and app/api/bookings/route.ts).
+-- The second branch also matches a Supabase auth uuid, so the lookup survives
+-- either key shape instead of silently returning 'customer'.
 create or replace function public.current_app_role()
 returns text
 language sql
@@ -199,7 +203,10 @@ set search_path = public
 as $$
   select coalesce(
     (select p.role from public.profiles p
-      where p.user_id = lower(coalesce(auth.jwt() ->> 'email', ''))
+      where lower(p.user_id) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      limit 1),
+    (select p.role from public.profiles p
+      where p.user_id = coalesce(auth.jwt() ->> 'sub', '')
       limit 1),
     'customer'
   )
@@ -213,7 +220,7 @@ grant select on public.bookings to authenticated;
 drop policy if exists "dashboard roles read bookings" on public.bookings;
 create policy "dashboard roles read bookings" on public.bookings
   for select to authenticated
-  using (public.current_app_role() in ('owner', 'admin_supervisor', 'event_supervisor'));
+  using (public.current_app_role() in ('owner', 'admin_supervisor', 'event_supervisor', 'admin'));
 
 alter table public.tickets enable row level security;
 grant select on public.tickets to authenticated;
@@ -226,7 +233,7 @@ create policy "customers read their own tickets" on public.tickets
 drop policy if exists "dashboard roles read tickets" on public.tickets;
 create policy "dashboard roles read tickets" on public.tickets
   for select to authenticated
-  using (public.current_app_role() in ('owner', 'admin_supervisor', 'event_supervisor'));
+  using (public.current_app_role() in ('owner', 'admin_supervisor', 'event_supervisor', 'admin'));
 
 do $$
 begin
