@@ -72,8 +72,44 @@ const STYLES = `
 .save{flex:1;height:46px;border:0;border-radius:13px;background:var(--blue-bright);color:#fff;font:inherit;font-size:13px;font-weight:800}
 .save:disabled{opacity:.5}
 .cancel{min-width:96px;height:46px;border:1px solid var(--border-subtle);border-radius:13px;background:var(--page-bg);color:var(--text-primary);font:inherit;font-size:12px;font-weight:800}
-@media(max-width:760px){.top{padding:0 15px}.content{padding:18px 14px}.table th:nth-child(2),.table td:nth-child(2){display:none}.table th,.table td{padding:10px 9px}}
+.cards{display:none;flex-direction:column;gap:10px}
+.card{padding:14px;border:1px solid var(--border-subtle);border-radius:16px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.cardTop{display:flex;align-items:center;gap:8px}
+.cardTop strong{flex:1;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.cardLine{font-size:12px;color:var(--text-muted);overflow-wrap:anywhere}
+.cardAssign{font-size:11px;color:var(--text-muted);line-height:1.7}
+.card .assignBtn{width:100%;height:44px;justify-content:center;font-size:12px}
+.cardEmpty{padding:22px;text-align:center;color:var(--text-muted);font-size:12px;border:1px solid var(--border-subtle);border-radius:16px;background:var(--surface)}
+@media(max-width:900px){
+  .top{padding:0 15px;height:64px}
+  .top h1{font-size:17px}
+  .content{padding:16px 14px 28px}
+  .table{display:none}
+  .cards{display:flex}
+  .toolbar{flex-direction:column;align-items:stretch;gap:9px}
+  .search{width:100%;height:48px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;gap:6px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{height:38px;padding:0 10px;flex:0 0 auto;font-size:11px}
+  .meta{font-size:11px}
+  .pager{gap:14px;margin-top:18px}
+  .pager button{width:52px;height:52px;border-radius:14px}
+  .pager span{font-size:13px}
+  .backdrop{align-items:flex-end;padding:0}
+  .modal{width:100%;max-width:none;max-height:92vh;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+  .modal::before{content:"";display:block;width:44px;height:4px;margin:0 auto 12px;border-radius:99px;background:var(--border-subtle)}
+  .field select{height:48px;font-size:13px}
+  .eventRow{padding:12px 13px;font-size:12px}
+  .save,.cancel{height:50px}
+}
 `;
+
+function assignmentLabel(row: UserRow) {
+  if (!row.assignedCount) return "ما في فعالية مسندة";
+  const shown = row.assignedEvents.join("، ");
+  const extra = row.assignedCount > row.assignedEvents.length ? ` +${row.assignedCount - row.assignedEvents.length}` : "";
+  return `الإسناد: ${shown}${extra}`;
+}
 
 function UsersTable() {
   const [term, setTerm] = useState("");
@@ -177,6 +213,26 @@ function UsersTable() {
             )}
           </tbody>
         </table>
+
+        <div className="cards">
+          {payload?.users.length ? payload.users.map((row) => {
+            const locked = !canChangeRole(payload.actorRole, row.role, row.role);
+            return (
+              <article className="card" key={row.email}>
+                <div className="cardTop">
+                  <strong>{row.name || "بلا اسم"}</strong>
+                  <span className={"roleTag " + row.role}>{ROLE_LABELS[row.role]}</span>
+                </div>
+                <div className="cardLine" dir="ltr">{row.phone || "—"}</div>
+                <div className="cardLine" dir="ltr">{row.email}</div>
+                <div className="cardAssign">{assignmentLabel(row)}</div>
+                <button type="button" className="assignBtn" disabled={locked} onClick={() => { setNotice(""); setTarget(row); }}>
+                  <UserCog size={15} /> تعيين دور
+                </button>
+              </article>
+            );
+          }) : <p className="cardEmpty">{loading ? "جارٍ التحميل…" : "ما في حساب يطابق البحث."}</p>}
+        </div>
 
         <div className="pager">
           <button type="button" aria-label="الصفحة السابقة" disabled={!payload || payload.page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><ChevronRight size={18} /></button>
