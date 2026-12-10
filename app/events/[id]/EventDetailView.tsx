@@ -97,10 +97,10 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
   const stepCount = (direction: -1 | 1) => {
     if (!selectedTicket) return;
     const value = countRef.current;
-    const next = Math.max(0, Math.min(5, value + direction));
+    const next = Math.max(0, Math.min(maxCount, value + direction));
     countRef.current = next;
     setCount(next);
-    if (next === value || next === 0 || next === 5) setBumpTick((tick) => tick + 1);
+    if (next === value || next === 0 || next === maxCount) setBumpTick((tick) => tick + 1);
   };
 
   const scheduleHoldStep = () => {
@@ -147,6 +147,11 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
 
 
   const selectedTicket = tiers.find((ticket) => ticket.id === selectedCategory);
+  // The stepper can never ask for more than the tier has left, and never more
+  // than the 5-per-booking limit. The server still checks capacity on its own.
+  const maxCount = selectedTicket && typeof selectedTicket.remaining === "number"
+    ? Math.min(5, Math.max(0, selectedTicket.remaining))
+    : 5;
   const mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(event.place);
 
   const shareEvent = async () => {
@@ -202,7 +207,8 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
           <div className={styles.ticketList}>
             {tiers.map((ticket) => {
               const active = selectedCategory === ticket.id;
-              return <button type="button" key={ticket.id} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}`} onClick={() => { pickedTierRef.current = true; if (active) { quantityCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); return; } setSelectedCategory(ticket.id); countRef.current = 0; setCount(0); }} aria-pressed={active}>
+              const soldOut = typeof ticket.remaining === "number" && ticket.remaining <= 0;
+              return <button type="button" key={ticket.id} disabled={soldOut} aria-disabled={soldOut} className={`${styles.ticketOption} ${active ? styles.ticketSelected : ""}${soldOut ? " " + styles.ticketSoldOut : ""}`} onClick={() => { if (soldOut) return; pickedTierRef.current = true; if (active) { quantityCardRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); return; } setSelectedCategory(ticket.id); countRef.current = 0; setCount(0); }} aria-pressed={active}>
                 <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
                 <strong>{ticket.name}</strong>
                 {typeof ticket.remaining === "number" && <small className={ticket.remaining > 0 ? styles.tierRemaining : `${styles.tierRemaining} ${styles.tierRemainingEmpty}`}>{ticket.remaining > 0 ? `متبقي ${ticket.remaining}` : "نفدت"}</small>}
@@ -222,7 +228,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
               aria-label="عدد التذاكر"
               tabIndex={0}
               aria-valuemin={0}
-              aria-valuemax={5}
+              aria-valuemax={maxCount}
               aria-valuenow={count}
               onKeyDown={onCounterKeyDown}
             >
@@ -232,13 +238,13 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
               </span>
               <span className={styles.counterAccessibleValue}>{count}</span>
             </strong>
-            <button type="button" onPointerDown={(event) => startHold(1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(1); }} disabled={!selectedTicket || count >= 5} aria-label="زيادة العدد">+</button>
+            <button type="button" onPointerDown={(event) => startHold(1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(1); }} disabled={!selectedTicket || count >= maxCount} aria-label="زيادة العدد">+</button>
           </div>
           {selectedTicket && <div className={styles.total}><span>الإجمالي</span><strong key={`${selectedTicket.id}-${count}`} className={styles.totalAmount}>{formatPrice(selectedTicket.price * count)}</strong></div>}
         </section>
       </div>
 
-      <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ tierId: selectedTicket.id, count: String(count) }); startNavigation(); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
+      <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 && count <= maxCount ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0 || count > maxCount} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ tierId: selectedTicket.id, count: String(count) }); startNavigation(); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
       </main>
     </>
   );
