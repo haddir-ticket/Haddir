@@ -1,0 +1,1741 @@
+diff --git a/app/admin/bookings/page.tsx b/app/admin/bookings/page.tsx
+index 26bff16..8196fac 100644
+--- a/app/admin/bookings/page.tsx
++++ b/app/admin/bookings/page.tsx
+@@ -38,5 +38,5 @@ return <main className="bookings" dir="rtl"><header className="top"><button clas
+ 
+ 
+ export default function AdminBookingsPage(){
+-  return <AdminAccessGate><AdminBookingsContent /></AdminAccessGate>;
++  return <AdminAccessGate scope="bookings"><AdminBookingsContent /></AdminAccessGate>;
+ }
+diff --git a/app/admin/events/page.tsx b/app/admin/events/page.tsx
+index 1c9c830..042b68a 100644
+--- a/app/admin/events/page.tsx
++++ b/app/admin/events/page.tsx
+@@ -1,4 +1,5 @@
+ "use client";
++import { useLiveRefresh } from "@/lib/use-live-refresh";
+ import { useEffect, useRef, useState } from "react";
+ import AdminAccessGate from "@/components/AdminAccessGate";
+ import { ArrowLeft, Plus, Pencil, Trash2, CalendarDays, MapPin, Banknote, CreditCard, X, Check, AlertTriangle, Upload } from "lucide-react";
+@@ -21,6 +22,8 @@ function AdminEventsContent(){
+  const [requestError,setRequestError]=useState("");
+  const [retry,setRetry]=useState<(()=>void)|null>(null);
+  const loadEvents=async()=>{setLoading(true);setRequestError("");setRetry(null);try{const response=await fetch("/api/admin/events");if(!response.ok)throw new Error();setEvents(await response.json());}catch{setRequestError("تعذّر تحميل الفعاليات");setRetry(()=>loadEvents);}finally{setLoading(false);}};
++const refreshEventsQuiet=async()=>{try{const response=await fetch("/api/admin/events",{cache:"no-store"});if(!response.ok)return;const data=await response.json();if(Array.isArray(data))setEvents(data);}catch{}};
++useLiveRefresh(refreshEventsQuiet);
+  useEffect(()=>{void loadEvents();},[]);
+  const [form,setForm]=useState<Draft|null>(null);
+  const [editingId,setEditingId]=useState<string|null>(null);
+@@ -36,8 +39,10 @@ function AdminEventsContent(){
+  const openEdit=(event:EventItem)=>{setEditingId(event.id);setForm({...event,paymentMethods:event.paymentMethods.map(m=>({...m})),ticketTiers:event.ticketTiers.map(t=>({...t})),mapUrl:event.mapUrl||undefined,endDate:event.endDate||undefined,endTime:event.endTime||undefined});setMethodDraft(null);setMethodIndex(null);setError("");setImageMeta(null);setTierPrices(Object.fromEntries(event.ticketTiers.map(t=>[t.id,String(t.price)])));};
+  const closeForm=()=>{setForm(null);setEditingId(null);setMethodDraft(null);setMethodIndex(null);setError("");setImageMeta(null);setTierPrices({});};
+  const updateTier=(id:string,patch:Partial<EventItem["ticketTiers"][number]>)=>{if(form)setForm({...form,ticketTiers:form.ticketTiers.map(t=>t.id===id?{...t,...patch}:t)});};
+- const chooseImage=async(file?:File)=>{if(!file||!form)return;if(!["image/png","image/jpeg"].includes(file.type)){setError("يرجى اختيار صورة بصيغة PNG أو JPG.");return;}if(file.size>5*1024*1024){setError("حجم الصورة يجب ألا يتجاوز 5 ميجابايت.");return;}try{const source=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(source.width,source.height));const width=Math.round(source.width*scale),height=Math.round(source.height*scale);const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");if(!ctx)throw new Error("canvas");ctx.drawImage(source,0,0,width,height);source.close();const data=canvas.toDataURL("image/webp",0.8);setForm({...form,image:data});setImageMeta({name:file.name,width,height,bytes:Math.round((data.length-data.indexOf(",")-1)*3/4)});setError("");}catch{setError("تعذر معالجة الصورة. جرّب صورة أخرى.");}};
++ const [imageUploading,setImageUploading]=useState(false);
++ const chooseImage=async(file?:File)=>{if(!file||!form)return;if(!["image/png","image/jpeg"].includes(file.type)){setError("يرجى اختيار صورة بصيغة PNG أو JPG.");return;}if(file.size>5*1024*1024){setError("حجم الصورة يجب ألا يتجاوز 5 ميجابايت.");return;}setImageUploading(true);setError("");try{const source=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(source.width,source.height));const width=Math.round(source.width*scale),height=Math.round(source.height*scale);const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;const ctx=canvas.getContext("2d");if(!ctx)throw new Error("canvas");ctx.drawImage(source,0,0,width,height);source.close();const blob=await new Promise<Blob|null>((resolve)=>canvas.toBlob(resolve,"image/webp",0.8));if(!blob)throw new Error("blob");const body=new FormData();body.append("image",new File([blob],"event.webp",{type:"image/webp"}));const response=await fetch("/api/admin/events/image",{method:"POST",body});const payload=await response.json().catch(()=>({}));if(!response.ok||typeof payload.url!=="string"){setError(typeof payload.error==="string"?payload.error:"تعذر رفع الصورة. جرّب صورة أخرى.");return;}setForm({...form,image:payload.url});setImageMeta({name:file.name,width,height,bytes:blob.size});}catch{setError("تعذر رفع الصورة. جرّب صورة أخرى.");}finally{setImageUploading(false);}};
+  const saveEvent=async()=>{if(!form)return;
++ if(imageUploading){setError("انتظر حتى ينتهي رفع الصورة.");return;}
+  if(!form.title.trim()){setError("يرجى إدخال اسم الفعالية.");return;}
+  if(!form.category.trim()){setError("يرجى كتابة تصنيف الفعالية.");return;}
+  if(!form.image&&editingId===null){setError("يرجى رفع صورة الفعالية.");return;}
+@@ -75,7 +80,7 @@ function AdminEventsContent(){
+  <div className="formScroll"><div className="fields">
+  <section className="formSection full"><h3>اسم الفعالية</h3><div className="sectionBody"><label className="field"><span>اسم الفعالية <b className="required">*</b></span><input value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="اسم الفعالية" required/></label></div></section>
+  <section className="formSection full"><h3>التصنيف</h3><div className="sectionBody"><label className="field"><span>التصنيف <b className="required">*</b></span><input list="haddir-categories" value={form.category} onChange={e=>setForm({...form,category:e.target.value})} placeholder="اكتب التصنيف أو اختر من المقترحات"/><datalist id="haddir-categories">{suggestedCategories.map(c=><option key={c} value={c}/>)}</datalist></label></div></section>
+- <section className="formSection full"><h3>صورة الفعالية</h3><div className="sectionBody"><input ref={fileRef} className="fileInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={e=>chooseImage(e.target.files?.[0])}/>{form.image?<div className="imagePreview"><img src={form.image} alt="معاينة صورة الفعالية"/><div className="imageDetails"><strong>{imageMeta?.name||"الصورة الحالية"}</strong><span>{imageMeta?`${imageMeta.width} × ${imageMeta.height} px · ${(imageMeta.bytes/1024).toFixed(0)} KB`:"WebP"}</span><div className="imageActions"><button type="button" onClick={()=>fileRef.current?.click()}>تغيير</button><button type="button" className="removeImage" onClick={()=>{setForm({...form,image:""});setImageMeta(null);if(fileRef.current)fileRef.current.value="";}}>حذف</button></div></div></div>:<button type="button" className="uploadBox" onClick={()=>fileRef.current?.click()}><Upload size={20}/><strong>اختر صورة</strong><span>PNG أو JPG · تحويل تلقائي إلى WebP · حتى 5 ميجابايت</span></button>}</div></section>
++ <section className="formSection full"><h3>صورة الفعالية</h3><div className="sectionBody"><input ref={fileRef} className="fileInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" onChange={e=>chooseImage(e.target.files?.[0])}/>{form.image?<div className="imagePreview"><img src={form.image} alt="معاينة صورة الفعالية"/><div className="imageDetails"><strong>{imageMeta?.name||"الصورة الحالية"}</strong><span>{imageMeta?`${imageMeta.width} × ${imageMeta.height} px · ${(imageMeta.bytes/1024).toFixed(0)} KB`:"WebP"}</span><div className="imageActions"><button type="button" onClick={()=>fileRef.current?.click()}>تغيير</button><button type="button" className="removeImage" onClick={()=>{setForm({...form,image:""});setImageMeta(null);if(fileRef.current)fileRef.current.value="";}}>حذف</button></div></div></div>:<button type="button" className="uploadBox" onClick={()=>fileRef.current?.click()}><Upload size={20}/><strong>اختر صورة</strong><span>{imageUploading?"جارٍ رفع الصورة…":"PNG أو JPG · تحويل تلقائي إلى WebP · حتى 5 ميجابايت"}</span></button>}</div></section>
+  <section className="formSection full"><h3>المكان</h3><div className="sectionBody twoCols"><label className="field"><span>المدينة <b className="required">*</b></span><input value={form.city} onChange={e=>setForm({...form,city:e.target.value})} placeholder="المدينة"/></label><label className="field"><span>المكان (اسم المكان) <b className="required">*</b></span><input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})} placeholder="اسم المكان"/></label><label className="field full"><span>رابط الموقع على خرائط قوقل</span><input dir="ltr" className="ltrInput" value={form.mapUrl||""} onChange={e=>setForm({...form,mapUrl:e.target.value})} placeholder="https://maps.google.com/"/></label></div></section>
+  <section className="formSection full"><h3>الزمان</h3><div className="sectionBody twoCols"><label className="field"><span>تاريخ البداية <b className="required">*</b></span><input type="date" value={form.startDate} onChange={e=>setForm({...form,startDate:e.target.value})}/></label><label className={`field endField ${form.isOngoing?"dimmed":""}`}><span>تاريخ النهاية</span><input type="date" disabled={form.isOngoing} value={form.isOngoing?"":form.endDate||""} onChange={e=>setForm({...form,endDate:e.target.value||undefined})}/></label><label className="field"><span>ساعة البداية <b className="required">*</b></span><input type="time" value={form.startTime} onChange={e=>setForm({...form,startTime:e.target.value})}/></label><label className={`field endField ${form.isOngoing?"dimmed":""}`}><span>ساعة النهاية</span><input type="time" disabled={form.isOngoing} value={form.isOngoing?"":form.endTime||""} onChange={e=>setForm({...form,endTime:e.target.value||undefined})}/></label><label className="ongoingToggle full"><input type="checkbox" checked={form.isOngoing} onChange={e=>setForm({...form,isOngoing:e.target.checked,endDate:e.target.checked?undefined:form.endDate,endTime:e.target.checked?undefined:form.endTime})}/><span>الفعالية مستمرة</span></label></div></section>
+  <section className="formSection full"><h3>عن الفعالية</h3><div className="sectionBody"><label className="field"><span>نبذة عن الفعالية <b className="required">*</b></span><textarea value={form.about} onChange={e=>setForm({...form,about:e.target.value})} placeholder="اكتب نبذة عن الفعالية..." rows={4}/></label></div></section></div>
+diff --git a/app/admin/page.tsx b/app/admin/page.tsx
+index 3726c25..75ff2b0 100644
+--- a/app/admin/page.tsx
++++ b/app/admin/page.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { useLiveRefresh } from "@/lib/use-live-refresh";
+ import { useEffect, useState } from "react";
+ import { signOut, useSession } from "next-auth/react";
+ import Link from "next/link";
+@@ -27,6 +28,8 @@ export default function AdminPage() {
+   const [drawerOpen, setDrawerOpen] = useState(false);
+   const { status } = useSession();
+   const [permission, setPermission] = useState<"checking" | "allowed" | "denied">("checking");
++  const [liveTick, setLiveTick] = useState(0);
++  useLiveRefresh(() => setLiveTick((value) => value + 1));
+ 
+   useEffect(() => {
+     if (status !== "authenticated") return;
+@@ -91,7 +94,7 @@ export default function AdminPage() {
+         if (current) setOverview({ events: 0, upcoming: 0, bookings: 0, pending: 0, confirmed: 0, revenue: 0, recent: [] });
+       });
+     return () => { current = false; };
+-  }, [permission]);
++  }, [permission, liveTick]);
+ 
+   useEffect(() => {
+     const syncSection = () => setActive(window.location.hash.slice(1) || "home");
+@@ -208,7 +211,7 @@ export default function AdminPage() {
+         <aside className="rail" aria-label="التنقل الجانبي">
+           <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /><span className="brandStatus">لوحة الإدارة</span></div>
+           <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon }) => (
+-            <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
++            <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : id === "users-roles" ? "/admin/users" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
+               <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{id === "bookings" && overview && overview.pending > 0 ? <span className="navBadge">{overview.pending}</span> : null}{active === id && <span className="activeMark" />}
+             </a>))}</nav>
+           <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
+@@ -251,7 +254,7 @@ export default function AdminPage() {
+         <div className="drawerHeader"><strong>لوحة الإدارة</strong><button type="button" className="drawerClose" onClick={() => setDrawerOpen(false)} aria-label="إغلاق القائمة"><X size={19} /></button></div>
+         <div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div>
+         <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon }) => (
+-          <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
++          <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : id === "users-roles" ? "/admin/users" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
+             <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{id === "bookings" && overview && overview.pending > 0 ? <span className="navBadge">{overview.pending}</span> : null}{active === id && <span className="activeMark" />}
+           </a>))}</nav>
+         <div className="railBottom"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
+diff --git a/app/admin/users/page.tsx b/app/admin/users/page.tsx
+new file mode 100644
+index 0000000..484463a
+--- /dev/null
++++ b/app/admin/users/page.tsx
+@@ -0,0 +1,155 @@
++"use client";
++
++import { useCallback, useEffect, useState } from "react";
++import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
++
++import AdminAccessGate from "@/components/AdminAccessGate";
++import { ROLE_LABELS, USER_ROLES, canChangeRole, type UserRole } from "@/lib/roles";
++
++type UserRow = { email: string; name: string | null; role: UserRole; phone: string | null };
++type Payload = { users: UserRow[]; actorRole: UserRole };
++
++const STYLES = `
++.users{min-height:100vh;background:var(--page-bg);color:var(--text-primary);padding-bottom:40px}
++.top{height:76px;display:flex;align-items:center;gap:14px;padding:0 28px;background:var(--surface);border-bottom:1px solid var(--border-subtle)}
++.top h1{font-size:20px;margin:0;flex:1;font-weight:800}
++.iconBtn{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface);color:var(--text-primary)}
++.actor{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--blue-bright);background:var(--blue-bright-13);border-radius:99px;padding:7px 11px}
++.content{max-width:900px;margin:auto;padding:28px}
++.state{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted)}
++.notice{margin:0 0 14px;padding:10px 13px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface);font-size:12px}
++.list{display:flex;flex-direction:column;gap:10px}
++.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border-subtle);border-radius:16px;background:var(--surface)}
++.who{display:flex;flex-direction:column;gap:4px;min-width:0}
++.who strong{font-size:13px;overflow:hidden;text-overflow:ellipsis}
++.who small{font-size:11px;color:var(--text-muted)}
++.chip{font-size:11px;font-weight:800;padding:5px 9px;border-radius:8px;background:var(--glass-bg);color:var(--text-muted);white-space:nowrap}
++.chip.owner,.chip.admin_supervisor{background:var(--blue-bright-13);color:var(--blue-bright)}
++.control{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-muted)}
++.control select{height:36px;padding:0 10px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:12px}
++.control select:disabled{opacity:.55;cursor:not-allowed}
++.locked{grid-column:1/-1;font-size:10px;color:var(--favorite-red)}
++.foot{margin-top:18px;font-size:11px;color:var(--text-muted);line-height:1.9}
++@media(max-width:620px){.top{padding:0 15px}.content{padding:18px 14px}.row{grid-template-columns:1fr;gap:8px}.control{justify-content:space-between}}
++`;
++
++function UsersAndRoles() {
++  const [payload, setPayload] = useState<Payload | null>(null);
++  const [error, setError] = useState("");
++  const [notice, setNotice] = useState("");
++  const [busy, setBusy] = useState<string | null>(null);
++
++  const load = useCallback(async () => {
++    const response = await fetch("/api/admin/users", { cache: "no-store" });
++    if (!response.ok) {
++      setError(response.status === 403 ? "ما عندك صلاحية" : "تعذر تحميل المستخدمين");
++      return;
++    }
++    setError("");
++    setPayload((await response.json()) as Payload);
++  }, []);
++
++  useEffect(() => {
++    void load();
++  }, [load]);
++
++  const changeRole = async (row: UserRow, nextRole: UserRole) => {
++    if (!payload) return;
++    if (!canChangeRole(payload.actorRole, row.role, nextRole)) {
++      setNotice("المشرف الاداري ما يقدر يغيّر دور المالك.");
++      return;
++    }
++    setBusy(row.email);
++    setNotice("");
++    const response = await fetch("/api/admin/users", {
++      method: "PATCH",
++      headers: { "content-type": "application/json" },
++      body: JSON.stringify({ email: row.email, role: nextRole }),
++    });
++    const result = (await response.json().catch(() => ({}))) as { error?: string };
++    setBusy(null);
++    if (!response.ok) {
++      setNotice(result.error || "تعذر تحديث الدور.");
++      return;
++    }
++    setNotice(`تم تحديث دور ${row.email} إلى ${ROLE_LABELS[nextRole]}.`);
++    await load();
++  };
++
++  return (
++    <main className="users" dir="rtl">
++      <style>{STYLES}</style>
++      <header className="top">
++        <a className="iconBtn" href="/admin" aria-label="رجوع">
++          <ArrowLeft size={20} />
++        </a>
++        <h1>المستخدمون والأدوار</h1>
++        {payload ? (
++          <span className="actor">
++            <ShieldCheck size={14} />
++            {ROLE_LABELS[payload.actorRole]}
++          </span>
++        ) : null}
++      </header>
++      <div className="content">
++        {error ? <p className="state">{error}</p> : null}
++        {!error && !payload ? (
++          <p className="state">
++            <Loader2 size={16} />
++            جارٍ التحميل…
++          </p>
++        ) : null}
++        {notice ? (
++          <p className="notice" role="status">
++            {notice}
++          </p>
++        ) : null}
++        {payload && !payload.users.length ? <p className="state">ما في مستخدمين بعد.</p> : null}
++        {payload && payload.users.length ? (
++          <div className="list">
++            {payload.users.map((row) => {
++              const locked = !canChangeRole(payload.actorRole, row.role, row.role);
++              return (
++                <article className="row" key={row.email}>
++                  <div className="who">
++                    <strong>{row.name || <span dir="ltr">{row.email}</span>}</strong>
++                    <small dir="ltr">{row.name ? row.email : "الاسم غير مسجّل"}</small>
++                    <small dir="ltr">{row.phone || "بلا رقم"}</small>
++                  </div>
++                  <span className={"chip " + row.role}>{ROLE_LABELS[row.role]}</span>
++                  <label className="control">
++                    <span>الدور</span>
++                    <select
++                      value={row.role}
++                      disabled={locked || busy === row.email}
++                      onChange={(event) => void changeRole(row, event.target.value as UserRole)}
++                      aria-label={"دور " + row.email}
++                    >
++                      {USER_ROLES.map((role) => (
++                        <option key={role} value={role}>
++                          {ROLE_LABELS[role]}
++                        </option>
++                      ))}
++                    </select>
++                  </label>
++                  {locked ? <small className="locked">دور المالك محمي من المشرف الاداري</small> : null}
++                </article>
++              );
++            })}
++          </div>
++        ) : null}
++        <p className="foot">
++          أي حساب جديد يُسجّل كمستخدم عادي حتى يغيّر المالك أو المشرف الاداري دوره من هنا.
++        </p>
++      </div>
++    </main>
++  );
++}
++
++export default function UsersAndRolesPage() {
++  return (
++    <AdminAccessGate>
++      <UsersAndRoles />
++    </AdminAccessGate>
++  );
++}
+diff --git a/app/api/admin/authorization/route.ts b/app/api/admin/authorization/route.ts
+index c912b1a..ae3d73b 100644
+--- a/app/api/admin/authorization/route.ts
++++ b/app/api/admin/authorization/route.ts
+@@ -1,8 +1,10 @@
+ import { NextResponse } from "next/server";
+-import { isCurrentUserAdmin } from "@/lib/admin-authorization";
++import { isCurrentUserAdmin, isCurrentUserBookingsReviewer } from "@/lib/admin-authorization";
+ 
+-export async function GET() {
+-  const allowed = await isCurrentUserAdmin();
++export async function GET(request: Request) {
++  const scope = new URL(request.url).searchParams.get("scope");
++  const allowed =
++    scope === "bookings" ? await isCurrentUserBookingsReviewer() : await isCurrentUserAdmin();
+   return NextResponse.json(
+     { allowed },
+     {
+diff --git a/app/api/admin/bookings/route.ts b/app/api/admin/bookings/route.ts
+index 69d4c4b..75db8d1 100644
+--- a/app/api/admin/bookings/route.ts
++++ b/app/api/admin/bookings/route.ts
+@@ -1,4 +1,4 @@
+-import { isCurrentUserAdmin } from "@/lib/admin-authorization";
++import { isCurrentUserBookingsReviewer } from "@/lib/admin-authorization";
+ import { createClient } from "@supabase/supabase-js";
+ import { NextResponse } from "next/server";
+ 
+@@ -22,7 +22,7 @@ function formatDate(value: string) {
+ }
+ 
+ export async function GET() {
+-  if (!(await isCurrentUserAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  if (!(await isCurrentUserBookingsReviewer())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+   try {
+     const supabase = getAdminSupabase();
+     const { data, error } = await supabase
+@@ -68,7 +68,7 @@ export async function GET() {
+ }
+ 
+ export async function PATCH(request: Request) {
+-  if (!(await isCurrentUserAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  if (!(await isCurrentUserBookingsReviewer())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+   let body: unknown;
+   try {
+     body = await request.json();
+diff --git a/app/api/admin/events/image/route.ts b/app/api/admin/events/image/route.ts
+new file mode 100644
+index 0000000..6a5d6c3
+--- /dev/null
++++ b/app/api/admin/events/image/route.ts
+@@ -0,0 +1,53 @@
++import { randomUUID } from "node:crypto";
++
++import { createClient } from "@supabase/supabase-js";
++import { NextResponse } from "next/server";
++
++import { isCurrentUserAdmin } from "@/lib/admin-authorization";
++
++const BUCKET = "event-images";
++const MAX_BYTES = 5 * 1024 * 1024;
++const ALLOWED_TYPES = ["image/webp", "image/png", "image/jpeg"];
++
++export async function POST(request: Request) {
++  if (!(await isCurrentUserAdmin())) {
++    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
++  }
++
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
++  if (!url || !key) {
++    return NextResponse.json({ error: "تعذر رفع الصورة" }, { status: 500 });
++  }
++
++  const form = await request.formData().catch(() => null);
++  const file = form?.get("image");
++  if (!(file instanceof File)) {
++    return NextResponse.json({ error: "لم يتم اختيار صورة" }, { status: 400 });
++  }
++  if (file.size > MAX_BYTES) {
++    return NextResponse.json({ error: "حجم الصورة يجب ألا يتجاوز 5 ميجابايت" }, { status: 400 });
++  }
++  if (!ALLOWED_TYPES.includes(file.type)) {
++    return NextResponse.json({ error: "صيغة الصورة غير مدعومة" }, { status: 400 });
++  }
++
++  const supabase = createClient(url, key, {
++    auth: { autoRefreshToken: false, persistSession: false },
++  });
++
++  const extension = file.type === "image/png" ? "png" : file.type === "image/jpeg" ? "jpg" : "webp";
++  const objectPath = `${randomUUID()}.${extension}`;
++  const bytes = Buffer.from(await file.arrayBuffer());
++
++  const { error } = await supabase.storage
++    .from(BUCKET)
++    .upload(objectPath, bytes, { contentType: file.type, upsert: false, cacheControl: "31536000" });
++
++  if (error) {
++    return NextResponse.json({ error: "تعذر رفع الصورة، حاول مرة أخرى" }, { status: 500 });
++  }
++
++  const { data } = supabase.storage.from(BUCKET).getPublicUrl(objectPath);
++  return NextResponse.json({ url: data.publicUrl }, { status: 201 });
++}
+diff --git a/app/api/admin/users/route.ts b/app/api/admin/users/route.ts
+new file mode 100644
+index 0000000..6decd29
+--- /dev/null
++++ b/app/api/admin/users/route.ts
+@@ -0,0 +1,115 @@
++import { createClient } from "@supabase/supabase-js";
++import { NextResponse } from "next/server";
++
++import { getCurrentUserRole } from "@/lib/admin-authorization";
++import { canChangeRole, canUseDashboard, isUserRole, type UserRole } from "@/lib/roles";
++
++function getAdminSupabase() {
++  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
++  if (!url || !key) throw new Error("Missing server-side Supabase configuration.");
++  return createClient(url, key, {
++    auth: { autoRefreshToken: false, persistSession: false },
++  });
++}
++
++export async function GET() {
++  const actorRole = await getCurrentUserRole();
++  if (!canUseDashboard(actorRole)) {
++    return NextResponse.json({ error: "ما عندك صلاحية" }, { status: 403 });
++  }
++
++  try {
++    const supabase = getAdminSupabase();
++    const { data, error } = await supabase
++      .from("profiles")
++      .select("user_id, role, phone, full_name")
++      .order("user_id", { ascending: true });
++
++    if (error) throw error;
++
++    // profiles.full_name is the source of truth once it is filled. Before that
++    // the only stored name is the one a person typed on a booking, so use the
++    // most recent one per email as a fallback.
++    const { data: bookingRows } = await supabase
++      .from("bookings")
++      .select("user_email, user_name, created_at")
++      .order("created_at", { ascending: false });
++
++    const nameByEmail = new Map<string, string>();
++    for (const row of bookingRows ?? []) {
++      const email = String(row.user_email ?? "").trim().toLowerCase();
++      const name = String(row.user_name ?? "").trim();
++      if (email && name && !nameByEmail.has(email)) nameByEmail.set(email, name);
++    }
++
++    const users = (data ?? []).map((row) => {
++      const email = String(row.user_id ?? "");
++      const storedName = String(row.full_name ?? "").trim();
++      return {
++        email,
++        name: storedName || nameByEmail.get(email.trim().toLowerCase()) || null,
++        role: (row.role === "admin" ? "owner" : row.role) as UserRole,
++        phone: row.phone ?? null,
++      };
++    });
++
++    return NextResponse.json(
++      { users, actorRole },
++      { headers: { "Cache-Control": "no-store" } },
++    );
++  } catch {
++    return NextResponse.json({ error: "تعذر تحميل المستخدمين" }, { status: 500 });
++  }
++}
++
++export async function PATCH(request: Request) {
++  const actorRole = await getCurrentUserRole();
++  if (!canUseDashboard(actorRole)) {
++    return NextResponse.json({ error: "ما عندك صلاحية" }, { status: 403 });
++  }
++
++  let body: { email?: unknown; role?: unknown };
++  try {
++    body = (await request.json()) as { email?: unknown; role?: unknown };
++  } catch {
++    return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
++  }
++
++  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
++  const nextRole = body.role;
++  if (!email || !isUserRole(nextRole)) {
++    return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
++  }
++
++  try {
++    const supabase = getAdminSupabase();
++    const { data: existing, error: readError } = await supabase
++      .from("profiles")
++      .select("role")
++      .eq("user_id", email)
++      .maybeSingle();
++
++    if (readError) throw readError;
++    if (!existing) return NextResponse.json({ error: "ما لقينا هذا المستخدم" }, { status: 404 });
++
++    const currentRole = (existing.role === "admin" ? "owner" : existing.role) as UserRole;
++    if (!canChangeRole(actorRole, currentRole, nextRole)) {
++      return NextResponse.json(
++        { error: "المشرف الاداري ما يقدر يغيّر دور المالك" },
++        { status: 403 },
++      );
++    }
++
++    const { error: writeError } = await supabase
++      .from("profiles")
++      .update({ role: nextRole })
++      .eq("user_id", email);
++
++    if (writeError) throw writeError;
++
++    return NextResponse.json({ email, role: nextRole }, { headers: { "Cache-Control": "no-store" } });
++  } catch {
++    return NextResponse.json({ error: "تعذر تحديث الدور" }, { status: 500 });
++  }
++}
+diff --git a/app/events/[id]/EventDetailView.tsx b/app/events/[id]/EventDetailView.tsx
+index 72ba524..f410a3e 100644
+--- a/app/events/[id]/EventDetailView.tsx
++++ b/app/events/[id]/EventDetailView.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { startNavigation } from "@/lib/navigation-signal";
+ import { useEffect, useRef, useState } from "react";
+ import { useSession } from "next-auth/react";
+ import { useRouter } from "next/navigation";
+@@ -168,7 +169,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
+           {event.image ? <img className={styles.heroImage} src={event.image} alt={event.title} /> : <div className={styles.heroArtwork} aria-hidden="true"><span>HADDIR</span><b>{String(number).padStart(2, "0")}</b></div>}
+           <div className={styles.heroShade} />
+           <div className={styles.heroActions} style={{ top: "calc(16px + env(safe-area-inset-top))" }}>
+-            <button type="button" className={styles.heroButton} onClick={() => router.replace("/")} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
++            <button type="button" className={styles.heroButton} onClick={() => { startNavigation(); router.replace("/"); }} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
+             <div className={styles.heroActionGroup}>
+               <button type="button" className={styles.heroButton} onClick={shareEvent} aria-label="مشاركة الفعالية"><EventIcon name="share" /></button>
+               <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""} ${favoriteOff ? styles.favoriteOff : ""}`} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (favorite) { setFavoriteOff(true); window.setTimeout(() => setFavoriteOff(false), 180); } else { setFavoriteOff(false); } const nextFavorites = toggleFavorite(event.id); setFavorite(nextFavorites.includes(event.id)); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} />{favorite && <><span className={styles.favoriteRing} aria-hidden="true" /><span className={styles.favoriteSparks} aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span></>}</button>
+@@ -236,7 +237,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
+         </section>
+       </div>
+ 
+-      <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ tierId: selectedTicket.id, count: String(count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
++      <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ tierId: selectedTicket.id, count: String(count) }); startNavigation(); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
+       </main>
+     </>
+   );
+diff --git a/app/events/[id]/page.tsx b/app/events/[id]/page.tsx
+index 8fa102b..bb9c93a 100644
+--- a/app/events/[id]/page.tsx
++++ b/app/events/[id]/page.tsx
+@@ -1,7 +1,33 @@
++import type { Metadata } from "next";
+ import { notFound } from "next/navigation";
+ import { listEvents } from "@/lib/events";
+ import EventDetailView from "./EventDetailView";
+ export const dynamic = "force-dynamic";
++
++export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
++  const { id } = await params;
++  const events = await listEvents();
++  const event = events.find((item) => item.id === id);
++  if (!event) return { title: "الفعالية غير موجودة" };
++  const summary = [event.date, event.time, event.place].filter(Boolean).join(" · ");
++  const image = event.image && event.image.startsWith("http") ? event.image : undefined;
++  return {
++    title: event.title,
++    description: summary,
++    openGraph: {
++      title: event.title,
++      description: summary,
++      type: "article",
++      images: image ? [{ url: image }] : undefined,
++    },
++    twitter: {
++      card: image ? "summary_large_image" : "summary",
++      title: event.title,
++      description: summary,
++      images: image ? [image] : undefined,
++    },
++  };
++}
+ export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
+   const { id } = await params;
+   const events = await listEvents();
+diff --git a/app/events/[id]/pay/PayView.tsx b/app/events/[id]/pay/PayView.tsx
+index 02aaa35..f320999 100644
+--- a/app/events/[id]/pay/PayView.tsx
++++ b/app/events/[id]/pay/PayView.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { startNavigation } from "@/lib/navigation-signal";
+ import { useEffect, useState } from "react";
+ import { signIn, useSession } from "next-auth/react";
+ import { useRouter } from "next/navigation";
+@@ -94,7 +95,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
+   return (
+     <main className={styles.page} dir="rtl">
+       <header className={styles.topBar}>
+-        <button type="button" className={styles.backButton} onClick={() => router.push(`/events/${event.id}`)} aria-label="العودة إلى تفاصيل الفعالية">
++        <button type="button" className={styles.backButton} onClick={() => { startNavigation(); router.push(`/events/${event.id}`); }} aria-label="العودة إلى تفاصيل الفعالية">
+           <ArrowRight aria-hidden="true" />
+         </button>
+         <h1>إتمام الحجز</h1>
+diff --git a/app/events/[id]/pay/PaymentSuccessDialog.tsx b/app/events/[id]/pay/PaymentSuccessDialog.tsx
+index 4076822..af49424 100644
+--- a/app/events/[id]/pay/PaymentSuccessDialog.tsx
++++ b/app/events/[id]/pay/PaymentSuccessDialog.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ import { CheckCircle2 } from "lucide-react";
+-import HourglassLoader from "./HourglassLoader";
++import HourglassLoader from "@/components/HourglassLoader";
+ import styles from "./pay.module.css";
+ 
+ type Props = { onClose: () => void; isLoading: boolean; bookingNo: string };
+diff --git a/app/events/[id]/pay/pay.module.css b/app/events/[id]/pay/pay.module.css
+index 16303b8..4ebf97a 100644
+--- a/app/events/[id]/pay/pay.module.css
++++ b/app/events/[id]/pay/pay.module.css
+@@ -71,23 +71,5 @@
+ @media(min-width:600px){.confirmButton{left:24px;right:24px;width:calc(100% - 48px)}}
+ @media(prefers-reduced-motion:reduce){.loadingSpinner{animation-duration:1400ms}}
+ 
+-.hourglassWrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:118px;color:var(--blue-deep)}
+-.sandTurn{display:block;position:relative;width:var(--size);aspect-ratio:1;color:currentColor;--size:72px;--period:1.1s;animation:flip var(--period) cubic-bezier(.6,0,.3,1) infinite}
+-.cap{position:absolute;left:24%;right:24%;height:7%;border-radius:100px;background:currentColor}
+-.capTop{top:14%}
+-.capBottom{bottom:14%}
+-.bulb{position:absolute;left:29%;right:29%;height:29%;background:currentColor;opacity:.2}
+-.bulbTop{top:21%;clip-path:polygon(0 0,100% 0,58% 100%,42% 100%)}
+-.bulbBottom{bottom:21%;clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
+-.sand{position:absolute;left:33%;right:33%;background:currentColor}
+-.sandTop{top:23%;height:25%;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:bottom;animation:drain var(--period) linear infinite}
+-.sandBottom{bottom:21%;height:25%;clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:bottom;animation:fill var(--period) linear infinite}
+-.stream{position:absolute;left:49%;width:2%;top:49%;height:28%;background:currentColor;animation:streamFade var(--period) linear infinite}
+ .paymentLoadingText{margin:0!important;color:var(--text-primary)!important;font-size:14px!important;font-weight:700}
+-:root[data-theme="dark"] .hourglassWrap{color:var(--ticket-sky)}
+-@keyframes drain{0%{transform:scale(1)}70%,100%{transform:scale(0)}}
+-@keyframes fill{0%{transform:scale(0)}70%,100%{transform:scale(1)}}
+-@keyframes streamFade{0%,68%{opacity:.8}70%,100%{opacity:0}}
+-@keyframes flip{0%,72%{transform:rotate(0)}100%{transform:rotate(.5turn)}}
+-@media(prefers-reduced-motion:reduce){.sandTurn,.sandTurn *{animation-play-state:paused!important}}
+ 
+diff --git a/app/help/page.tsx b/app/help/page.tsx
+index 98fb400..16acd7d 100644
+--- a/app/help/page.tsx
++++ b/app/help/page.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { startNavigation } from "@/lib/navigation-signal";
+ import { useState } from "react";
+ import { useRouter } from "next/navigation";
+ import { ArrowRight, ChevronDown, Facebook, Music2, Mail } from "lucide-react";
+@@ -20,7 +21,7 @@ export default function HelpPage() {
+   return (
+     <main className={styles.page} dir="rtl">
+       <header className={styles.header}>
+-        <button type="button" className={styles.backButton} onClick={() => router.push("/")} aria-label="العودة للرئيسية">
++        <button type="button" className={styles.backButton} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية">
+           <ArrowRight aria-hidden="true" />
+           <span>العودة للرئيسية</span>
+         </button>
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 06aabf9..af0676d 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -9,6 +9,21 @@ import AuthSessionProvider from "@/components/AuthSessionProvider";
+ export const metadata: Metadata = {
+   title: "حاضر — اكتشف فعاليات السودان",
+   description: "منصة حجز تذاكر الفعاليات في السودان، الأولى من نوعها. احجز تذكرتك من تلفونك في دقايق.",
++  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://haddir.net"),
++  openGraph: {
++    type: "website",
++    siteName: "حاضر",
++    locale: "ar_SD",
++    title: "حاضر — اكتشف فعاليات السودان",
++    description: "منصة حجز تذاكر الفعاليات في السودان، الأولى من نوعها. احجز تذكرتك من تلفونك في دقايق.",
++    images: [{ url: "/logo/haddir-logo-light.png", width: 1200, height: 270, alt: "حاضر" }],
++  },
++  twitter: {
++    card: "summary_large_image",
++    title: "حاضر — اكتشف فعاليات السودان",
++    description: "منصة حجز تذاكر الفعاليات في السودان، الأولى من نوعها. احجز تذكرتك من تلفونك في دقايق.",
++    images: ["/logo/haddir-logo-light.png"],
++  },
+   manifest: "/manifest.webmanifest",
+   applicationName: "حاضر",
+   appleWebApp: {
+diff --git a/app/loading.tsx b/app/loading.tsx
+new file mode 100644
+index 0000000..8a9c660
+--- /dev/null
++++ b/app/loading.tsx
+@@ -0,0 +1,11 @@
++import HourglassLoader from "@/components/HourglassLoader";
++import styles from "@/components/NavigationProgress.module.css";
++
++export default function Loading() {
++  return (
++    <div className={styles.routeLoading} role="status" aria-label="جارٍ التحميل">
++      <HourglassLoader size={64} />
++      <p className={styles.label}>جارٍ التحميل…</p>
++    </div>
++  );
++}
+diff --git a/app/notifications/page.tsx b/app/notifications/page.tsx
+index bc14b37..e55fa1b 100644
+--- a/app/notifications/page.tsx
++++ b/app/notifications/page.tsx
+@@ -1,5 +1,7 @@
+ "use client";
+ 
++import { startNavigation } from "@/lib/navigation-signal";
++import { useLiveRefresh } from "@/lib/use-live-refresh";
+ import { useEffect, useMemo, useState } from "react";
+ import { useSession } from "next-auth/react";
+ import { useRouter } from "next/navigation";
+@@ -46,6 +48,8 @@ export default function NotificationsPage() {
+   const { data: session } = useSession();
+   const [notices, setNotices] = useState<Notice[]>([]);
+   const [tab, setTab] = useState<"unread" | "read">("unread");
++  const [liveTick, setLiveTick] = useState(0);
++  useLiveRefresh(() => setLiveTick((value) => value + 1));
+   const unreadCount = notices.filter((notice) => notice.unread).length;
+   const visibleNotices = useMemo(() => notices.filter((notice) => tab === "unread" ? notice.unread : !notice.unread), [notices, tab]);
+ 
+@@ -81,7 +85,7 @@ export default function NotificationsPage() {
+       })
+       .catch(() => {});
+     return () => { active = false; };
+-  }, [session?.user]);
++  }, [session?.user, liveTick]);
+ 
+   useEffect(() => {
+     window.dispatchEvent(new CustomEvent("haddir:unread-notifications", { detail: unreadCount }));
+@@ -112,13 +116,14 @@ export default function NotificationsPage() {
+   };
+   const openAccepted = (notice: Notice) => {
+     if (notice.unread) setNotices((current) => current.map((item) => item.id === notice.id ? { ...item, unread: false } : item));
+-    router.push(notice.ticket ? "/tickets?ticket=" + encodeURIComponent(notice.ticket) : "/tickets");
++    startNavigation();
++      router.push(notice.ticket ? "/tickets?ticket=" + encodeURIComponent(notice.ticket) : "/tickets");
+   };
+ 
+   return <main className={styles.notificationsPage} dir="rtl">
+     {!session?.user ? <div className={styles.notificationsEmpty}><p>ستظهر الإشعارات هنا بعد تسجيل الدخول</p></div> : <>
+     <header className={styles.notificationsHeader}>
+-      <button type="button" className={styles.notificationBack} onClick={() => router.push("/")} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /><span>العودة للرئيسية</span></button>
++      <button type="button" className={styles.notificationBack} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /><span>العودة للرئيسية</span></button>
+       <h1>الإشعارات</h1>
+     </header>
+     <div className={styles.notificationsTools}>
+diff --git a/app/tickets/page.tsx b/app/tickets/page.tsx
+index 088e056..8a76b32 100644
+--- a/app/tickets/page.tsx
++++ b/app/tickets/page.tsx
+@@ -1,11 +1,13 @@
+ "use client";
+ 
++import { useLiveRefresh } from "@/lib/use-live-refresh";
+ import { useEffect, useMemo, useRef, useState } from "react";
+ import Link from "next/link";
+ import { CalendarDays, Ticket as TicketIcon, UserRound, X, Download } from "lucide-react";
+ import { toBlob } from "html-to-image";
+ type TicketEvent = { title: string; date: string; time: string; place: string; image?: string };
+ type TicketItem = { ticketNumber: string; status: "new" | "used"; attendees: number; event: TicketEvent };
++import { qrMatrix } from "@/lib/qr";
+ import styles from "./tickets.module.css";
+ 
+ type TicketTab = "new" | "used";
+@@ -36,24 +38,19 @@ function manualEntryCode(ticketNumber: string) {
+ function formatManualCode(code: string) { return `${code.slice(0, 4)} ${code.slice(4, 7)} ${code.slice(7)}`; }
+ 
+ function TicketQr({ value }: { value: string }) {
+-  const cells = useMemo(() => {
+-    let seed = [...value].reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) >>> 0, 17);
+-    return Array.from({ length: 25 * 25 }, (_, index) => {
+-      seed = (seed * 1664525 + 1013904223) >>> 0;
+-      const x = index % 25;
+-      const y = Math.floor(index / 25);
+-      const finder = (fx: number, fy: number) => {
+-        const dx = x - fx, dy = y - fy;
+-        if (dx < 0 || dx > 6 || dy < 0 || dy > 6) return null;
+-        return dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
+-      };
+-      const f = finder(0, 0) ?? finder(18, 0) ?? finder(0, 18);
+-      return f === null ? (seed & 3) === 0 : f;
+-    });
++  const code = useMemo(() => {
++    const modules = qrMatrix(value);
++    let path = "";
++    for (let row = 0; row < modules.length; row++) {
++      for (let col = 0; col < modules.length; col++) {
++        if (modules[row][col]) path += "M" + col + " " + row + "h1v1h-1z";
++      }
++    }
++    return { path, size: modules.length };
+   }, [value]);
+-  return <svg className={styles.qr} viewBox="0 0 25 25" role="img" aria-label="رمز QR تجريبي للتذكرة">
+-    <rect width="25" height="25" fill="var(--white)" />
+-    {cells.map((on, i) => on ? <rect key={i} x={i % 25} y={Math.floor(i / 25)} width="1" height="1" fill="var(--navy)" /> : null)}
++  return <svg className={styles.qr} viewBox={"0 0 " + code.size + " " + code.size} role="img" aria-label="رمز QR للتذكرة" shapeRendering="crispEdges">
++    <rect width={code.size} height={code.size} fill="var(--white)" />
++    <path d={code.path} fill="var(--navy)" />
+   </svg>;
+ }
+ 
+@@ -102,6 +99,8 @@ export default function TicketsPage() {
+   }, [selected]);
+ 
+   const [tickets, setTickets] = useState<TicketItem[]>([]);
++  const [liveTick, setLiveTick] = useState(0);
++  useLiveRefresh(() => setLiveTick((value) => value + 1));
+   useEffect(() => {
+     let active = true;
+     fetch("/api/tickets", { cache: "no-store" })
+@@ -111,7 +110,7 @@ export default function TicketsPage() {
+       })
+       .catch(() => {});
+     return () => { active = false; };
+-  }, []);
++  }, [liveTick]);
+ 
+   const uniqueTickets = useMemo(() => {
+     const seen = new Set<string>();
+@@ -251,13 +250,12 @@ export default function TicketsPage() {
+               </div>
+               <div className={styles.ticketDetailsGrid}>
+                 <div><span>رقم الحجز</span><b dir="ltr">{selected.ticketNumber}</b></div>
+-                <div><span>نوع التذكرة</span><b>تذكرة عامة (معاينة)</b></div>
++                <div><span>نوع التذكرة</span><b>تذكرة عامة</b></div>
+                 <div><span>الموقع</span><b>{selectedEvent.place}</b></div>
+                 <div><span>التاريخ</span><b>{selectedEvent.date} · {selectedEvent.time}</b></div>
+                 <div><span>عدد الأشخاص</span><b>{selected.attendees} {selected.attendees === 1 ? "شخص" : "أشخاص"}</b></div>
+               </div>
+               <TicketQr value={selected.ticketNumber} />
+-              <p className={styles.ticketDocQrNote}>رمز معاينة — غير صالح للمسح أو الدخول</p>
+               <p className={styles.ticketDocScanNote}>امسح الرمز للتحقق من التذكرة، أو أدخل الكود يدوياً عند البوابة</p>
+               <div className={styles.ticketDocCode}>
+                 <span>كود الدخول · 10 أرقام</span>
+diff --git a/components/AdminAccessGate.tsx b/components/AdminAccessGate.tsx
+index f289842..e7ee376 100644
+--- a/components/AdminAccessGate.tsx
++++ b/components/AdminAccessGate.tsx
+@@ -6,7 +6,7 @@ import { signOut, useSession } from "next-auth/react";
+ 
+ type Permission = "checking" | "allowed" | "denied";
+ 
+-export default function AdminAccessGate({ children }: { children: ReactNode }) {
++export default function AdminAccessGate({ children, scope }: { children: ReactNode; scope?: "admin" | "bookings" }) {
+   const { status } = useSession();
+   const [permission, setPermission] = useState<Permission>("checking");
+ 
+@@ -22,7 +22,8 @@ export default function AdminAccessGate({ children }: { children: ReactNode }) {
+ 
+     let current = true;
+     setPermission("checking");
+-    fetch("/api/admin/authorization", { cache: "no-store" })
++    const authorizationUrl = scope === "bookings" ? "/api/admin/authorization?scope=bookings" : "/api/admin/authorization";
++    fetch(authorizationUrl, { cache: "no-store" })
+       .then(async (response) => {
+         if (!response.ok) throw new Error("Unauthorized");
+         return response.json() as Promise<{ allowed?: boolean }>;
+@@ -35,7 +36,7 @@ export default function AdminAccessGate({ children }: { children: ReactNode }) {
+       });
+ 
+     return () => { current = false; };
+-  }, [status]);
++  }, [status, scope]);
+ 
+   if (status === "loading" || permission === "checking") return null;
+   if (status !== "authenticated" || permission !== "allowed") {
+diff --git a/components/AppShell.tsx b/components/AppShell.tsx
+index d8f4d2b..fcb86a5 100644
+--- a/components/AppShell.tsx
++++ b/components/AppShell.tsx
+@@ -1,5 +1,7 @@
+ "use client";
+ 
++import { startNavigation } from "@/lib/navigation-signal";
++import NavigationProgress from "./NavigationProgress";
+ import { useEffect, useRef, useState } from "react";
+ import Link from "next/link";
+ import { usePathname, useRouter } from "next/navigation";
+@@ -122,11 +124,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
+ 
+   return <>
+     <GoogleSignInPrompt />
++    <NavigationProgress />
+     {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={styles.header} dir="rtl">
+       {pathname === "/" ? <>
+         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
+         <img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" />
+-        <div className={styles.headerActions}><button type="button" className={`${styles.headerIcon} ${unreadNotifications > 0 ? styles.notificationsUnread : ""}`} aria-label={unreadNotifications > 0 ? "الإشعارات، لديك إشعارات غير مقروءة" : "الإشعارات"} onClick={() => router.push("/notifications")}><span className={styles.notificationBell}><Bell /></span>{unreadNotifications > 0 && <span className={styles.notificationDot} aria-hidden="true" />}</button><button
++        <div className={styles.headerActions}>{session?.user && <button type="button" className={`${styles.headerIcon} ${unreadNotifications > 0 ? styles.notificationsUnread : ""}`} aria-label={unreadNotifications > 0 ? "الإشعارات، لديك إشعارات غير مقروءة" : "الإشعارات"} onClick={() => { startNavigation(); router.push("/notifications"); }}><span className={styles.notificationBell}><Bell /></span>{unreadNotifications > 0 && <span className={styles.notificationDot} aria-hidden="true" />}</button>}<button
+           type="button"
+           className={`${styles.headerIcon} ${styles.themeToggle}`}
+           onClick={() => {
+diff --git a/components/HaddirDrawer.tsx b/components/HaddirDrawer.tsx
+index 8448a17..9749fec 100644
+--- a/components/HaddirDrawer.tsx
++++ b/components/HaddirDrawer.tsx
+@@ -1,5 +1,7 @@
+ 'use client';
+ 
++import { startNavigation } from "@/lib/navigation-signal";
++import { ROLE_WORKSPACE_ENTRY } from "@/lib/roles";
+ import { useEffect, useRef, useState } from "react";
+ import { createPortal } from "react-dom";
+ import { useRouter } from "next/navigation";
+@@ -38,7 +40,7 @@ export default function HaddirDrawer() {
+   const router = useRouter();
+   const { data: session } = useSession();
+   const visibleMenuItems = session?.user ? menuItems : menuItems.filter(({ href }) => href === "/help");
+-  const canManageEvents = session?.user?.role === "organizer" || session?.user?.role === "admin";
++  const workspaceEntry = session?.user ? ROLE_WORKSPACE_ENTRY[session.user.role] : undefined;
+   const [drawer, setDrawer] = useState(false);
+   const [drawerClosing, setDrawerClosing] = useState(false);
+   const drawerTouchStartX = useRef<number | null>(null);
+@@ -105,10 +107,10 @@ export default function HaddirDrawer() {
+         {!session?.user && <div className={s.drawerIntro}><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p></div>}
+         <GoogleSignInButton />
+         <div className={s.drawerGroup}>
+-          {visibleMenuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
++          {visibleMenuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); startNavigation(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
+         </div>
+-        {canManageEvents && <div className={s.drawerGroup}>
+-          <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${menuItems.length * 40}ms` } as React.CSSProperties}><CalendarCheck />إدارة فعالياتي<Sparkles className={s.linkArrow} /></button>
++        {workspaceEntry && <div className={s.drawerGroup}>
++          <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${menuItems.length * 40}ms` } as React.CSSProperties} onClick={() => { closeDrawer(); startNavigation(); router.push(workspaceEntry.href); }}><CalendarCheck />{workspaceEntry.label}<Sparkles className={s.linkArrow} /></button>
+         </div>}
+         {session?.user && <button type="button" className={`${s.drawerLink} ${s.drawerItem}`} style={{ background: "var(--favorite-red-soft-12)", color: "var(--favorite-red)", margin: "4px 0 10px", "--stagger": `${(menuItems.length + 1) * 40}ms` } as React.CSSProperties} onClick={() => signOut()}><LogOut style={{ color: "var(--favorite-red)" }} />تسجيل الخروج</button>}
+         <div className={s.drawerUtilityLinks}>
+diff --git a/components/HaddirHome.module.css b/components/HaddirHome.module.css
+index acd8ef6..a976858 100644
+--- a/components/HaddirHome.module.css
++++ b/components/HaddirHome.module.css
+@@ -14,6 +14,8 @@
+ .heading>a{font-size:12px}
+ .feature{position:relative;min-height:320px;border-radius:26px;overflow:hidden;background:linear-gradient(140deg,var(--blue-bright),var(--blue-deep) 55%,var(--navy));color:var(--white);padding:16px;display:flex;flex-direction:column;justify-content:space-between}
+ .featureContent{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column;pointer-events:none;will-change:transform,opacity}
++.featureImage{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
++.featureShade{position:absolute;inset:0;width:100%;height:100%;background:linear-gradient(180deg,var(--ticket-scrim) 0%,var(--black-18) 45%,var(--hero-scrim-strong) 100%)}
+ .featureContentEnter{animation:featureSlideEnter 450ms cubic-bezier(.22,1,.36,1) both}
+ .featureContentExit{animation:featureSlideExit 450ms cubic-bezier(.22,1,.36,1) both}
+ .featureEnterNext{--feature-enter-x:-24px}.featureEnterPrevious{--feature-enter-x:24px}
+@@ -188,6 +190,7 @@ html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}.trendDot::befor
+ 
+ /* Task 22: increase event card height while preserving the existing design */
+ .list{padding-bottom:calc(76px + env(safe-area-inset-bottom));display:grid;gap:16px}
++.listEmpty{margin:0;padding:22px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--border-subtle);color:var(--text-muted);font-size:12px;text-align:center}
+ .event{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;background:var(--surface);border:1px solid var(--navy-06);border-radius:20px;padding:18px;box-shadow:0 3px 12px var(--navy-07);color:var(--text-primary);text-decoration:none;transition:transform 140ms ease,box-shadow 140ms ease;min-width:0;min-height:150px;align-items:stretch;position:relative}
+ .thumb{width:120px;height:auto;min-height:120px;aspect-ratio:1 / 1;align-self:stretch;border-radius:16px;background:linear-gradient(145deg,var(--blue-bright),var(--blue-deep) 55%,var(--navy));position:relative;overflow:hidden;color:var(--white);display:grid;place-items:center;isolation:isolate}
+ .eventInfo{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;direction:rtl;text-align:right}
+diff --git a/components/HaddirHome.tsx b/components/HaddirHome.tsx
+index eb0fda5..6d25e59 100644
+--- a/components/HaddirHome.tsx
++++ b/components/HaddirHome.tsx
+@@ -1,5 +1,6 @@
+ 'use client';
+ 
++import { startNavigation } from "@/lib/navigation-signal";
+ import { useCallback, useEffect, useRef, useState } from "react";
+ import { useRouter } from "next/navigation";
+ import {
+@@ -102,7 +103,8 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] })
+     resumeTimer.current = setTimeout(() => setPaused(false), 3500);
+   };
+ 
+-  const items = events.filter((e) => (e.title + e.category + e.place).includes(query));
++  const featureIds = featureEvents.map((event) => event.id);
++  const items = events.filter((e) => !featureIds.includes(e.id) && (e.title + e.category + e.place).includes(query));
+   const current = featureEvents[slide];
+   if (!current) return <><main className={s.page} dir="rtl"><p style={{ padding: "64px 24px", textAlign: "center", color: "var(--text-muted)" }}>لا توجد فعاليات حالياً</p></main><HaddirDrawer /></>;
+ 
+@@ -125,10 +127,12 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] })
+           aria-label="الفعاليات الرائجة"
+           role="link"
+           tabIndex={0}
+-          onClick={() => router.push(`/events/${current.id}`)}
+-          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); router.push(`/events/${current.id}`); } }}
++          onClick={() => { startNavigation(); router.push(`/events/${current.id}`); }}
++          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); startNavigation(); router.push(`/events/${current.id}`); } }}
+         >
+           <div key={`current-${slide}`} className={`${s.featureContent} ${slideAnimating ? s.featureContentEnter : ""} ${slideDirection === "next" ? s.featureEnterNext : s.featureEnterPrevious}`}>
++            {current.image && <img className={s.featureImage} src={current.image} alt="" aria-hidden="true" />}
++            {current.image && <div className={s.featureShade} aria-hidden="true" />}
+             <div className={s.art}><span>Haddir / حاضر</span><b>0{slide + 1}</b></div>
+             <div className={s.featureText}>
+               <label>{current.category}</label>
+@@ -139,6 +143,8 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] })
+             </div>
+           </div>
+           {slideAnimating && previousSlideIndex !== null && <div className={`${s.featureContent} ${s.featureContentExit} ${slideDirection === "next" ? s.featureExitNext : s.featureExitPrevious}`} aria-hidden="true">
++            {featureEvents[previousSlideIndex].image && <img className={s.featureImage} src={featureEvents[previousSlideIndex].image} alt="" aria-hidden="true" />}
++            {featureEvents[previousSlideIndex].image && <div className={s.featureShade} aria-hidden="true" />}
+             <div className={s.art}><span>Haddir / حاضر</span><b>0{previousSlideIndex + 1}</b></div>
+             <div className={s.featureText}>
+               <label>{featureEvents[previousSlideIndex].category}</label>
+@@ -165,6 +171,7 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] })
+ 
+       <section id="events">
+         <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
++        {items.length === 0 && <p className={s.listEmpty}>كل الفعاليات معروضة في الأعلى</p>}
+         <div className={s.list}>
+           {items.map((e) => <EventCard key={e.id} event={e} index={events.indexOf(e) + 1} />)}
+         </div>      </section>
+diff --git a/components/HourglassLoader.module.css b/components/HourglassLoader.module.css
+new file mode 100644
+index 0000000..2f04695
+--- /dev/null
++++ b/components/HourglassLoader.module.css
+@@ -0,0 +1,19 @@
++.hourglassWrap{--hourglass-size:72px;--hourglass-period:1.1s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:118px;color:var(--blue-deep)}
++.sandTurn{display:block;position:relative;width:var(--hourglass-size);aspect-ratio:1;color:currentColor;animation:hourglassFlip var(--hourglass-period) cubic-bezier(.6,0,.3,1) infinite}
++.cap{position:absolute;left:24%;right:24%;height:7%;border-radius:100px;background:currentColor}
++.capTop{top:14%}
++.capBottom{bottom:14%}
++.bulb{position:absolute;left:29%;right:29%;height:29%;background:currentColor;opacity:.2}
++.bulbTop{top:21%;clip-path:polygon(0 0,100% 0,58% 100%,42% 100%)}
++.bulbBottom{bottom:21%;clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
++.sand{position:absolute;left:33%;right:33%;background:currentColor}
++.sandTop{top:23%;height:25%;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:bottom;animation:hourglassDrain var(--hourglass-period) linear infinite}
++.sandBottom{bottom:21%;height:25%;clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:bottom;animation:hourglassFill var(--hourglass-period) linear infinite}
++.stream{position:absolute;left:49%;width:2%;top:49%;height:28%;background:currentColor;animation:hourglassStreamFade var(--hourglass-period) linear infinite}
++.label{margin:0;color:var(--text-primary);font-size:14px;font-weight:700}
++:root[data-theme="dark"] .hourglassWrap{color:var(--ticket-sky)}
++@keyframes hourglassDrain{0%{transform:scale(1)}70%,100%{transform:scale(0)}}
++@keyframes hourglassFill{0%{transform:scale(0)}70%,100%{transform:scale(1)}}
++@keyframes hourglassStreamFade{0%,68%{opacity:.8}70%,100%{opacity:0}}
++@keyframes hourglassFlip{0%,72%{transform:rotate(0)}100%{transform:rotate(.5turn)}}
++@media(prefers-reduced-motion:reduce){.sandTurn,.sandTurn *{animation-play-state:paused!important}}
+diff --git a/components/HourglassLoader.tsx b/components/HourglassLoader.tsx
+new file mode 100644
+index 0000000..29a99ec
+--- /dev/null
++++ b/components/HourglassLoader.tsx
+@@ -0,0 +1,65 @@
++"use client";
++
++/*
++Source and license: Original by UI Moments · MIT
++
++MIT License
++
++Copyright (c) 2026 guanmo-ai
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in
++all copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++*/
++
++import type { CSSProperties } from "react";
++
++import styles from "./HourglassLoader.module.css";
++
++type HourglassLoaderProps = {
++  label?: string;
++  size?: number;
++  ariaLabel?: string;
++};
++
++export default function HourglassLoader({
++  label,
++  size = 72,
++  ariaLabel = "جارٍ التحميل",
++}: HourglassLoaderProps) {
++  const sizeStyle = { "--hourglass-size": `${size}px` } as CSSProperties;
++
++  return (
++    <div
++      className={styles.hourglassWrap}
++      style={sizeStyle}
++      role="status"
++      aria-label={ariaLabel}
++    >
++      <span className={styles.sandTurn} aria-hidden="true">
++        <span className={`${styles.cap} ${styles.capTop}`} />
++        <span className={`${styles.cap} ${styles.capBottom}`} />
++        <span className={`${styles.bulb} ${styles.bulbTop}`} />
++        <span className={`${styles.bulb} ${styles.bulbBottom}`} />
++        <span className={`${styles.sand} ${styles.sandTop}`} />
++        <span className={`${styles.sand} ${styles.sandBottom}`} />
++        <span className={styles.stream} />
++      </span>
++      {label ? <p className={styles.label}>{label}</p> : null}
++    </div>
++  );
++}
+diff --git a/components/LegalPage.tsx b/components/LegalPage.tsx
+index f72334b..5a612be 100644
+--- a/components/LegalPage.tsx
++++ b/components/LegalPage.tsx
+@@ -1,5 +1,6 @@
+ "use client";
+ 
++import { startNavigation } from "@/lib/navigation-signal";
+ import { ArrowRight } from "lucide-react";
+ import { useRouter } from "next/navigation";
+ import styles from "./LegalPage.module.css";
+@@ -15,7 +16,7 @@ export default function LegalPage({ title, entries }: LegalPageProps) {
+   return (
+     <main className={styles.page} dir="rtl">
+       <header className={styles.header}>
+-        <button type="button" className={styles.backButton} onClick={() => router.push("/")} aria-label="العودة للرئيسية">
++        <button type="button" className={styles.backButton} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية">
+           <ArrowRight aria-hidden="true" />
+           <span>العودة للرئيسية</span>
+         </button>
+diff --git a/components/NavigationProgress.module.css b/components/NavigationProgress.module.css
+new file mode 100644
+index 0000000..7a64475
+--- /dev/null
++++ b/components/NavigationProgress.module.css
+@@ -0,0 +1,6 @@
++.layer{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:var(--black-50);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);animation:navOverlayIn 140ms ease-out}
++.card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:20px 28px;border-radius:22px;background:var(--surface);border:1px solid var(--border-subtle);box-shadow:0 20px 60px var(--black-30)}
++.label{margin:0;font-size:13px;font-weight:700;color:var(--text-primary)}
++.routeLoading{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
++@keyframes navOverlayIn{from{opacity:0}to{opacity:1}}
++@media(prefers-reduced-motion:reduce){.layer{animation:none}}
+diff --git a/components/NavigationProgress.tsx b/components/NavigationProgress.tsx
+new file mode 100644
+index 0000000..b044cc7
+--- /dev/null
++++ b/components/NavigationProgress.tsx
+@@ -0,0 +1,63 @@
++"use client";
++
++import { useEffect, useState } from "react";
++import { usePathname } from "next/navigation";
++
++import { NAVIGATING_EVENT } from "@/lib/navigation-signal";
++import HourglassLoader from "./HourglassLoader";
++import styles from "./NavigationProgress.module.css";
++
++const FAILSAFE_MS = 8000;
++
++export default function NavigationProgress() {
++  const pathname = usePathname();
++  const [navigating, setNavigating] = useState(false);
++
++  // The new route is mounted: drop the overlay.
++  useEffect(() => {
++    setNavigating(false);
++  }, [pathname]);
++
++  useEffect(() => {
++    let timer: ReturnType<typeof setTimeout> | undefined;
++
++    const start = () => {
++      if (timer) clearTimeout(timer);
++      setNavigating(true);
++      timer = setTimeout(() => setNavigating(false), FAILSAFE_MS);
++    };
++
++    const onClick = (event: MouseEvent) => {
++      if (event.defaultPrevented || event.button !== 0) return;
++      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
++      const target = event.target as Element | null;
++      const anchor = target?.closest?.("a[href]");
++      if (!anchor) return;
++      const href = anchor.getAttribute("href");
++      if (!href || !href.startsWith("/") || href.startsWith("//")) return;
++      const linkTarget = anchor.getAttribute("target");
++      if (linkTarget && linkTarget !== "_self") return;
++      if (href.split("#")[0] === window.location.pathname) return;
++      start();
++    };
++
++    document.addEventListener("click", onClick, true);
++    window.addEventListener(NAVIGATING_EVENT, start);
++    return () => {
++      document.removeEventListener("click", onClick, true);
++      window.removeEventListener(NAVIGATING_EVENT, start);
++      if (timer) clearTimeout(timer);
++    };
++  }, []);
++
++  if (!navigating) return null;
++
++  return (
++    <div className={styles.layer} role="presentation">
++      <div className={styles.card}>
++        <HourglassLoader size={64} />
++        <p className={styles.label}>جارٍ التحميل…</p>
++      </div>
++    </div>
++  );
++}
+diff --git a/data/admin-bookings-store.ts b/data/admin-bookings-store.ts
+index 389fe99..4da3d02 100644
+--- a/data/admin-bookings-store.ts
++++ b/data/admin-bookings-store.ts
+@@ -1,5 +1,6 @@
+ "use client";
+ import { useEffect, useSyncExternalStore } from "react";
++import { useLiveRefresh } from "@/lib/use-live-refresh";
+ 
+ export type AdminBooking = {
+   dbId: string;
+@@ -54,6 +55,7 @@ export function useAdminBookings() {
+       initialized = false;
+     });
+   }, []);
++  useLiveRefresh(refreshAdminBookings);
+   return snapshot;
+ }
+ 
+diff --git a/lib/admin-authorization.ts b/lib/admin-authorization.ts
+index 7ec77e9..cf5ef26 100644
+--- a/lib/admin-authorization.ts
++++ b/lib/admin-authorization.ts
+@@ -1,9 +1,21 @@
+ import { auth } from "@/auth";
+-import { getProfileRole } from "@/lib/user-role";
++import { canUseDashboard } from "@/lib/roles";
++import { getProfileRole, type UserRole } from "@/lib/user-role";
+ 
+-export async function isCurrentUserAdmin(): Promise<boolean> {
++export async function getCurrentUserRole(): Promise<UserRole | null> {
+   const session = await auth();
+   const email = session?.user?.email?.trim().toLowerCase();
+-  if (!email) return false;
+-  return (await getProfileRole(email)) === "admin";
++  if (!email) return null;
++  return getProfileRole(email);
++}
++
++/** The dashboard belongs to the owner and the administrative supervisor. */
++export async function isCurrentUserAdmin(): Promise<boolean> {
++  return canUseDashboard(await getCurrentUserRole());
++}
++
++/** The bookings review screen is for the dashboard roles and the event supervisor. */
++export async function isCurrentUserBookingsReviewer(): Promise<boolean> {
++  const role = await getCurrentUserRole();
++  return canUseDashboard(role) || role === "event_supervisor";
+ }
+diff --git a/lib/navigation-signal.ts b/lib/navigation-signal.ts
+new file mode 100644
+index 0000000..7264765
+--- /dev/null
++++ b/lib/navigation-signal.ts
+@@ -0,0 +1,11 @@
++export const NAVIGATING_EVENT = "haddir:navigating";
++
++/**
++ * Raises the app-wide loading overlay. Call it immediately before a navigation
++ * that starts from a button or a clickable card (plain links are picked up
++ * automatically).
++ */
++export function startNavigation() {
++  if (typeof window === "undefined") return;
++  window.dispatchEvent(new CustomEvent(NAVIGATING_EVENT));
++}
+diff --git a/lib/qr.ts b/lib/qr.ts
+new file mode 100644
+index 0000000..fea9e29
+--- /dev/null
++++ b/lib/qr.ts
+@@ -0,0 +1,282 @@
++// Minimal QR Code encoder: byte mode, error correction level L, versions 1-5.
++// No dependencies. Returns rows of modules, true = dark.
++
++const ECC_PER_BLOCK: number[] = [0, 7, 10, 15, 20, 26];
++const DATA_CODEWORDS: number[] = [0, 19, 34, 55, 80, 108];
++
++const EXP: number[] = [];
++const LOG: number[] = [];
++
++(function buildTables() {
++  let x = 1;
++  for (let i = 0; i < 255; i++) {
++    EXP[i] = x;
++    LOG[x] = i;
++    x = x << 1;
++    if ((x & 0x100) !== 0) x = x ^ 0x11d;
++  }
++  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
++})();
++
++function gfMul(a: number, b: number): number {
++  if (a === 0 || b === 0) return 0;
++  return EXP[LOG[a] + LOG[b]];
++}
++
++function rsEcc(data: number[], degree: number): number[] {
++  let gen: number[] = [1];
++  for (let i = 0; i < degree; i++) {
++    const next: number[] = new Array(gen.length + 1).fill(0);
++    for (let j = 0; j < gen.length; j++) {
++      next[j] ^= gen[j];
++      next[j + 1] ^= gfMul(gen[j], EXP[i]);
++    }
++    gen = next;
++  }
++  const rem: number[] = new Array(degree).fill(0);
++  for (const byte of data) {
++    const factor = byte ^ rem[0];
++    rem.shift();
++    rem.push(0);
++    for (let i = 0; i < degree; i++) rem[i] ^= gfMul(gen[i + 1], factor);
++  }
++  return rem;
++}
++
++function buildCodewords(bytes: number[], version: number): number[] {
++  const capacityBits = DATA_CODEWORDS[version] * 8;
++  const bits: number[] = [];
++  const push = (value: number, length: number) => {
++    for (let i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
++  };
++  push(4, 4);
++  push(bytes.length, 8);
++  for (const byte of bytes) push(byte, 8);
++  push(0, Math.min(4, capacityBits - bits.length));
++  while (bits.length % 8 !== 0) bits.push(0);
++  const words: number[] = [];
++  for (let i = 0; i < bits.length; i += 8) {
++    let byte = 0;
++    for (let j = 0; j < 8; j++) byte = (byte << 1) | bits[i + j];
++    words.push(byte);
++  }
++  let padIndex = 0;
++  while (words.length < DATA_CODEWORDS[version]) {
++    words.push(padIndex % 2 === 0 ? 0xec : 0x11);
++    padIndex++;
++  }
++  return words;
++}
++
++function setModule(modules: boolean[][], isFunction: boolean[][], col: number, row: number, dark: boolean) {
++  modules[row][col] = dark;
++  isFunction[row][col] = true;
++}
++
++function buildBase(version: number) {
++  const size = version * 4 + 17;
++  const modules: boolean[][] = [];
++  const isFunction: boolean[][] = [];
++  for (let row = 0; row < size; row++) {
++    modules.push(new Array(size).fill(false));
++    isFunction.push(new Array(size).fill(false));
++  }
++
++  const finder = (col: number, row: number) => {
++    for (let dy = -1; dy <= 7; dy++) {
++      for (let dx = -1; dx <= 7; dx++) {
++        const x = col + dx;
++        const y = row + dy;
++        if (x < 0 || y < 0 || x >= size || y >= size) continue;
++        const inner = dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6;
++        const dark = inner && (dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4));
++        setModule(modules, isFunction, x, y, dark);
++      }
++    }
++  };
++  finder(0, 0);
++  finder(size - 7, 0);
++  finder(0, size - 7);
++
++  for (let i = 8; i < size - 8; i++) {
++    const dark = i % 2 === 0;
++    setModule(modules, isFunction, i, 6, dark);
++    setModule(modules, isFunction, 6, i, dark);
++  }
++
++  if (version >= 2) {
++    const center = size - 7;
++    for (let dy = -2; dy <= 2; dy++) {
++      for (let dx = -2; dx <= 2; dx++) {
++        const dark = Math.max(Math.abs(dx), Math.abs(dy)) !== 1;
++        setModule(modules, isFunction, center + dx, center + dy, dark);
++      }
++    }
++  }
++
++  for (let i = 0; i <= 8; i++) {
++    if (!isFunction[8][i]) setModule(modules, isFunction, i, 8, false);
++    if (!isFunction[i][8]) setModule(modules, isFunction, 8, i, false);
++  }
++  for (let i = 0; i < 8; i++) {
++    if (!isFunction[8][size - 1 - i]) setModule(modules, isFunction, size - 1 - i, 8, false);
++    if (!isFunction[size - 1 - i][8]) setModule(modules, isFunction, 8, size - 1 - i, false);
++  }
++  setModule(modules, isFunction, 8, size - 8, true);
++
++  return { size, modules, isFunction };
++}
++
++function placeData(modules: boolean[][], isFunction: boolean[][], codewords: number[], size: number) {
++  const totalBits = codewords.length * 8;
++  let bitIndex = 0;
++  for (let right = size - 1; right >= 1; right -= 2) {
++    if (right === 6) right = 5;
++    for (let vert = 0; vert < size; vert++) {
++      for (let j = 0; j < 2; j++) {
++        const col = right - j;
++        const upward = ((right + 1) & 2) === 0;
++        const row = upward ? size - 1 - vert : vert;
++        if (isFunction[row][col]) continue;
++        if (bitIndex < totalBits) {
++          const word = codewords[bitIndex >>> 3];
++          const bit = (word >>> (7 - (bitIndex & 7))) & 1;
++          modules[row][col] = bit === 1;
++          bitIndex++;
++        }
++      }
++    }
++  }
++}
++
++function maskBit(mask: number, col: number, row: number): boolean {
++  switch (mask) {
++    case 0: return (col + row) % 2 === 0;
++    case 1: return row % 2 === 0;
++    case 2: return col % 3 === 0;
++    case 3: return (col + row) % 3 === 0;
++    case 4: return (Math.floor(col / 3) + Math.floor(row / 2)) % 2 === 0;
++    case 5: return ((col * row) % 2) + ((col * row) % 3) === 0;
++    case 6: return (((col * row) % 2) + ((col * row) % 3)) % 2 === 0;
++    default: return (((col + row) % 2) + ((col * row) % 3)) % 2 === 0;
++  }
++}
++
++function formatBits(mask: number): number {
++  const data = (1 << 3) | mask;
++  let rem = data;
++  for (let i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >>> 9) & 1) * 0x537);
++  return ((data << 10) | rem) ^ 0x5412;
++}
++
++function drawFormat(modules: boolean[][], isFunction: boolean[][], size: number, mask: number) {
++  const bits = formatBits(mask);
++  const bit = (index: number) => ((bits >>> index) & 1) === 1;
++  for (let i = 0; i <= 5; i++) setModule(modules, isFunction, 8, i, bit(i));
++  setModule(modules, isFunction, 8, 7, bit(6));
++  setModule(modules, isFunction, 8, 8, bit(7));
++  setModule(modules, isFunction, 7, 8, bit(8));
++  for (let i = 9; i < 15; i++) setModule(modules, isFunction, 14 - i, 8, bit(i));
++  for (let i = 0; i < 8; i++) setModule(modules, isFunction, size - 1 - i, 8, bit(i));
++  for (let i = 8; i < 15; i++) setModule(modules, isFunction, 8, size - 15 + i, bit(i));
++  setModule(modules, isFunction, 8, size - 8, true);
++}
++
++function penalty(modules: boolean[][], size: number): number {
++  let score = 0;
++
++  for (let row = 0; row < size; row++) {
++    let run = 1;
++    for (let col = 1; col <= size; col++) {
++      if (col < size && modules[row][col] === modules[row][col - 1]) {
++        run++;
++        continue;
++      }
++      if (run >= 5) score += 3 + (run - 5);
++      run = 1;
++    }
++  }
++  for (let col = 0; col < size; col++) {
++    let run = 1;
++    for (let row = 1; row <= size; row++) {
++      if (row < size && modules[row][col] === modules[row - 1][col]) {
++        run++;
++        continue;
++      }
++      if (run >= 5) score += 3 + (run - 5);
++      run = 1;
++    }
++  }
++
++  for (let row = 0; row < size - 1; row++) {
++    for (let col = 0; col < size - 1; col++) {
++      const value = modules[row][col];
++      if (value === modules[row][col + 1] && value === modules[row + 1][col] && value === modules[row + 1][col + 1]) score += 3;
++    }
++  }
++
++  const patternA = [true, false, true, true, true, false, true, false, false, false, false];
++  const patternB = [false, false, false, false, true, false, true, true, true, false, true];
++  const matches = (read: (index: number) => boolean, start: number, pattern: boolean[]) => {
++    for (let i = 0; i < pattern.length; i++) if (read(start + i) !== pattern[i]) return false;
++    return true;
++  };
++  for (let row = 0; row < size; row++) {
++    for (let col = 0; col + 11 <= size; col++) {
++      if (matches((i) => modules[row][i], col, patternA)) score += 40;
++      if (matches((i) => modules[row][i], col, patternB)) score += 40;
++    }
++  }
++  for (let col = 0; col < size; col++) {
++    for (let row = 0; row + 11 <= size; row++) {
++      if (matches((i) => modules[i][col], row, patternA)) score += 40;
++      if (matches((i) => modules[i][col], row, patternB)) score += 40;
++    }
++  }
++
++  let dark = 0;
++  for (let row = 0; row < size; row++) {
++    for (let col = 0; col < size; col++) if (modules[row][col]) dark++;
++  }
++  const percent = (dark * 100) / (size * size);
++  score += Math.floor(Math.abs(percent - 50) / 5) * 10;
++  return score;
++}
++
++export function qrMatrix(text: string): boolean[][] {
++  const bytes: number[] = [];
++  for (const byte of new TextEncoder().encode(text)) bytes.push(byte);
++
++  let version = 0;
++  for (let candidate = 1; candidate <= 5; candidate++) {
++    if (bytes.length <= DATA_CODEWORDS[candidate] - 2) {
++      version = candidate;
++      break;
++    }
++  }
++  if (version === 0) throw new Error("QR payload is too long");
++
++  const base = buildBase(version);
++  const dataWords = buildCodewords(bytes, version);
++  const codewords = dataWords.concat(rsEcc(dataWords, ECC_PER_BLOCK[version]));
++  placeData(base.modules, base.isFunction, codewords, base.size);
++
++  let best: boolean[][] | null = null;
++  let bestScore = Number.MAX_SAFE_INTEGER;
++  for (let mask = 0; mask < 8; mask++) {
++    const candidate = base.modules.map((row) => row.slice());
++    const candidateFunction = base.isFunction.map((row) => row.slice());
++    for (let row = 0; row < base.size; row++) {
++      for (let col = 0; col < base.size; col++) {
++        if (!candidateFunction[row][col] && maskBit(mask, col, row)) candidate[row][col] = !candidate[row][col];
++      }
++    }
++    drawFormat(candidate, candidateFunction, base.size, mask);
++    const score = penalty(candidate, base.size);
++    if (score < bestScore) {
++      bestScore = score;
++      best = candidate;
++    }
++  }
++  return best as boolean[][];
++}
+diff --git a/lib/roles.ts b/lib/roles.ts
+new file mode 100644
+index 0000000..f84777b
+--- /dev/null
++++ b/lib/roles.ts
+@@ -0,0 +1,71 @@
++export type UserRole =
++  | "customer"
++  | "owner"
++  | "admin_supervisor"
++  | "event_supervisor"
++  | "organizer"
++  | "advertiser";
++
++export const USER_ROLES: readonly UserRole[] = [
++  "customer",
++  "owner",
++  "admin_supervisor",
++  "event_supervisor",
++  "organizer",
++  "advertiser",
++];
++
++export const ROLE_LABELS: Record<UserRole, string> = {
++  customer: "مستخدم عادي",
++  owner: "المالك",
++  admin_supervisor: "المشرف الاداري",
++  event_supervisor: "مشرف الفعالية",
++  organizer: "المنظم (البواب)",
++  advertiser: "المعلن",
++};
++
++export function isUserRole(value: unknown): value is UserRole {
++  return typeof value === "string" && (USER_ROLES as readonly string[]).includes(value);
++}
++
++/** The owner and the administrative supervisor share the dashboard. */
++export const DASHBOARD_ROLES: readonly UserRole[] = ["owner", "admin_supervisor"];
++
++export function canUseDashboard(role: UserRole | null | undefined): boolean {
++  return role === "owner" || role === "admin_supervisor";
++}
++
++/**
++ * The one permission difference between the owner and the administrative
++ * supervisor: a supervisor cannot change the owner's role, and cannot hand the
++ * owner role to anyone else. The owner can change any role.
++ */
++export function canChangeRole(
++  actorRole: UserRole | null | undefined,
++  targetRole: UserRole,
++  nextRole: UserRole,
++): boolean {
++  if (actorRole === "owner") return true;
++  if (actorRole !== "admin_supervisor") return false;
++  if (targetRole === "owner") return false;
++  if (nextRole === "owner") return false;
++  return true;
++}
++
++export type RoleWorkspaceEntry = { label: string; href: string };
++
++/**
++ * The single role workspace entry in the drawer. A customer sees nothing, and
++ * the owner and the administrative supervisor share one entry.
++ */
++const DASHBOARD_ENTRY: RoleWorkspaceEntry = { label: "لوحة التحكم", href: "/admin" };
++
++export const ROLE_WORKSPACE_ENTRY: Partial<Record<UserRole, RoleWorkspaceEntry>> = {
++  owner: DASHBOARD_ENTRY,
++  admin_supervisor: DASHBOARD_ENTRY,
++  event_supervisor: { label: "مراجعة الحجوزات", href: "/admin/bookings" },
++  // These two routes arrive with the organizer-scan-ui and owner-dashboard
++  // branches; the batch patch must be applied after those merges.
++  advertiser: { label: "لوحة المتابعة", href: "/advertiser" },
++  organizer: { label: "مسح التذاكر", href: "/role/organizer" },
++};
+diff --git a/lib/use-live-refresh.ts b/lib/use-live-refresh.ts
+new file mode 100644
+index 0000000..6d75690
+--- /dev/null
++++ b/lib/use-live-refresh.ts
+@@ -0,0 +1,29 @@
++"use client";
++import { useEffect, useRef } from "react";
++
++// Re-runs a refresh callback on an interval while the page is visible, and once
++// when the tab comes back into view or the window regains focus.
++export function useLiveRefresh(refresh: () => void | Promise<void>, intervalMs = 12000) {
++  const latest = useRef(refresh);
++  latest.current = refresh;
++  useEffect(() => {
++    let busy = false;
++    const run = () => {
++      if (busy || document.visibilityState !== "visible") return;
++      busy = true;
++      Promise.resolve()
++        .then(() => latest.current())
++        .catch(() => {})
++        .finally(() => { busy = false; });
++    };
++    const timer = window.setInterval(run, intervalMs);
++    const onVisible = () => { if (document.visibilityState === "visible") run(); };
++    document.addEventListener("visibilitychange", onVisible);
++    window.addEventListener("focus", onVisible);
++    return () => {
++      window.clearInterval(timer);
++      document.removeEventListener("visibilitychange", onVisible);
++      window.removeEventListener("focus", onVisible);
++    };
++  }, [intervalMs]);
++}
+diff --git a/lib/user-role.ts b/lib/user-role.ts
+index 248edef..967b089 100644
+--- a/lib/user-role.ts
++++ b/lib/user-role.ts
+@@ -1,8 +1,8 @@
+ import { createClient } from "@supabase/supabase-js";
+ 
+-export type UserRole = "customer" | "organizer" | "admin";
++import { isUserRole, type UserRole } from "@/lib/roles";
+ 
+-const validRoles = new Set<UserRole>(["customer", "organizer", "admin"]);
++export type { UserRole };
+ 
+ export async function getProfileRole(email: string): Promise<UserRole> {
+   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+@@ -19,8 +19,11 @@ export async function getProfileRole(email: string): Promise<UserRole> {
+       .eq("user_id", email.trim().toLowerCase())
+       .maybeSingle();
+ 
+-    if (error || !data || !validRoles.has(data.role as UserRole)) return "customer";
+-    return data.role as UserRole;
++    if (error || !data) return "customer";
++    // Rows written before the six-role migration still say "admin": they are the owner.
++    if (data.role === "admin") return "owner";
++    if (!isUserRole(data.role)) return "customer";
++    return data.role;
+   } catch {
+     return "customer";
+   }
+diff --git a/supabase/migrations/20261210000300_six_profile_roles.sql b/supabase/migrations/20261210000300_six_profile_roles.sql
+new file mode 100644
+index 0000000..e62f8d5
+--- /dev/null
++++ b/supabase/migrations/20261210000300_six_profile_roles.sql
+@@ -0,0 +1,19 @@
++-- Six stored roles. The owner and the administrative supervisor share one
++-- dashboard; the only difference (a supervisor cannot change the owner's role)
++-- is enforced in the app, not in the schema.
++do $$
++begin
++  if exists (
++    select 1 from pg_constraint
++    where conname = 'profiles_role_check'
++      and conrelid = 'public.profiles'::regclass
++  ) then
++    alter table public.profiles drop constraint profiles_role_check;
++  end if;
++end $$;
++
++update public.profiles set role = 'owner' where role = 'admin';
++
++alter table public.profiles
++  add constraint profiles_role_check
++  check (role in ('customer', 'owner', 'admin_supervisor', 'event_supervisor', 'organizer', 'advertiser'));
+diff --git a/supabase/migrations/20261210000400_event_images_bucket.sql b/supabase/migrations/20261210000400_event_images_bucket.sql
+new file mode 100644
+index 0000000..8f15d6e
+--- /dev/null
++++ b/supabase/migrations/20261210000400_event_images_bucket.sql
+@@ -0,0 +1,22 @@
++-- Public bucket for event images. Same shape as booking-receipts, but public so
++-- the image URLs work in <img> tags and in link previews. Uploads still happen
++-- only from the server with the service-role key, so no write policy is added.
++insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
++values (
++  'event-images',
++  'event-images',
++  true,
++  5242880,
++  array['image/webp', 'image/png', 'image/jpeg']
++)
++on conflict (id) do update
++set
++  public = excluded.public,
++  file_size_limit = excluded.file_size_limit,
++  allowed_mime_types = excluded.allowed_mime_types;
++
++drop policy if exists "event images are publicly readable" on storage.objects;
++create policy "event images are publicly readable"
++  on storage.objects for select
++  to anon, authenticated
++  using (bucket_id = 'event-images');
+diff --git a/types/next-auth.d.ts b/types/next-auth.d.ts
+index 81b1735..5a31bf7 100644
+--- a/types/next-auth.d.ts
++++ b/types/next-auth.d.ts
+@@ -1,6 +1,6 @@
+ import type { DefaultSession } from "next-auth";
+ 
+-type UserRole = "customer" | "organizer" | "admin";
++import type { UserRole } from "@/lib/roles";
+ 
+ declare module "next-auth" {
+   interface Session {
+@@ -14,4 +14,4 @@ declare module "@auth/core/jwt" {
+   interface JWT {
+     role?: UserRole;
+   }
+-}
+\ No newline at end of file
++}
