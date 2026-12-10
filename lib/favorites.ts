@@ -1,16 +1,17 @@
 const FAVORITES_KEY = "haddir-favorites";
 
-export function getFavorites(): number[] {
+export function getFavorites(): string[] {
   if (typeof window === "undefined") return [];
   try {
     const value: unknown = JSON.parse(window.localStorage.getItem(FAVORITES_KEY) || "[]");
-    return Array.isArray(value) ? value.filter((id): id is number => Number.isInteger(id) && id > 0) : [];
+    if (!Array.isArray(value)) return [];
+    return value.map((id) => typeof id === "number" ? (id >= 1 && id <= 8 ? `10000000-0000-4000-8000-${String(id).padStart(12, "0")}` : null) : typeof id === "string" ? id : null).filter((id): id is string => Boolean(id));
   } catch {
     return [];
   }
 }
 
-export function toggleFavorite(id: number): number[] {
+export function toggleFavorite(id: string): string[] {
   const current = getFavorites();
   const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
   try {

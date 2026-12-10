@@ -5,23 +5,14 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import {
-  ChevronLeft, ArrowLeft, Settings, CircleHelp, Music2,
+  ChevronLeft, ArrowLeft, CircleHelp,
   Bookmark, SlidersHorizontal, CalendarCheck, Sparkles,
   Bell, Ticket, Info, FileText, ShieldCheck, LogOut
 } from "lucide-react";
 import s from "./HaddirHome.module.css";
 import GoogleSignInButton from "./GoogleSignInButton";
 
-type DemoRole = "attendee" | "organizer" | "artist" | "venue";
 
-const role = "organizer" satisfies DemoRole;
-
-const roleActions: { role: DemoRole; label: string; icon: typeof CalendarCheck }[] = [
-  { role: "attendee", label: "تذاكري", icon: Ticket },
-  { role: "organizer", label: "إدارة فعالياتي", icon: CalendarCheck },
-  { role: "artist", label: "ملف الفنان", icon: Music2 },
-  { role: "venue", label: "إدارة المكان", icon: Settings },
-];
 
 const DRAWER_LINK_URLS = {
   about: "/about",
@@ -47,6 +38,7 @@ export default function HaddirDrawer() {
   const router = useRouter();
   const { data: session } = useSession();
   const visibleMenuItems = session?.user ? menuItems : menuItems.filter(({ href }) => href === "/help");
+  const canManageEvents = session?.user?.role === "organizer" || session?.user?.role === "admin";
   const [drawer, setDrawer] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
   const drawerTouchStartX = useRef<number | null>(null);
@@ -115,10 +107,10 @@ export default function HaddirDrawer() {
         <div className={s.drawerGroup}>
           {visibleMenuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
         </div>
-        {session?.user && <div className={s.drawerGroup}>
-          {roleActions.filter((action) => action.role === role).map(({ label, icon: Icon }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${(menuItems.length + i) * 40}ms` } as React.CSSProperties} key={label}><Icon />{label}<Sparkles className={s.linkArrow} /></button>)}
+        {canManageEvents && <div className={s.drawerGroup}>
+          <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${menuItems.length * 40}ms` } as React.CSSProperties}><CalendarCheck />إدارة فعالياتي<Sparkles className={s.linkArrow} /></button>
         </div>}
-        {session?.user && <button type="button" className={`${s.drawerLink} ${s.drawerItem}`} style={{ background: "var(--favorite-red-soft-12)", color: "var(--favorite-red)", margin: "4px 0 10px", "--stagger": `${(menuItems.length + roleActions.length) * 40}ms` } as React.CSSProperties} onClick={() => signOut()}><LogOut style={{ color: "var(--favorite-red)" }} />تسجيل الخروج</button>}
+        {session?.user && <button type="button" className={`${s.drawerLink} ${s.drawerItem}`} style={{ background: "var(--favorite-red-soft-12)", color: "var(--favorite-red)", margin: "4px 0 10px", "--stagger": `${(menuItems.length + 1) * 40}ms` } as React.CSSProperties} onClick={() => signOut()}><LogOut style={{ color: "var(--favorite-red)" }} />تسجيل الخروج</button>}
         <div className={s.drawerUtilityLinks}>
           {drawerLinks.map(({ label, icon: Icon, href }) => <a className={s.drawerUtilityLink} href={href} key={label}><Icon />{label}</a>)}
         </div>

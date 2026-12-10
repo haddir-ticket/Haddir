@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Ticket as TicketIcon, UserRound, X, Download } from "lucide-react";
 import { toBlob } from "html-to-image";
-import { mockTickets, ticketEvents, type TicketItem } from "@/data/mock-tickets";
+type TicketEvent = { title: string; date: string; time: string; place: string; image?: string };
+type TicketItem = { ticketNumber: string; status: "new" | "used"; attendees: number; event: TicketEvent };
 import styles from "./tickets.module.css";
 
 type TicketTab = "new" | "used";
 
-function TicketPoster({ event, used }: { event: (typeof ticketEvents)[number]; used: boolean }) {
+function TicketPoster({ event, used }: { event: TicketEvent; used: boolean }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <div className={styles.poster}>
@@ -18,7 +19,7 @@ function TicketPoster({ event, used }: { event: (typeof ticketEvents)[number]; u
       {event.image ? (
         <>
           {!loaded && <span className={styles.posterSkeleton} />}
-          <img src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} className={loaded ? styles.posterLoaded : ""} />
+          <img ref={(node) => { if (node && node.complete && !loaded) setLoaded(true); }} src={event.image} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} className={loaded ? styles.posterLoaded : ""} />
         </>
       ) : null}
       <span className={styles.posterGlow} />
@@ -57,8 +58,7 @@ function TicketQr({ value }: { value: string }) {
 }
 
 function TicketCard({ ticket, onOpen }: { ticket: TicketItem; onOpen: (ticket: TicketItem) => void }) {
-  const event = ticketEvents.find((item) => item.id === ticket.eventId);
-  if (!event) return null;
+  const event = ticket.event;
   const used = ticket.status === "used";
   return (
     <button type="button" className={`${styles.ticketCard} ${used ? styles.usedCard : ""}`} onClick={() => onOpen(ticket)} aria-label={`تفاصيل تذكرة ${event.title}`}>
@@ -101,14 +101,26 @@ export default function TicketsPage() {
     };
   }, [selected]);
 
+  const [tickets, setTickets] = useState<TicketItem[]>([]);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/tickets", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((data: TicketItem[]) => {
+        if (active && Array.isArray(data)) setTickets(data);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   const uniqueTickets = useMemo(() => {
     const seen = new Set<string>();
-    return mockTickets.filter((ticket) => {
+    return tickets.filter((ticket) => {
       if (seen.has(ticket.ticketNumber)) return false;
       seen.add(ticket.ticketNumber);
       return true;
     });
-  }, []);
+  }, [tickets]);
   useEffect(() => {
     const requestedTicket = new URLSearchParams(window.location.search).get("ticket");
     if (!requestedTicket) return;
@@ -123,7 +135,7 @@ export default function TicketsPage() {
   const newTickets = uniqueTickets.filter((ticket) => ticket.status === "new");
   const usedTickets = uniqueTickets.filter((ticket) => ticket.status === "used");
   const shownTickets = tab === "new" ? newTickets : usedTickets;
-  const selectedEvent = selected ? ticketEvents.find((event) => event.id === selected.eventId) : null;
+  const selectedEvent = selected?.event ?? null;
   const manualCode = selected ? manualEntryCode(selected.ticketNumber) : "";
   const ticketImageRef = useRef<HTMLElement | null>(null);
 

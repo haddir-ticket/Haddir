@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import {
   Search, CalendarDays, MapPin, X
 } from "lucide-react";
-import { mockEvents } from "@/data/mock-events";
+import type { SupabaseEventItem } from "@/lib/events";
 import s from "./HaddirHome.module.css";
 
 import EventCard from "./EventCard";
 import HaddirDrawer from "./HaddirDrawer";
 
-export default function HaddirHome() {
+export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [slide, setSlide] = useState(0);
@@ -22,6 +22,8 @@ export default function HaddirHome() {
   const [featureVisible, setFeatureVisible] = useState(true);
   const [documentVisible, setDocumentVisible] = useState(true);
   const featureRef = useRef<HTMLDivElement>(null);
+  const featuredEvents = events.filter((event) => event.featured);
+  const featureEvents = featuredEvents.length ? featuredEvents : events;
   const touchStartX = useRef<number | null>(null);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const slideTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -62,8 +64,8 @@ export default function HaddirHome() {
   }, [slide]);
 
   useEffect(() => {
-    if (paused || !featureVisible || !documentVisible || mockEvents.length < 2) return;
-    const timer = setInterval(() => changeFeatureSlide((slide + 1) % mockEvents.length, "next"), 3000);
+    if (paused || !featureVisible || !documentVisible || featureEvents.length < 2) return;
+    const timer = setInterval(() => changeFeatureSlide((slide + 1) % featureEvents.length, "next"), 3000);
     return () => clearInterval(timer);
   }, [paused, featureVisible, documentVisible, changeFeatureSlide]);
 
@@ -78,8 +80,8 @@ export default function HaddirHome() {
     resumeTimer.current = setTimeout(() => setPaused(false), 3500);
   };
 
-  const nextSlide = () => changeFeatureSlide((slide + 1) % mockEvents.length, "next");
-  const previousSlide = () => changeFeatureSlide((slide - 1 + mockEvents.length) % mockEvents.length, "previous");
+  const nextSlide = () => changeFeatureSlide((slide + 1) % featureEvents.length, "next");
+  const previousSlide = () => changeFeatureSlide((slide - 1 + featureEvents.length) % featureEvents.length, "previous");
 
   const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
     touchStartX.current = event.touches[0]?.clientX ?? null;
@@ -100,8 +102,9 @@ export default function HaddirHome() {
     resumeTimer.current = setTimeout(() => setPaused(false), 3500);
   };
 
-  const items = mockEvents.filter((e) => (e.title + e.category + e.place).includes(query));
-  const current = mockEvents[slide];
+  const items = events.filter((e) => (e.title + e.category + e.place).includes(query));
+  const current = featureEvents[slide];
+  if (!current) return <><main className={s.page} dir="rtl"><p style={{ padding: "64px 24px", textAlign: "center", color: "var(--text-muted)" }}>لا توجد فعاليات حالياً</p></main><HaddirDrawer /></>;
 
   return (
     <main className={s.page}>
@@ -138,15 +141,15 @@ export default function HaddirHome() {
           {slideAnimating && previousSlideIndex !== null && <div className={`${s.featureContent} ${s.featureContentExit} ${slideDirection === "next" ? s.featureExitNext : s.featureExitPrevious}`} aria-hidden="true">
             <div className={s.art}><span>Haddir / حاضر</span><b>0{previousSlideIndex + 1}</b></div>
             <div className={s.featureText}>
-              <label>{mockEvents[previousSlideIndex].category}</label>
-              <h2>{mockEvents[previousSlideIndex].title}</h2>
-              <p><CalendarDays /> {mockEvents[previousSlideIndex].date} · {mockEvents[previousSlideIndex].time}</p>
-              <p><MapPin /> {mockEvents[previousSlideIndex].place}</p>
-              <strong>{mockEvents[previousSlideIndex].price}</strong>
+              <label>{featureEvents[previousSlideIndex].category}</label>
+              <h2>{featureEvents[previousSlideIndex].title}</h2>
+              <p><CalendarDays /> {featureEvents[previousSlideIndex].date} · {featureEvents[previousSlideIndex].time}</p>
+              <p><MapPin /> {featureEvents[previousSlideIndex].place}</p>
+              <strong>{featureEvents[previousSlideIndex].price}</strong>
             </div>
           </div>}
           <div className={s.dots}>
-            {mockEvents.map((event, i) => (
+            {featureEvents.map((event, i) => (
               <button key={event.id} className={i === slide ? s.activeDot : s.dot}
                 onClick={(event) => { event.stopPropagation(); changeFeatureSlide(i, i > slide ? "next" : "previous"); pauseAndResume(); }}
                 aria-label={`الشريحة ${i + 1}`} aria-current={i === slide ? "true" : undefined} />
@@ -163,7 +166,7 @@ export default function HaddirHome() {
       <section id="events">
         <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
         <div className={s.list}>
-          {items.map((e) => <EventCard key={e.id} event={e} />)}
+          {items.map((e) => <EventCard key={e.id} event={e} index={events.indexOf(e) + 1} />)}
         </div>      </section>
 
       <footer className={s.footer}>حاضر... خليك حاضر</footer>

@@ -107,7 +107,7 @@
 .thumb:after{content:'';position:absolute;width:120px;height:120px;border:1px solid var(--line-on-art);border-radius:50%;top:10px;left:-25px;content:'';position:absolute;width:115px;height:115px;border:1px solid var(--white-24);border-radius:50%;inset:auto auto 8px -38px;z-index:-1}
 
 
-.thumbImageLoaded{opacity:1;animation:none}
+.thumbImage.thumbImageLoaded{opacity:1;animation:none}
 
 
 
