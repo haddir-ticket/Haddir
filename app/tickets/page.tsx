@@ -33,7 +33,7 @@ function manualEntryCode(ticketNumber: string) {
   for (const char of ticketNumber) hash = (hash * 131 + char.charCodeAt(0)) % 10000000000;
   return Math.floor(hash).toString().padStart(10, "0");
 }
-function formatManualCode(code: string) { return \`\${code.slice(0, 4)} \${code.slice(4, 7)} \${code.slice(7)}\`; }
+function formatManualCode(code: string) { return `${code.slice(0, 4)} ${code.slice(4, 7)} ${code.slice(7)}`; }
 
 function TicketQr({ value }: { value: string }) {
   const cells = useMemo(() => {
@@ -61,10 +61,10 @@ function TicketCard({ ticket, onOpen }: { ticket: TicketItem; onOpen: (ticket: T
   const event = ticket.event;
   const used = ticket.status === "used";
   return (
-    <button type="button" className={\`\${styles.ticketCard} \${used ? styles.usedCard : ""}\`} onClick={() => onOpen(ticket)} aria-label={\`تفاصيل تذكرة \${event.title}\`}>
+    <button type="button" className={`${styles.ticketCard} ${used ? styles.usedCard : ""}`} onClick={() => onOpen(ticket)} aria-label={`تفاصيل تذكرة ${event.title}`}>
       <TicketPoster event={event} used={used} />
       <span className={styles.ticketInfo}>
-        <span className={\`\${styles.status} \${used ? styles.usedStatus : ""}\`}>{used ? "مستخدمة" : "جديدة"}</span>
+        <span className={`${styles.status} ${used ? styles.usedStatus : ""}`}>{used ? "مستخدمة" : "جديدة"}</span>
         <strong className={styles.eventTitle}>{event.title}</strong>
         <span className={styles.meta}><CalendarDays /> <span>{event.date} · {event.time}</span></span>
         <span className={styles.meta}><UserRound /> <span>{ticket.attendees} {ticket.attendees === 1 ? "شخص" : "أشخاص"}</span></span>
@@ -242,7 +242,7 @@ export default function TicketsPage() {
             <article className={styles.ticketDocument} ref={ticketImageRef}>
               <header className={styles.ticketDocHeader}>
                 <img className={styles.ticketDocLogo} src="/logo/haddir-logo-print.png" alt="شعار حاضر" />
-                <span className={\`\${styles.ticketDocStatus} \${selected.status === "used" ? styles.ticketDocUsed : ""}\`}>{selected.status === "used" ? "مستخدمة" : "تذكرة صالحة"}</span>
+                <span className={`${styles.ticketDocStatus} ${selected.status === "used" ? styles.ticketDocUsed : ""}`}>{selected.status === "used" ? "مستخدمة" : "تذكرة صالحة"}</span>
               </header>
               <div className={styles.ticketDocDashed} />
               <div className={styles.ticketDocHeading}>
@@ -267,7 +267,7 @@ export default function TicketsPage() {
               </div>
               <p className={styles.ticketDocFooter}>احتفظ بتذكرتك وأبرزها عند الدخول</p>
             </article>
-            <button type="button" className={\`\${styles.saveTicket} \${saving ? styles.saveTicketSaving : ""} \${saveDone ? styles.saveTicketDone : ""}\`} onClick={saveTicketImage} aria-label={saving ? "إلغاء حفظ التذكرة" : saveDone ? "تم حفظ التذكرة" : "حفظ التذكرة كصورة"}>
+            <button type="button" className={`${styles.saveTicket} ${saving ? styles.saveTicketSaving : ""} ${saveDone ? styles.saveTicketDone : ""}`} onClick={saveTicketImage} aria-label={saving ? "إلغاء حفظ التذكرة" : saveDone ? "تم حفظ التذكرة" : "حفظ التذكرة كصورة"}>
               {saving ? <svg className={styles.downloadRing} viewBox="0 0 36 36" aria-hidden="true"><circle className={styles.downloadRingTrack} cx="18" cy="18" r="15.5" /><circle className={styles.downloadRingProgress} cx="18" cy="18" r="15.5" /></svg> : saveDone ? <span className={styles.downloadDoneIcon} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4L19 7" /></svg></span> : <><Download /> <span>حفظ التذكرة كصورة</span></>}
               <span className={styles.saveTicketLive} aria-live="polite">{saving ? "جارٍ حفظ الصورة، اضغط للإلغاء" : saveDone ? "تم حفظ التذكرة" : ""}</span>
             </button>
