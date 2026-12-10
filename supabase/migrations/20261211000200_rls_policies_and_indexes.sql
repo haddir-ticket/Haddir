@@ -48,7 +48,10 @@ begin
       and p.proname not in (
         'reserve_booking', 'approve_booking', 'reject_booking',
         'replace_event_tiers', 'replace_event_payment_methods',
-        'tier_availability', 'current_app_role'
+        'tier_availability', 'current_app_role',
+        -- created by migration 3 (the gate scan); named here so re-running this
+        -- file can never strip the permission it needs.
+        'scan_ticket'
       )
   loop
     execute format('revoke all on function %s from public, anon, authenticated', fn.signature);
