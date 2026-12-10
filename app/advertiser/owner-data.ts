@@ -1,8 +1,46 @@
-export type Category={name:string;price:number;available:number|null;sold:number;rejected:number;entered:number};
-export type OwnerEvent={id:number;name:string;date:string;status:"upcoming"|"ongoing"|"ended";updatedAt:string;review:number;categories:Category[]};
-export const ownerEvents:OwnerEvent[]=[
-{id:1,name:"ليلة موسيقى سودانية معاصرة",date:"الجمعة، 12 ديسمبر 2026",status:"upcoming",updatedAt:"09 ديسمبر 2026، 10:30 ص",review:18,categories:[{name:"الصف الأول",price:20000,available:100,sold:60,rejected:4,entered:25},{name:"الدخول العام",price:10000,available:200,sold:120,rejected:10,entered:50},{name:"تذكرة الورشة",price:5000,available:null,sold:30,rejected:2,entered:15}]},
-{id:2,name:"ورشة صناعة المحتوى الإبداعي",date:"الأحد، 14 ديسمبر 2026",status:"upcoming",updatedAt:"09 ديسمبر 2026، 10:15 ص",review:7,categories:[{name:"مقعد عادي",price:8000,available:80,sold:34,rejected:3,entered:0},{name:"مقعد داعم",price:15000,available:20,sold:8,rejected:1,entered:0}]}];
-export const statusLabels={upcoming:"قادمة",ongoing:"جارية",ended:"انتهت"} as const;
-export const money=(n:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:0}).format(n)+" ج.س";
-export function totals(e:OwnerEvent){const sold=e.categories.reduce((s,c)=>s+c.sold,0),rejected=e.categories.reduce((s,c)=>s+c.rejected,0),entered=e.categories.reduce((s,c)=>s+c.entered,0),sales=e.categories.reduce((s,c)=>s+c.sold*c.price,0),share=Math.round(sales*.1),capacity=e.categories.reduce((s,c)=>s+(c.available??0),0);return{sold,rejected,entered,sales,share,net:sales-share,capacity,review:e.review};}
+export type Category = { id: string; name: string; price: number; available: number | null; sold: number; rejected: number; entered: number; issued: number };
+
+/** One assigned event with the numbers the database holds for it. */
+export type AdvertiserEvent = {
+  id: string;
+  name: string;
+  date: string;
+  place: string;
+  status: "upcoming" | "ongoing" | "ended";
+  /** آخر حجز وصل للفعالية (ليس وقت تحديث تجريبي). */
+  updatedAt: string;
+  /** حجوزات قيد المراجعة (عدد الحجوزات). */
+  review: number;
+  /** تذاكر قيد المراجعة (مجموع الكميات). */
+  reviewPeople: number;
+  /** تذاكر محجوزة ثم رُفضت. */
+  rejectedPeople: number;
+  /** تذاكر معتمدة. */
+  sold: number;
+  /** تذاكر صادرة (تُنشأ عند الاعتماد). */
+  issued: number;
+  /** تذاكر دخلت فعلاً (used_at). */
+  entered: number;
+  /** قيمة الحجوزات المعتمدة. */
+  sales: number;
+  /** قيمة الحجوزات قيد المراجعة، غير محتسبة في المبيعات. */
+  pendingValue: number;
+  categories: Category[];
+};
+
+export const statusLabels = { upcoming: "قادمة", ongoing: "جارية", ended: "انتهت" } as const;
+
+export const money = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n) + " ج.س";
+
+export function totals(e: AdvertiserEvent) {
+  const capacity = e.categories.reduce((sum, c) => sum + (c.available ?? 0), 0);
+  const unlimited = e.categories.some((c) => c.available === null);
+  return { sold: e.sold, review: e.review, rejected: e.rejectedPeople, entered: e.entered, issued: e.issued, sales: e.sales, pendingValue: e.pendingValue, capacity, unlimited };
+}
+
+export async function fetchAdvertiserEvents(): Promise<AdvertiserEvent[]> {
+  const response = await fetch("/api/advertiser/events", { cache: "no-store" });
+  if (!response.ok) throw new Error(response.status === 403 ? "ما عندك صلاحية" : "تعذّر تحميل الفعاليات");
+  const data = await response.json();
+  return Array.isArray(data) ? (data as AdvertiserEvent[]) : [];
+}

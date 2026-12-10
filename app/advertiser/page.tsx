@@ -1,4 +1,25 @@
 "use client";
-import {useEffect,useState} from "react";import {ArrowRight,CalendarDays,ChevronLeft} from "lucide-react";import {useRouter} from "next/navigation";import {ownerEvents,statusLabels} from "./owner-data";import s from "./owner.module.css";
-type Assigned={id:string;title:string;date:string;place:string};
-export default function OwnerPage(){const router=useRouter();const [assigned,setAssigned]=useState<Assigned[]|null>(null);const [assignedError,setAssignedError]=useState("");useEffect(()=>{let live=true;fetch("/api/advertiser/events",{cache:"no-store"}).then(async r=>{if(!r.ok)throw new Error(r.status===403?"ما عندك صلاحية":"تعذّر تحميل فعالياتك");const d=await r.json();if(live)setAssigned(Array.isArray(d)?d:[]);}).catch(e=>{if(live)setAssignedError(e instanceof Error?e.message:"تعذّر تحميل فعالياتك");});return()=>{live=false;};},[]);useEffect(()=>{if(ownerEvents.length===1)router.replace("/advertiser/"+ownerEvents[0].id)},[router]);return <main className={s.page} dir="rtl"><header className={s.header}><button className={s.back} onClick={()=>router.back()} aria-label="رجوع"><ArrowRight/></button><h1>لوحة المعلن</h1></header><span className={s.pill}>للعرض فقط</span><p className={s.intro}>اختر الفعالية لعرض ملخص المبيعات والحضور.</p><section className={s.section}><div className={s.heading}><h2>الفعاليات المسندة إليك</h2></div>{assignedError?<p className={s.note}>{assignedError}</p>:assigned===null?<p className={s.note}>جارٍ التحميل…</p>:assigned.length?<div className={s.statuses}>{assigned.map(e=><div className={s.statusCard} key={e.id}><span>{e.date}{e.place?" · "+e.place:""}</span><b>{e.title}</b></div>)}</div>:<p className={s.note}>ما في فعاليات مسندة لك. تواصل مع الإدارة.</p>}<p className={s.note}>الأرقام في التقارير تحت للعرض فقط حتى تُربط بالبيانات الحقيقية؛ هذا القسم هو الإسناد الحقيقي.</p></section><section className={s.list}>{ownerEvents.map(e=><button className={s.event} key={e.id} onClick={()=>router.push("/advertiser/"+e.id)}><span className={s.icon}><CalendarDays/></span><span className={s.info}><b>{e.name}</b><small>{e.date}</small></span><span className={s.status+" "+s[e.status]}>{statusLabels[e.status]}</span><ChevronLeft className={s.chevron}/></button>)}</section></main>}
+import {useEffect,useState} from "react";
+import {ArrowRight,CalendarDays,ChevronLeft,Info} from "lucide-react";
+import {useRouter} from "next/navigation";
+import {fetchAdvertiserEvents,statusLabels,type AdvertiserEvent} from "./owner-data";
+import s from "./owner.module.css";
+export default function OwnerPage(){
+  const router=useRouter();
+  const [events,setEvents]=useState<AdvertiserEvent[]|null>(null);
+  const [error,setError]=useState("");
+  useEffect(()=>{let live=true;fetchAdvertiserEvents().then(list=>{if(live)setEvents(list);}).catch(e=>{if(live)setError(e instanceof Error?e.message:"تعذّر تحميل فعالياتك");});return()=>{live=false;};},[]);
+  useEffect(()=>{if(events&&events.length===1)router.replace("/advertiser/"+events[0].id)},[events,router]);
+  return <main className={s.page} dir="rtl">
+    <header className={s.header}><button className={s.back} onClick={()=>router.back()} aria-label="رجوع"><ArrowRight/></button><h1>لوحة المعلن</h1></header>
+    <p className={s.intro}>اختر الفعالية لعرض ملخص المبيعات والحضور.</p>
+    <section className={s.section}>
+      <div className={s.heading}><h2>الفعاليات المسندة إليك</h2></div>
+      {error?<p className={s.note}>{error}</p>:events===null?<p className={s.note}>جارٍ التحميل…</p>:events.length?<div className={s.statuses}>{events.map(e=><div className={s.statusCard} key={e.id}><span>{e.date}{e.place?" · "+e.place:""}</span><b>{e.name}</b></div>)}</div>:<p className={s.note}>ما في فعاليات مسندة لك. تواصل مع الإدارة.</p>}
+      <p className={s.note}><Info/> الأرقام داخل كل فعالية تُقرأ من قاعدة البيانات لحظة الفتح: حجوزات معتمدة وقيد المراجعة ومرفوضة، تذاكر صادرة، وتذاكر دخلت فعلاً من مسح البوابة.</p>
+    </section>
+    <section className={s.list}>
+      {(events??[]).map(e=><button className={s.event} key={e.id} onClick={()=>router.push("/advertiser/"+e.id)}><span className={s.icon}><CalendarDays/></span><span className={s.info}><b>{e.name}</b><small>{e.date}</small></span><span className={s.status+" "+s[e.status]}>{statusLabels[e.status]}</span><ChevronLeft className={s.chevron}/></button>)}
+      {events===null&&!error?<p className={s.note}>جارٍ التحميل…</p>:null}
+    </section>
+  </main>}
