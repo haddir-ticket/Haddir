@@ -1,5 +1,7 @@
 'use client';
 
+import { startNavigation } from "@/lib/navigation-signal";
+import { ROLE_WORKSPACE_ENTRY } from "@/lib/roles";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -38,7 +40,7 @@ export default function HaddirDrawer() {
   const router = useRouter();
   const { data: session } = useSession();
   const visibleMenuItems = session?.user ? menuItems : menuItems.filter(({ href }) => href === "/help");
-  const canManageEvents = session?.user?.role === "organizer" || session?.user?.role === "admin";
+  const workspaceEntry = session?.user ? ROLE_WORKSPACE_ENTRY[session.user.role] : undefined;
   const [drawer, setDrawer] = useState(false);
   const [drawerClosing, setDrawerClosing] = useState(false);
   const drawerTouchStartX = useRef<number | null>(null);
@@ -105,10 +107,10 @@ export default function HaddirDrawer() {
         {!session?.user && <div className={s.drawerIntro}><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p></div>}
         <GoogleSignInButton />
         <div className={s.drawerGroup}>
-          {visibleMenuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
+          {visibleMenuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); startNavigation(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
         </div>
-        {canManageEvents && <div className={s.drawerGroup}>
-          <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${menuItems.length * 40}ms` } as React.CSSProperties}><CalendarCheck />إدارة فعالياتي<Sparkles className={s.linkArrow} /></button>
+        {workspaceEntry && <div className={s.drawerGroup}>
+          <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${menuItems.length * 40}ms` } as React.CSSProperties} onClick={() => { closeDrawer(); startNavigation(); router.push(workspaceEntry.href); }}><CalendarCheck />{workspaceEntry.label}<Sparkles className={s.linkArrow} /></button>
         </div>}
         {session?.user && <button type="button" className={`${s.drawerLink} ${s.drawerItem}`} style={{ background: "var(--favorite-red-soft-12)", color: "var(--favorite-red)", margin: "4px 0 10px", "--stagger": `${(menuItems.length + 1) * 40}ms` } as React.CSSProperties} onClick={() => signOut()}><LogOut style={{ color: "var(--favorite-red)" }} />تسجيل الخروج</button>}
         <div className={s.drawerUtilityLinks}>

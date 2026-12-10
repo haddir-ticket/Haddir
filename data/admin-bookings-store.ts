@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 
 export type AdminBooking = {
   dbId: string;
@@ -54,6 +55,7 @@ export function useAdminBookings() {
       initialized = false;
     });
   }, []);
+  useLiveRefresh(refreshAdminBookings);
   return snapshot;
 }
 

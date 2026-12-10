@@ -1,5 +1,6 @@
 'use client';
 
+import { startNavigation } from "@/lib/navigation-signal";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -102,7 +103,8 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
     resumeTimer.current = setTimeout(() => setPaused(false), 3500);
   };
 
-  const items = events.filter((e) => (e.title + e.category + e.place).includes(query));
+  const featureIds = featureEvents.map((event) => event.id);
+  const items = events.filter((e) => !featureIds.includes(e.id) && (e.title + e.category + e.place).includes(query));
   const current = featureEvents[slide];
   if (!current) return <><main className={s.page} dir="rtl"><p style={{ padding: "64px 24px", textAlign: "center", color: "var(--text-muted)" }}>لا توجد فعاليات حالياً</p></main><HaddirDrawer /></>;
 
@@ -125,10 +127,12 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
           aria-label="الفعاليات الرائجة"
           role="link"
           tabIndex={0}
-          onClick={() => router.push(`/events/${current.id}`)}
-          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); router.push(`/events/${current.id}`); } }}
+          onClick={() => { startNavigation(); router.push(`/events/${current.id}`); }}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); startNavigation(); router.push(`/events/${current.id}`); } }}
         >
           <div key={`current-${slide}`} className={`${s.featureContent} ${slideAnimating ? s.featureContentEnter : ""} ${slideDirection === "next" ? s.featureEnterNext : s.featureEnterPrevious}`}>
+            {current.image && <img className={s.featureImage} src={current.image} alt="" aria-hidden="true" />}
+            {current.image && <div className={s.featureShade} aria-hidden="true" />}
             <div className={s.art}><span>Haddir / حاضر</span><b>0{slide + 1}</b></div>
             <div className={s.featureText}>
               <label>{current.category}</label>
@@ -139,6 +143,8 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
             </div>
           </div>
           {slideAnimating && previousSlideIndex !== null && <div className={`${s.featureContent} ${s.featureContentExit} ${slideDirection === "next" ? s.featureExitNext : s.featureExitPrevious}`} aria-hidden="true">
+            {featureEvents[previousSlideIndex].image && <img className={s.featureImage} src={featureEvents[previousSlideIndex].image} alt="" aria-hidden="true" />}
+            {featureEvents[previousSlideIndex].image && <div className={s.featureShade} aria-hidden="true" />}
             <div className={s.art}><span>Haddir / حاضر</span><b>0{previousSlideIndex + 1}</b></div>
             <div className={s.featureText}>
               <label>{featureEvents[previousSlideIndex].category}</label>
@@ -165,6 +171,7 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
 
       <section id="events">
         <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
+        {items.length === 0 && <p className={s.listEmpty}>كل الفعاليات معروضة في الأعلى</p>}
         <div className={s.list}>
           {items.map((e) => <EventCard key={e.id} event={e} index={events.indexOf(e) + 1} />)}
         </div>      </section>

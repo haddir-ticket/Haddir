@@ -1,5 +1,7 @@
 "use client";
 
+import { startNavigation } from "@/lib/navigation-signal";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -46,6 +48,8 @@ export default function NotificationsPage() {
   const { data: session } = useSession();
   const [notices, setNotices] = useState<Notice[]>([]);
   const [tab, setTab] = useState<"unread" | "read">("unread");
+  const [liveTick, setLiveTick] = useState(0);
+  useLiveRefresh(() => setLiveTick((value) => value + 1));
   const unreadCount = notices.filter((notice) => notice.unread).length;
   const visibleNotices = useMemo(() => notices.filter((notice) => tab === "unread" ? notice.unread : !notice.unread), [notices, tab]);
 
@@ -81,7 +85,7 @@ export default function NotificationsPage() {
       })
       .catch(() => {});
     return () => { active = false; };
-  }, [session?.user]);
+  }, [session?.user, liveTick]);
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("haddir:unread-notifications", { detail: unreadCount }));
@@ -112,13 +116,14 @@ export default function NotificationsPage() {
   };
   const openAccepted = (notice: Notice) => {
     if (notice.unread) setNotices((current) => current.map((item) => item.id === notice.id ? { ...item, unread: false } : item));
-    router.push(notice.ticket ? "/tickets?ticket=" + encodeURIComponent(notice.ticket) : "/tickets");
+    startNavigation();
+      router.push(notice.ticket ? "/tickets?ticket=" + encodeURIComponent(notice.ticket) : "/tickets");
   };
 
   return <main className={styles.notificationsPage} dir="rtl">
     {!session?.user ? <div className={styles.notificationsEmpty}><p>ستظهر الإشعارات هنا بعد تسجيل الدخول</p></div> : <>
     <header className={styles.notificationsHeader}>
-      <button type="button" className={styles.notificationBack} onClick={() => router.push("/")} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /><span>العودة للرئيسية</span></button>
+      <button type="button" className={styles.notificationBack} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /><span>العودة للرئيسية</span></button>
       <h1>الإشعارات</h1>
     </header>
     <div className={styles.notificationsTools}>

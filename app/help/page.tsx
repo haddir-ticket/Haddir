@@ -1,5 +1,6 @@
 "use client";
 
+import { startNavigation } from "@/lib/navigation-signal";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronDown, Facebook, Music2, Mail } from "lucide-react";
@@ -20,7 +21,7 @@ export default function HelpPage() {
   return (
     <main className={styles.page} dir="rtl">
       <header className={styles.header}>
-        <button type="button" className={styles.backButton} onClick={() => router.push("/")} aria-label="العودة للرئيسية">
+        <button type="button" className={styles.backButton} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية">
           <ArrowRight aria-hidden="true" />
           <span>العودة للرئيسية</span>
         </button>

@@ -1,5 +1,7 @@
 "use client";
 
+import { startNavigation } from "@/lib/navigation-signal";
+import NavigationProgress from "./NavigationProgress";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -122,11 +124,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return <>
     <GoogleSignInPrompt />
+    <NavigationProgress />
     {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={styles.header} dir="rtl">
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
         <img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" />
-        <div className={styles.headerActions}><button type="button" className={`${styles.headerIcon} ${unreadNotifications > 0 ? styles.notificationsUnread : ""}`} aria-label={unreadNotifications > 0 ? "الإشعارات، لديك إشعارات غير مقروءة" : "الإشعارات"} onClick={() => router.push("/notifications")}><span className={styles.notificationBell}><Bell /></span>{unreadNotifications > 0 && <span className={styles.notificationDot} aria-hidden="true" />}</button><button
+        <div className={styles.headerActions}>{session?.user && <button type="button" className={`${styles.headerIcon} ${unreadNotifications > 0 ? styles.notificationsUnread : ""}`} aria-label={unreadNotifications > 0 ? "الإشعارات، لديك إشعارات غير مقروءة" : "الإشعارات"} onClick={() => { startNavigation(); router.push("/notifications"); }}><span className={styles.notificationBell}><Bell /></span>{unreadNotifications > 0 && <span className={styles.notificationDot} aria-hidden="true" />}</button>}<button
           type="button"
           className={`${styles.headerIcon} ${styles.themeToggle}`}
           onClick={() => {

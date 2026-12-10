@@ -6,7 +6,7 @@ import { signOut, useSession } from "next-auth/react";
 
 type Permission = "checking" | "allowed" | "denied";
 
-export default function AdminAccessGate({ children }: { children: ReactNode }) {
+export default function AdminAccessGate({ children, scope }: { children: ReactNode; scope?: "admin" | "bookings" }) {
   const { status } = useSession();
   const [permission, setPermission] = useState<Permission>("checking");
 
@@ -22,7 +22,8 @@ export default function AdminAccessGate({ children }: { children: ReactNode }) {
 
     let current = true;
     setPermission("checking");
-    fetch("/api/admin/authorization", { cache: "no-store" })
+    const authorizationUrl = scope === "bookings" ? "/api/admin/authorization?scope=bookings" : "/api/admin/authorization";
+    fetch(authorizationUrl, { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Unauthorized");
         return response.json() as Promise<{ allowed?: boolean }>;
@@ -35,7 +36,7 @@ export default function AdminAccessGate({ children }: { children: ReactNode }) {
       });
 
     return () => { current = false; };
-  }, [status]);
+  }, [status, scope]);
 
   if (status === "loading" || permission === "checking") return null;
   if (status !== "authenticated" || permission !== "allowed") {

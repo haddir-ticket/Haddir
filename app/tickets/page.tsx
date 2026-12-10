@@ -1,11 +1,13 @@
 "use client";
 
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Ticket as TicketIcon, UserRound, X, Download } from "lucide-react";
 import { toBlob } from "html-to-image";
 type TicketEvent = { title: string; date: string; time: string; place: string; image?: string };
 type TicketItem = { ticketNumber: string; status: "new" | "used"; attendees: number; event: TicketEvent };
+import { qrMatrix } from "@/lib/qr";
 import styles from "./tickets.module.css";
 
 type TicketTab = "new" | "used";
@@ -36,24 +38,19 @@ function manualEntryCode(ticketNumber: string) {
 function formatManualCode(code: string) { return `${code.slice(0, 4)} ${code.slice(4, 7)} ${code.slice(7)}`; }
 
 function TicketQr({ value }: { value: string }) {
-  const cells = useMemo(() => {
-    let seed = [...value].reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) >>> 0, 17);
-    return Array.from({ length: 25 * 25 }, (_, index) => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      const x = index % 25;
-      const y = Math.floor(index / 25);
-      const finder = (fx: number, fy: number) => {
-        const dx = x - fx, dy = y - fy;
-        if (dx < 0 || dx > 6 || dy < 0 || dy > 6) return null;
-        return dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
-      };
-      const f = finder(0, 0) ?? finder(18, 0) ?? finder(0, 18);
-      return f === null ? (seed & 3) === 0 : f;
-    });
+  const code = useMemo(() => {
+    const modules = qrMatrix(value);
+    let path = "";
+    for (let row = 0; row < modules.length; row++) {
+      for (let col = 0; col < modules.length; col++) {
+        if (modules[row][col]) path += "M" + col + " " + row + "h1v1h-1z";
+      }
+    }
+    return { path, size: modules.length };
   }, [value]);
-  return <svg className={styles.qr} viewBox="0 0 25 25" role="img" aria-label="رمز QR تجريبي للتذكرة">
-    <rect width="25" height="25" fill="var(--white)" />
-    {cells.map((on, i) => on ? <rect key={i} x={i % 25} y={Math.floor(i / 25)} width="1" height="1" fill="var(--navy)" /> : null)}
+  return <svg className={styles.qr} viewBox={"0 0 " + code.size + " " + code.size} role="img" aria-label="رمز QR للتذكرة" shapeRendering="crispEdges">
+    <rect width={code.size} height={code.size} fill="var(--white)" />
+    <path d={code.path} fill="var(--navy)" />
   </svg>;
 }
 
@@ -102,6 +99,8 @@ export default function TicketsPage() {
   }, [selected]);
 
   const [tickets, setTickets] = useState<TicketItem[]>([]);
+  const [liveTick, setLiveTick] = useState(0);
+  useLiveRefresh(() => setLiveTick((value) => value + 1));
   useEffect(() => {
     let active = true;
     fetch("/api/tickets", { cache: "no-store" })
@@ -111,7 +110,7 @@ export default function TicketsPage() {
       })
       .catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [liveTick]);
 
   const uniqueTickets = useMemo(() => {
     const seen = new Set<string>();
@@ -251,13 +250,12 @@ export default function TicketsPage() {
               </div>
               <div className={styles.ticketDetailsGrid}>
                 <div><span>رقم الحجز</span><b dir="ltr">{selected.ticketNumber}</b></div>
-                <div><span>نوع التذكرة</span><b>تذكرة عامة (معاينة)</b></div>
+                <div><span>نوع التذكرة</span><b>تذكرة عامة</b></div>
                 <div><span>الموقع</span><b>{selectedEvent.place}</b></div>
                 <div><span>التاريخ</span><b>{selectedEvent.date} · {selectedEvent.time}</b></div>
                 <div><span>عدد الأشخاص</span><b>{selected.attendees} {selected.attendees === 1 ? "شخص" : "أشخاص"}</b></div>
               </div>
               <TicketQr value={selected.ticketNumber} />
-              <p className={styles.ticketDocQrNote}>رمز معاينة — غير صالح للمسح أو الدخول</p>
               <p className={styles.ticketDocScanNote}>امسح الرمز للتحقق من التذكرة، أو أدخل الكود يدوياً عند البوابة</p>
               <div className={styles.ticketDocCode}>
                 <span>كود الدخول · 10 أرقام</span>

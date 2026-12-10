@@ -1,8 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 
-export type UserRole = "customer" | "organizer" | "admin";
+import { isUserRole, type UserRole } from "@/lib/roles";
 
-const validRoles = new Set<UserRole>(["customer", "organizer", "admin"]);
+export type { UserRole };
 
 export async function getProfileRole(email: string): Promise<UserRole> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -19,8 +19,11 @@ export async function getProfileRole(email: string): Promise<UserRole> {
       .eq("user_id", email.trim().toLowerCase())
       .maybeSingle();
 
-    if (error || !data || !validRoles.has(data.role as UserRole)) return "customer";
-    return data.role as UserRole;
+    if (error || !data) return "customer";
+    // Rows written before the six-role migration still say "admin": they are the owner.
+    if (data.role === "admin") return "owner";
+    if (!isUserRole(data.role)) return "customer";
+    return data.role;
   } catch {
     return "customer";
   }

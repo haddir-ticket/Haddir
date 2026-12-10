@@ -1,5 +1,6 @@
 "use client";
 
+import { startNavigation } from "@/lib/navigation-signal";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -168,7 +169,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
           {event.image ? <img className={styles.heroImage} src={event.image} alt={event.title} /> : <div className={styles.heroArtwork} aria-hidden="true"><span>HADDIR</span><b>{String(number).padStart(2, "0")}</b></div>}
           <div className={styles.heroShade} />
           <div className={styles.heroActions} style={{ top: "calc(16px + env(safe-area-inset-top))" }}>
-            <button type="button" className={styles.heroButton} onClick={() => router.replace("/")} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
+            <button type="button" className={styles.heroButton} onClick={() => { startNavigation(); router.replace("/"); }} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
             <div className={styles.heroActionGroup}>
               <button type="button" className={styles.heroButton} onClick={shareEvent} aria-label="مشاركة الفعالية"><EventIcon name="share" /></button>
               <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""} ${favoriteOff ? styles.favoriteOff : ""}`} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (favorite) { setFavoriteOff(true); window.setTimeout(() => setFavoriteOff(false), 180); } else { setFavoriteOff(false); } const nextFavorites = toggleFavorite(event.id); setFavorite(nextFavorites.includes(event.id)); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} />{favorite && <><span className={styles.favoriteRing} aria-hidden="true" /><span className={styles.favoriteSparks} aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span></>}</button>
@@ -236,7 +237,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
         </section>
       </div>
 
-      <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ tierId: selectedTicket.id, count: String(count) }); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
+      <button type="button" className={`${styles.bookButton} ${selectedTicket && count > 0 ? styles.bookButtonActive : ""}`} disabled={!selectedTicket || count === 0} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (!selectedTicket || count === 0) return; const params = new URLSearchParams({ tierId: selectedTicket.id, count: String(count) }); startNavigation(); router.push(`/events/${event.id}/pay?${params.toString()}`); }}>احجز الآن</button>
       </main>
     </>
   );

@@ -1,0 +1,19 @@
+.hourglassWrap{--hourglass-size:72px;--hourglass-period:1.1s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:118px;color:var(--blue-deep)}
+.sandTurn{display:block;position:relative;width:var(--hourglass-size);aspect-ratio:1;color:currentColor;animation:hourglassFlip var(--hourglass-period) cubic-bezier(.6,0,.3,1) infinite}
+.cap{position:absolute;left:24%;right:24%;height:7%;border-radius:100px;background:currentColor}
+.capTop{top:14%}
+.capBottom{bottom:14%}
+.bulb{position:absolute;left:29%;right:29%;height:29%;background:currentColor;opacity:.2}
+.bulbTop{top:21%;clip-path:polygon(0 0,100% 0,58% 100%,42% 100%)}
+.bulbBottom{bottom:21%;clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
+.sand{position:absolute;left:33%;right:33%;background:currentColor}
+.sandTop{top:23%;height:25%;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:bottom;animation:hourglassDrain var(--hourglass-period) linear infinite}
+.sandBottom{bottom:21%;height:25%;clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:bottom;animation:hourglassFill var(--hourglass-period) linear infinite}
+.stream{position:absolute;left:49%;width:2%;top:49%;height:28%;background:currentColor;animation:hourglassStreamFade var(--hourglass-period) linear infinite}
+.label{margin:0;color:var(--text-primary);font-size:14px;font-weight:700}
+:root[data-theme="dark"] .hourglassWrap{color:var(--ticket-sky)}
+@keyframes hourglassDrain{0%{transform:scale(1)}70%,100%{transform:scale(0)}}
+@keyframes hourglassFill{0%{transform:scale(0)}70%,100%{transform:scale(1)}}
+@keyframes hourglassStreamFade{0%,68%{opacity:.8}70%,100%{opacity:0}}
+@keyframes hourglassFlip{0%,72%{transform:rotate(0)}100%{transform:rotate(.5turn)}}
+@media(prefers-reduced-motion:reduce){.sandTurn,.sandTurn *{animation-play-state:paused!important}}

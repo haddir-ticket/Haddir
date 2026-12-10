@@ -1,4 +1,4 @@
-import { isCurrentUserAdmin } from "@/lib/admin-authorization";
+import { isCurrentUserBookingsReviewer } from "@/lib/admin-authorization";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
@@ -22,7 +22,7 @@ function formatDate(value: string) {
 }
 
 export async function GET() {
-  if (!(await isCurrentUserAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await isCurrentUserBookingsReviewer())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const supabase = getAdminSupabase();
     const { data, error } = await supabase
@@ -68,7 +68,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  if (!(await isCurrentUserAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await isCurrentUserBookingsReviewer())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   let body: unknown;
   try {
     body = await request.json();

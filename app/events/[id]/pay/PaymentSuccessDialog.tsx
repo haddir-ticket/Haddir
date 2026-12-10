@@ -1,6 +1,6 @@
 "use client";
 import { CheckCircle2 } from "lucide-react";
-import HourglassLoader from "./HourglassLoader";
+import HourglassLoader from "@/components/HourglassLoader";
 import styles from "./pay.module.css";
 
 type Props = { onClose: () => void; isLoading: boolean; bookingNo: string };

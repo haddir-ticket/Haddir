@@ -38,5 +38,5 @@ return <main className="bookings" dir="rtl"><header className="top"><button clas
 
 
 export default function AdminBookingsPage(){
-  return <AdminAccessGate><AdminBookingsContent /></AdminAccessGate>;
+  return <AdminAccessGate scope="bookings"><AdminBookingsContent /></AdminAccessGate>;
 }

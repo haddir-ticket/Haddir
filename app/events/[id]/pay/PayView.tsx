@@ -1,5 +1,6 @@
 "use client";
 
+import { startNavigation } from "@/lib/navigation-signal";
 import { useEffect, useState } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -94,7 +95,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
   return (
     <main className={styles.page} dir="rtl">
       <header className={styles.topBar}>
-        <button type="button" className={styles.backButton} onClick={() => router.push(`/events/${event.id}`)} aria-label="العودة إلى تفاصيل الفعالية">
+        <button type="button" className={styles.backButton} onClick={() => { startNavigation(); router.push(`/events/${event.id}`); }} aria-label="العودة إلى تفاصيل الفعالية">
           <ArrowRight aria-hidden="true" />
         </button>
         <h1>إتمام الحجز</h1>

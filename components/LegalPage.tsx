@@ -1,5 +1,6 @@
 "use client";
 
+import { startNavigation } from "@/lib/navigation-signal";
 import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import styles from "./LegalPage.module.css";
@@ -15,7 +16,7 @@ export default function LegalPage({ title, entries }: LegalPageProps) {
   return (
     <main className={styles.page} dir="rtl">
       <header className={styles.header}>
-        <button type="button" className={styles.backButton} onClick={() => router.push("/")} aria-label="العودة للرئيسية">
+        <button type="button" className={styles.backButton} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية">
           <ArrowRight aria-hidden="true" />
           <span>العودة للرئيسية</span>
         </button>

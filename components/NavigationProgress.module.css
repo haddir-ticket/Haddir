@@ -1,0 +1,6 @@
+.layer{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:var(--black-50);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);animation:navOverlayIn 140ms ease-out}
+.card{display:flex;flex-direction:column;align-items:center;gap:2px;padding:20px 28px;border-radius:22px;background:var(--surface);border:1px solid var(--border-subtle);box-shadow:0 20px 60px var(--black-30)}
+.label{margin:0;font-size:13px;font-weight:700;color:var(--text-primary)}
+.routeLoading{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+@keyframes navOverlayIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.layer{animation:none}}

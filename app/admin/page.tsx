@@ -1,5 +1,6 @@
 "use client";
 
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
@@ -27,6 +28,8 @@ export default function AdminPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { status } = useSession();
   const [permission, setPermission] = useState<"checking" | "allowed" | "denied">("checking");
+  const [liveTick, setLiveTick] = useState(0);
+  useLiveRefresh(() => setLiveTick((value) => value + 1));
 
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -91,7 +94,7 @@ export default function AdminPage() {
         if (current) setOverview({ events: 0, upcoming: 0, bookings: 0, pending: 0, confirmed: 0, revenue: 0, recent: [] });
       });
     return () => { current = false; };
-  }, [permission]);
+  }, [permission, liveTick]);
 
   useEffect(() => {
     const syncSection = () => setActive(window.location.hash.slice(1) || "home");
@@ -208,7 +211,7 @@ export default function AdminPage() {
         <aside className="rail" aria-label="التنقل الجانبي">
           <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /><span className="brandStatus">لوحة الإدارة</span></div>
           <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon }) => (
-            <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
+            <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : id === "users-roles" ? "/admin/users" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
               <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{id === "bookings" && overview && overview.pending > 0 ? <span className="navBadge">{overview.pending}</span> : null}{active === id && <span className="activeMark" />}
             </a>))}</nav>
           <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
@@ -251,7 +254,7 @@ export default function AdminPage() {
         <div className="drawerHeader"><strong>لوحة الإدارة</strong><button type="button" className="drawerClose" onClick={() => setDrawerOpen(false)} aria-label="إغلاق القائمة"><X size={19} /></button></div>
         <div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div>
         <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon }) => (
-          <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
+          <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : id === "users-roles" ? "/admin/users" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
             <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{id === "bookings" && overview && overview.pending > 0 ? <span className="navBadge">{overview.pending}</span> : null}{active === id && <span className="activeMark" />}
           </a>))}</nav>
         <div className="railBottom"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
