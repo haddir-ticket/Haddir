@@ -146,31 +146,61 @@ function eventPayload(draft: EventDraft) {
   };
 }
 
-async function replaceChildren(client: ReturnType<typeof getAdminClient>, eventId: string, draft: EventDraft) {
-  const tierDelete = await client.from("ticket_tiers").delete().eq("event_id", eventId);
-  throwIfError(tierDelete.error);
-  const paymentDelete = await client.from("payment_methods").delete().eq("event_id", eventId);
-  throwIfError(paymentDelete.error);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  if (draft.ticketTiers.length) {
-    const tiers = await client.from("ticket_tiers").insert(draft.ticketTiers.map((tier, position) => ({
+async function replaceChildren(client: ReturnType<typeof getAdminClient>, eventId: string, draft: EventDraft) {
+  const existingTiers = await client.from("ticket_tiers").select("id").eq("event_id", eventId);
+  throwIfError(existingTiers.error);
+  const keptTierIds = draft.ticketTiers.map((tier) => tier.id).filter((id) => UUID_RE.test(String(id)));
+  const staleTierIds = ((existingTiers.data ?? []) as { id: string }[])
+    .map((row) => row.id)
+    .filter((id) => !keptTierIds.includes(id));
+  if (staleTierIds.length) {
+    const tierDelete = await client.from("ticket_tiers").delete().in("id", staleTierIds);
+    throwIfError(tierDelete.error);
+  }
+  for (const [position, tier] of draft.ticketTiers.entries()) {
+    const payload = {
       event_id: eventId,
       name: tier.name,
       price: tier.price,
       ticket_count: tier.count ?? null,
       position,
-    })));
-    throwIfError(tiers.error);
+    };
+    if (UUID_RE.test(String(tier.id)) && keptTierIds.includes(tier.id)) {
+      const updated = await client.from("ticket_tiers").update(payload).eq("id", tier.id);
+      throwIfError(updated.error);
+    } else {
+      const inserted = await client.from("ticket_tiers").insert(payload);
+      throwIfError(inserted.error);
+    }
   }
-  if (draft.paymentMethods.length) {
-    const methods = await client.from("payment_methods").insert(draft.paymentMethods.map((method, position) => ({
+
+  const existingMethods = await client.from("payment_methods").select("id").eq("event_id", eventId);
+  throwIfError(existingMethods.error);
+  const keptMethodIds = draft.paymentMethods.map((method) => method.id).filter((id) => UUID_RE.test(String(id)));
+  const staleMethodIds = ((existingMethods.data ?? []) as { id: string }[])
+    .map((row) => row.id)
+    .filter((id) => !keptMethodIds.includes(id));
+  if (staleMethodIds.length) {
+    const methodDelete = await client.from("payment_methods").delete().in("id", staleMethodIds);
+    throwIfError(methodDelete.error);
+  }
+  for (const [position, method] of draft.paymentMethods.entries()) {
+    const payload = {
       event_id: eventId,
       bank: method.bank,
       beneficiary: method.beneficiary,
       account: method.account,
       position,
-    })));
-    throwIfError(methods.error);
+    };
+    if (UUID_RE.test(String(method.id)) && keptMethodIds.includes(method.id)) {
+      const updated = await client.from("payment_methods").update(payload).eq("id", method.id);
+      throwIfError(updated.error);
+    } else {
+      const inserted = await client.from("payment_methods").insert(payload);
+      throwIfError(inserted.error);
+    }
   }
 }
 
@@ -217,7 +247,26 @@ export async function updateEvent(id: string, draft: EventDraft): Promise<Supaba
   return fetchAdminEvent(id);
 }
 
+export class EventDeleteBlockedError extends Error {
+  bookingCount: number;
+
+  constructor(bookingCount: number) {
+    super(`Event has ${bookingCount} booking(s) and cannot be deleted.`);
+    this.name = "EventDeleteBlockedError";
+    this.bookingCount = bookingCount;
+  }
+}
+
 export async function deleteEvent(id: string): Promise<void> {
-  const { error } = await getAdminClient().from("events").delete().eq("id", id);
+  const client = getAdminClient();
+  const { count, error: countError } = await client
+    .from("bookings")
+    .select("id", { count: "exact", head: true })
+    .eq("event_id", id);
+  throwIfError(countError);
+  if (count && count > 0) throw new EventDeleteBlockedError(count);
+
+  const { error } = await client.from("events").delete().eq("id", id);
+  if (error && (error.code === "23503" || error.code === "23001")) throw new EventDeleteBlockedError(count ?? 0);
   throwIfError(error);
 }
