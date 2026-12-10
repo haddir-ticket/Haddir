@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isCurrentUserAdmin } from "@/lib/admin-authorization";
-import { createEvent, deleteEvent, listEvents, updateEvent, type EventDraft } from "@/lib/events";
+import { EventDeleteBlockedError, createEvent, deleteEvent, listEvents, updateEvent, type EventDraft } from "@/lib/events";
 
 export async function GET() {
   if (!(await isCurrentUserAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -35,9 +35,18 @@ export async function DELETE(request: Request) {
   if (!(await isCurrentUserAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const { id } = (await request.json()) as { id: string };
+    if (!id || typeof id !== "string") {
+      return NextResponse.json({ error: "Missing event id" }, { status: 400 });
+    }
     await deleteEvent(id);
     return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: "Failed to save event" }, { status: 500 });
+  } catch (error) {
+    if (error instanceof EventDeleteBlockedError) {
+      return NextResponse.json(
+        { error: "event_has_bookings", bookingCount: error.bookingCount },
+        { status: 409 },
+      );
+    }
+    return NextResponse.json({ error: "Failed to delete event" }, { status: 500 });
   }
 }
