@@ -148,60 +148,37 @@ function eventPayload(draft: EventDraft) {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function replaceChildren(client: ReturnType<typeof getAdminClient>, eventId: string, draft: EventDraft) {
-  const existingTiers = await client.from("ticket_tiers").select("id").eq("event_id", eventId);
-  throwIfError(existingTiers.error);
-  const keptTierIds = draft.ticketTiers.map((tier) => tier.id).filter((id) => UUID_RE.test(String(id)));
-  const staleTierIds = ((existingTiers.data ?? []) as { id: string }[])
-    .map((row) => row.id)
-    .filter((id) => !keptTierIds.includes(id));
-  if (staleTierIds.length) {
-    const tierDelete = await client.from("ticket_tiers").delete().in("id", staleTierIds);
-    throwIfError(tierDelete.error);
-  }
-  for (const [position, tier] of draft.ticketTiers.entries()) {
-    const payload = {
-      event_id: eventId,
-      name: tier.name,
-      price: tier.price,
-      ticket_count: tier.count ?? null,
-      position,
-    };
-    if (UUID_RE.test(String(tier.id)) && keptTierIds.includes(tier.id)) {
-      const updated = await client.from("ticket_tiers").update(payload).eq("id", tier.id);
-      throwIfError(updated.error);
-    } else {
-      const inserted = await client.from("ticket_tiers").insert(payload);
-      throwIfError(inserted.error);
-    }
-  }
+function tierRows(tiers: EventItem["ticketTiers"]) {
+  return tiers.map((tier, position) => ({
+    id: UUID_RE.test(String(tier.id)) ? tier.id : null,
+    name: tier.name,
+    price: tier.price,
+    ticket_count: typeof tier.count === "number" ? tier.count : null,
+    position,
+  }));
+}
 
-  const existingMethods = await client.from("payment_methods").select("id").eq("event_id", eventId);
-  throwIfError(existingMethods.error);
-  const keptMethodIds = draft.paymentMethods.map((method) => method.id).filter((id) => UUID_RE.test(String(id)));
-  const staleMethodIds = ((existingMethods.data ?? []) as { id: string }[])
-    .map((row) => row.id)
-    .filter((id) => !keptMethodIds.includes(id));
-  if (staleMethodIds.length) {
-    const methodDelete = await client.from("payment_methods").delete().in("id", staleMethodIds);
-    throwIfError(methodDelete.error);
-  }
-  for (const [position, method] of draft.paymentMethods.entries()) {
-    const payload = {
-      event_id: eventId,
-      bank: method.bank,
-      beneficiary: method.beneficiary,
-      account: method.account,
-      position,
-    };
-    if (UUID_RE.test(String(method.id)) && keptMethodIds.includes(method.id)) {
-      const updated = await client.from("payment_methods").update(payload).eq("id", method.id);
-      throwIfError(updated.error);
-    } else {
-      const inserted = await client.from("payment_methods").insert(payload);
-      throwIfError(inserted.error);
-    }
-  }
+function methodRows(methods: EventItem["paymentMethods"]) {
+  return methods.map((method, position) => ({
+    id: UUID_RE.test(String(method.id)) ? method.id : null,
+    bank: method.bank,
+    beneficiary: method.beneficiary,
+    account: method.account,
+    position,
+  }));
+}
+
+/**
+ * Tiers and payment methods are replaced inside one database transaction each.
+ * The old version deleted, updated and inserted as separate statements, so a
+ * failure in the middle left the event short of tiers and the public page
+ * silently showed fewer of them.
+ */
+async function replaceChildren(client: ReturnType<typeof getAdminClient>, eventId: string, draft: EventDraft) {
+  const tiers = await client.rpc("replace_event_tiers", { p_event_id: eventId, p_tiers: tierRows(draft.ticketTiers) });
+  throwIfError(tiers.error);
+  const methods = await client.rpc("replace_event_payment_methods", { p_event_id: eventId, p_methods: methodRows(draft.paymentMethods) });
+  throwIfError(methods.error);
 }
 
 async function fetchAdminEvent(id: string) {

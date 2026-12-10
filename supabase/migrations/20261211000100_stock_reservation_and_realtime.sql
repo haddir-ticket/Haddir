@@ -244,3 +244,92 @@ begin
     alter publication supabase_realtime add table public.tickets;
   end if;
 end $$;
+
+-- 5. Replace an event's tiers and payment methods in one transaction each.
+--    The old save path deleted stale tiers, then updated and inserted the rest as
+--    separate statements. Any failure in the middle left the event with fewer
+--    tiers than it had, and the public page renders whatever rows exist, so a
+--    tier disappeared from the event page. Existing ids are kept so bookings
+--    that point at a tier keep pointing at it.
+create or replace function public.replace_event_tiers(p_event_id uuid, p_tiers jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_keep uuid[];
+begin
+  select coalesce(
+    array_agg((t->>'id')::uuid) filter (where (t->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+    '{}'::uuid[]
+  ) into v_keep
+  from jsonb_array_elements(coalesce(p_tiers, '[]'::jsonb)) as t;
+
+  delete from public.ticket_tiers
+  where event_id = p_event_id and not (id = any(v_keep));
+
+  insert into public.ticket_tiers (id, event_id, name, price, ticket_count, position)
+  select
+    case
+      when (t->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (t->>'id')::uuid
+      else gen_random_uuid()
+    end,
+    p_event_id,
+    t->>'name',
+    coalesce((t->>'price')::numeric, 0),
+    case when (t->>'ticket_count') ~ '^[0-9]+$' then (t->>'ticket_count')::int else null end,
+    coalesce((t->>'position')::int, 0)
+  from jsonb_array_elements(coalesce(p_tiers, '[]'::jsonb)) as t
+  on conflict (id) do update
+    set name = excluded.name,
+        price = excluded.price,
+        ticket_count = excluded.ticket_count,
+        position = excluded.position
+    where public.ticket_tiers.event_id = excluded.event_id;
+end;
+$$;
+
+create or replace function public.replace_event_payment_methods(p_event_id uuid, p_methods jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_keep uuid[];
+begin
+  select coalesce(
+    array_agg((m->>'id')::uuid) filter (where (m->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+    '{}'::uuid[]
+  ) into v_keep
+  from jsonb_array_elements(coalesce(p_methods, '[]'::jsonb)) as m;
+
+  delete from public.payment_methods
+  where event_id = p_event_id and not (id = any(v_keep));
+
+  insert into public.payment_methods (id, event_id, bank, beneficiary, account, position)
+  select
+    case
+      when (m->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (m->>'id')::uuid
+      else gen_random_uuid()
+    end,
+    p_event_id,
+    m->>'bank',
+    m->>'beneficiary',
+    m->>'account',
+    coalesce((m->>'position')::int, 0)
+  from jsonb_array_elements(coalesce(p_methods, '[]'::jsonb)) as m
+  on conflict (id) do update
+    set bank = excluded.bank,
+        beneficiary = excluded.beneficiary,
+        account = excluded.account,
+        position = excluded.position
+    where public.payment_methods.event_id = excluded.event_id;
+end;
+$$;
+
+revoke all on function public.replace_event_tiers(uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.replace_event_payment_methods(uuid, jsonb) from public, anon, authenticated;
+grant execute on function public.replace_event_tiers(uuid, jsonb) to service_role;
+grant execute on function public.replace_event_payment_methods(uuid, jsonb) to service_role;
