@@ -29,8 +29,8 @@ export async function GET() {
   try {
     const supabase = getAdminSupabase();
     const [eventsResult, organizersResult, assignmentsResult] = await Promise.all([
-      supabase.from("events").select("id, title, start_date").order("start_date", { ascending: false }).limit(200),
-      supabase.from("profiles").select("user_id, role, full_name").in("role", ASSIGNABLE_ROLES).order("user_id", { ascending: true }),
+      supabase.from("events").select("id, title, start_date, city, venue").order("start_date", { ascending: false }).limit(500),
+      supabase.from("profiles").select("user_id, role, full_name").in("role", ASSIGNABLE_ROLES).order("user_id", { ascending: true }).limit(1000),
       supabase.from("organizer_events").select("id, event_id, organizer_email, created_at").order("created_at", { ascending: false }),
     ]);
     if (eventsResult.error) throw eventsResult.error;
@@ -41,6 +41,7 @@ export async function GET() {
       id: String(row.id),
       title: String(row.title ?? "فعالية"),
       date: formatDate(row.start_date as string | null),
+      place: [row.city, row.venue].filter(Boolean).join(" — "),
     }));
     const eventById = new Map(events.map((event) => [event.id, event]));
     const members = (organizersResult.data ?? []).map((row) => ({
