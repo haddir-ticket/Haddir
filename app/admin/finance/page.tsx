@@ -1,55 +1,93 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AdminAccessGate from "@/components/AdminAccessGate";
-import { ArrowLeft, Download, ChevronDown, Wallet, Ticket, Clock3, XCircle, TrendingUp, ArrowUpRight, CalendarDays } from "lucide-react";
+import { ArrowLeft, Download, ChevronDown, Ticket, Clock3, XCircle, TrendingUp, ArrowUpRight, CalendarDays } from "lucide-react";
 
-const events = [
-  { name: "ليالي الخرطوم", date: "12 ديسمبر 2026", sales: 1650000, net: 247500, due: 1402500, tickets: 105, categories: [{name:"VIP",count:20,amount:700000},{name:"مميز",count:35,amount:700000},{name:"عادي",count:50,amount:250000}], transfer: "تحويل بنكي · مكتمل", transferDate: "08 ديسمبر 2026، 10:15 ص" },
-  { name: "موسيقى النيل", date: "14 ديسمبر 2026", sales: 1240000, net: 186000, due: 1054000, tickets: 68, categories: [{name:"VIP",count:12,amount:480000},{name:"مميز",count:26,amount:520000},{name:"عادي",count:30,amount:240000}], transfer: "تحويل بنكي · قيد التجهيز", transferDate: "09 ديسمبر 2026، 11:30 ص" },
-  { name: "مهرجان الطعام السوداني", date: "16 ديسمبر 2026", sales: 890000, net: 133500, due: 756500, tickets: 44, categories: [{name:"دخول عام",count:30,amount:450000},{name:"عائلة",count:14,amount:440000}], transfer: "تحويل بنكي · مستحق", transferDate: "بعد انتهاء الفعالية" },
-  { name: "معرض الحرف", date: "18 ديسمبر 2026", sales: 620000, net: 93000, due: 527000, tickets: 32, categories: [{name:"دخول عام",count:20,amount:300000},{name:"ورشة",count:12,amount:320000}], transfer: "تحويل بنكي · مستحق", transferDate: "بعد انتهاء الفعالية" },
-  { name: "أمسية شعرية", date: "20 ديسمبر 2026", sales: 420000, net: 63000, due: 357000, tickets: 15, categories: [{name:"مميز",count:5,amount:200000},{name:"عادي",count:10,amount:220000}], transfer: "تحويل بنكي · مستحق", transferDate: "بعد انتهاء الفعالية" },
-];
-const bookings = Array.from({length:25},(_,i)=>{const event=events[i%events.length];const n=Math.floor(i/events.length);const category=event.categories[n%event.categories.length];return{id:'HD-'+(24720-i),ticket:'TK-'+(61001+i),event:event.name,category:category.name,count:n%2+1,amount:category.amount/(n%2+1),time:'09 ديسمبر 2026، 11:'+String(42-i).padStart(2,'0')+' ص'};});
+type ApiBooking = { id: string; ticket: string; event: string; category: string; count: number; amount: number; status: "pending" | "confirmed" | "unconfirmed"; bookedAt: string; sortAt: string };
 
-const money=(value:number)=>`${value.toLocaleString("en-US")} ج.س`;
-const periodLabels=["اليوم","هذا الأسبوع","هذا الشهر"];
+const money = (value: number) => `${value.toLocaleString("en-US")} ج.س`;
+const periodLabels = ["اليوم", "هذا الأسبوع", "هذا الشهر"];
+const periodDays: Record<string, number> = { "اليوم": 1, "هذا الأسبوع": 7, "هذا الشهر": 31 };
+const sum = (list: ApiBooking[]) => list.reduce((total, row) => total + Number(row.amount || 0), 0);
+
 function AdminFinanceContent(){
  const [period,setPeriod]=useState("هذا الشهر");
  const [eventName,setEventName]=useState("كل الفعاليات");
- const event=events.find(e=>e.name===eventName);
- const total=4820000, net=723000, due=4097000;
- const list=useMemo(()=>event?bookings.filter(b=>b.event===event.name).slice(0,5):bookings.slice(0,5),[event]);
+ const [rows,setRows]=useState<ApiBooking[]|null>(null);
+
+ useEffect(()=>{
+  let current=true;
+  fetch("/api/admin/bookings",{cache:"no-store"})
+   .then(response=>response.ok?response.json():[])
+   .then((data:ApiBooking[])=>{if(current)setRows(Array.isArray(data)?data:[]);})
+   .catch(()=>{if(current)setRows([]);});
+  return ()=>{current=false;};
+ },[]);
+
+ const inPeriod=useMemo(()=>{
+  if(!rows)return [];
+  const limit=(periodDays[period]??31)*86400000;
+  const now=Date.now();
+  return rows.filter(row=>{const at=Date.parse(row.sortAt);return Number.isNaN(at)?true:now-at<=limit;});
+ },[rows,period]);
+
+ const confirmed=inPeriod.filter(row=>row.status==="confirmed");
+ const pending=inPeriod.filter(row=>row.status==="pending");
+ const rejected=inPeriod.filter(row=>row.status==="unconfirmed");
+ const total=sum(confirmed);
+ const perEvent=useMemo(()=>{
+  const names=Array.from(new Set(confirmed.map(row=>row.event)));
+  return names.map(name=>{
+   const list=confirmed.filter(row=>row.event===name);
+   return {name,tickets:list.reduce((t,row)=>t+Number(row.count||0),0),sales:sum(list),count:list.length};
+  }).sort((a,b)=>b.sales-a.sales);
+ },[confirmed]);
+ const event=eventName==="كل الفعاليات"?null:perEvent.find(item=>item.name===eventName)??null;
+ const categories=useMemo(()=>{
+  if(!event)return [];
+  const list=confirmed.filter(row=>row.event===event.name);
+  const names=Array.from(new Set(list.map(row=>row.category)));
+  return names.map(name=>{
+   const group=list.filter(row=>row.category===name);
+   return {name,count:group.reduce((t,row)=>t+Number(row.count||0),0),amount:sum(group)};
+  });
+ },[confirmed,event]);
+ const list=(event?confirmed.filter(row=>row.event===event.name):confirmed).slice(0,5);
  const printReport=()=>window.print();
+ const loading=rows===null;
+ const empty=!loading&&!confirmed.length&&!pending.length&&!rejected.length;
  return <main className="finance" dir="rtl">
   <header className="top"><button className="back" aria-label="رجوع" onClick={()=>{if(window.history.length>1)window.history.back();else window.location.href="/admin";}}><ArrowLeft size={20}/></button><h1>المالية</h1><button className="pdf" onClick={printReport}><Download size={17}/>تنزيل التقرير</button></header>
   <div className="wrap">
    <div className="periods" role="tablist" aria-label="الفترة">{periodLabels.map(p=><button key={p} role="tab" aria-selected={period===p} className={period===p?"chosen":""} onClick={()=>setPeriod(p)}>{p}</button>)}</div>
-   <label className="eventSelect"><CalendarDays size={17}/><select value={eventName} onChange={e=>setEventName(e.target.value)}><option>كل الفعاليات</option>{events.map(e=><option key={e.name}>{e.name}</option>)}</select><ChevronDown size={16}/></label>
+   <label className="eventSelect"><CalendarDays size={17}/><select value={eventName} onChange={e=>setEventName(e.target.value)}><option>كل الفعاليات</option>{perEvent.map(item=><option key={item.name}>{item.name}</option>)}</select><ChevronDown size={16}/></label>
    {event&&<button className="allLink" onClick={()=>setEventName("كل الفعاليات")}>رجوع لكل الفعاليات ←</button>}
    <section className="hero">
     <div className="heroTop"><span>{event?"ملخص الفعالية":"ملخص جميع الفعاليات"}</span><span className="periodTag">{period}</span></div>
-    <p className="heroLabel">إجمالي المبيعات</p><h2>{money(event?event.sales:total)}</h2><p className="heroBookings">{event?event.tickets:156} {event?"تذكرة مباعة":"حجزاً مؤكداً"}</p>
-    <div className="heroStats"><div><span>نسبة حاضر</span><b>15%</b></div><div><span>الصافي (لحاضر)</span><b>{money(event?event.net:net)}</b></div><div><span>مستحق للمعلنين</span><b>{money(event?event.due:due)}</b></div></div>
+    <p className="heroLabel">إجمالي المبيعات المؤكدة</p><h2>{money(event?event.sales:total)}</h2><p className="heroBookings">{event?`${event.tickets} تذكرة في ${event.count} حجزاً`:`${confirmed.length} حجزاً مؤكداً`}</p>
+    <div className="heroStats"><div><span>حجوزات مؤكدة</span><b>{event?event.count:confirmed.length}</b></div><div><span>بانتظار المراجعة</span><b>{pending.length}</b></div><div><span>مرفوضة</span><b>{rejected.length}</b></div></div>
    </section>
    <section className="miniGrid">
-    <article><span className="miniIcon"><Ticket size={17}/></span><small>الحجوزات المؤكدة</small><strong>{event?event.tickets:156}</strong></article>
-    <article><span className="miniIcon amber"><Clock3 size={17}/></span><small>المبالغ المعلّقة</small><strong>{money(event?0:486000)}</strong><em>{event?"0":"23"} حجزاً</em></article>
-    <article><span className="miniIcon red"><XCircle size={17}/></span><small>المبالغ المرفوضة</small><strong>{money(event?0:164000)}</strong><em>{event?"0":"12"} حجزاً</em></article>
+    <article><span className="miniIcon"><Ticket size={17}/></span><small>الحجوزات المؤكدة</small><strong>{event?event.count:confirmed.length}</strong><em>{event?`${event.tickets} تذكرة`:`${confirmed.reduce((t,row)=>t+Number(row.count||0),0)} تذكرة`}</em></article>
+    <article><span className="miniIcon amber"><Clock3 size={17}/></span><small>المبالغ المعلّقة</small><strong>{money(sum(pending))}</strong><em>{pending.length} حجزاً</em></article>
+    <article><span className="miniIcon red"><XCircle size={17}/></span><small>المبالغ المرفوضة</small><strong>{money(sum(rejected))}</strong><em>{rejected.length} حجزاً</em></article>
    </section>
-   {event?<><section className="section"><div className="sectionHead"><h2>تفصيل الفئات</h2><span>{event.date}</span></div><div className="tableWrap"><table><thead><tr><th>الفئة</th><th>التذاكر</th><th>الإيراد</th><th>النسبة</th></tr></thead><tbody>{event.categories.map(c=><tr key={c.name}><td>{c.name}</td><td>{c.count.toLocaleString("en-US")}</td><td>{money(c.amount)}</td><td><span className="share"><i style={{width:`${Math.round(c.amount/event.sales*100)}%`}}/></span>{Math.round(c.amount/event.sales*100)}%</td></tr>)}</tbody><tfoot><tr><td>الإجمالي</td><td>{event.tickets}</td><td>{money(event.sales)}</td><td>100%</td></tr></tfoot></table></div></section>
-    <section className="section"><div className="sectionHead"><h2>آخر الحجوزات المؤكدة</h2><span>الأحدث</span></div><div className="bookingList">{list.map(b=><article className="booking" key={b.id}><div><b>{b.id}</b><small>{b.ticket} · {b.category} × {b.count}</small></div><strong>{money(b.amount)}</strong><time>{b.time}</time></article>)}</div></section>
-    <section className="transfer"><div className="transferIcon"><Wallet size={20}/></div><div><h2>تحويل المنظّم</h2><p>{event.transfer}</p><small>{event.transferDate}</small></div><strong>{money(event.due)}</strong></section>
+   {loading?<section className="section"><p className="note">جارٍ تحميل البيانات…</p></section>:null}
+   {empty?<section className="section"><div className="sectionHead"><h2>لا توجد بيانات مالية بعد</h2><span>{period}</span></div><p className="note">ما في حجوزات في هذه الفترة. أول ما يوصل حجز ويتراجع، الأرقام هنا تتحدّث من قاعدة البيانات.</p></section>:null}
+   {event?<>
+    <section className="section"><div className="sectionHead"><h2>تفصيل الفئات</h2><span>{event.count} حجزاً</span></div><div className="tableWrap"><table><thead><tr><th>الفئة</th><th>التذاكر</th><th>الإيراد</th></tr></thead><tbody>{categories.map(item=><tr key={item.name}><td>{item.name}</td><td>{item.count}</td><td>{money(item.amount)}</td></tr>)}</tbody></table></div></section>
+    <section className="section"><div className="sectionHead"><h2>آخر الحجوزات المؤكدة</h2><span>الأحدث</span></div><div className="bookingList">{list.map(b=><article className="booking" key={b.id}><div><b>{b.id}</b><small>{b.ticket} · {b.category} × {b.count}</small></div><strong>{money(b.amount)}</strong><time>{b.bookedAt}</time></article>)}</div></section>
    </>:<>
-    <section className="section"><div className="sectionHead"><h2>الإيرادات حسب الفعالية</h2><span>264 تذكرة</span></div><div className="eventList">{events.map(e=><button className="eventRow" key={e.name} onClick={()=>setEventName(e.name)}><span className="eventBadge"><TrendingUp size={17}/></span><span className="eventText"><b>{e.name}</b><small>{e.tickets} تذكرة</small></span><strong>{money(e.sales)}</strong><ArrowUpRight size={16}/></button>)}<div className="eventTotal"><b>الإجمالي</b><b>264</b><strong>{money(total)}</strong></div></div></section>
-    <section className="section"><div className="sectionHead"><h2>آخر الحجوزات المؤكدة</h2><span>الأحدث</span></div><div className="bookingList">{list.map(b=><article className="booking" key={b.id}><div><b>{b.id}</b><small>{b.ticket} · {b.event}</small></div><strong>{money(b.amount)}</strong><time>{b.time}</time></article>)}</div></section>
+    {perEvent.length>0&&<section className="section"><div className="sectionHead"><h2>الإيرادات حسب الفعالية</h2><span>{confirmed.reduce((t,row)=>t+Number(row.count||0),0)} تذكرة</span></div><div className="eventList">{perEvent.map(item=><button className="eventRow" key={item.name} onClick={()=>setEventName(item.name)}><span className="eventBadge"><TrendingUp size={17}/></span><span className="eventText"><b>{item.name}</b><small>{item.tickets} تذكرة</small></span><strong>{money(item.sales)}</strong><ArrowUpRight size={16}/></button>)}<div className="eventTotal"><b>الإجمالي</b><strong>{money(total)}</strong></div></div></section>}
+    {list.length>0&&<section className="section"><div className="sectionHead"><h2>آخر الحجوزات المؤكدة</h2><span>الأحدث</span></div><div className="bookingList">{list.map(b=><article className="booking" key={b.id}><div><b>{b.id}</b><small>{b.ticket} · {b.event} · {b.category} × {b.count}</small></div><strong>{money(b.amount)}</strong><time>{b.bookedAt}</time></article>)}</div></section>}
    </>}
-   <p className="note">* الأرقام تجريبية لأغراض المعاينة. صافي حاضر محسوب بنسبة 15% من المبيعات المعتمدة، ومستحق المعلنين هو المتبقي بعد خصم النسبة.</p>
+   <p className="note">كل الأرقام هنا محسوبة من الحجوزات المخزّنة في قاعدة البيانات لهذه الفترة. ما في نسب عمولة أو أرقام مقدّرة.</p>
   </div>
   <section className="printReport" aria-hidden="true">
-   <header className="printHead"><img src="/logo/haddir-logo-print.png" alt="حاضر"/><div><h1>تقرير المالية</h1><p>{event?event.name:"جميع الفعاليات"}{event?" · "+event.date:""} · {period}</p><small>أُعدّ بواسطة: أحمد الطيب · 09 ديسمبر 2026، 11:55 ص</small></div></header>
-   <div className="printTotals"><div><span>إجمالي المبيعات</span><b>{money(event?event.sales:total)}</b></div><div><span>نسبة حاضر</span><b>15%</b></div><div><span>الصافي (لحاضر)</span><b>{money(event?event.net:net)}</b></div><div><span>مستحق للمعلنين</span><b>{money(event?event.due:due)}</b></div></div>
-   {event?<><h2 className="printTitle">تفصيل الفئات</h2><table className="printTable"><thead><tr><th>الفئة</th><th>التذاكر</th><th>الإيراد</th></tr></thead><tbody>{event.categories.map(c=><tr key={c.name}><td>{c.name}</td><td>{c.count}</td><td>{money(c.amount)}</td></tr>)}</tbody><tfoot><tr><td>الإجمالي</td><td>{event.tickets}</td><td>{money(event.sales)}</td></tr></tfoot></table><h2 className="printTitle">آخر 5 حجوزات مؤكدة</h2><table className="printTable"><thead><tr><th>رقم الحجز</th><th>رقم التذكرة</th><th>المبلغ</th></tr></thead><tbody>{list.slice(0,5).map(b=><tr key={b.id}><td>{b.id}</td><td>{b.ticket}</td><td>{money(b.amount)}</td></tr>)}</tbody></table><div className="printTransfer"><b>تحويل المنظّم</b><span>{event.transfer}</span><strong>{money(event.due)}</strong></div><p className="printNote">ملاحظات: الصافي هو 15% من المبيعات المعتمدة، ومستحق المنظّم هو المتبقي بعد خصم نسبة حاضر.</p></>:<><h2 className="printTitle">الإيرادات حسب الفعالية</h2><table className="printTable"><thead><tr><th>الفعالية</th><th>التذاكر</th><th>الإيرادات</th></tr></thead><tbody>{events.map(e=><tr key={e.name}><td>{e.name}</td><td>{e.tickets}</td><td>{money(e.sales)}</td></tr>)}</tbody><tfoot><tr><td>الإجمالي</td><td>264</td><td>{money(total)}</td></tr></tfoot></table><p className="printNote">ملاحظات: التقرير للأرقام التجريبية للفترة المحددة. نسبة حاضر 15% من المبيعات المعتمدة؛ مستحق المعلنين = إجمالي المبيعات − صافي حاضر.</p></>}
+   <header className="printHead"><img src="/logo/haddir-logo-print.png" alt="حاضر"/><div><h1>تقرير المالية</h1><p>{event?event.name:"جميع الفعاليات"} · {period}</p><small>مصدر الأرقام: الحجوزات المؤكدة في قاعدة البيانات</small></div></header>
+   <div className="printTotals"><div><span>إجمالي المبيعات</span><b>{money(event?event.sales:total)}</b></div><div><span>حجوزات مؤكدة</span><b>{event?event.count:confirmed.length}</b></div><div><span>بانتظار المراجعة</span><b>{pending.length}</b></div><div><span>مرفوضة</span><b>{rejected.length}</b></div></div>
+   {event?<><h2 className="printTitle">تفصيل الفئات</h2><table className="printTable"><thead><tr><th>الفئة</th><th>التذاكر</th><th>الإيراد</th></tr></thead><tbody>{categories.map(item=><tr key={item.name}><td>{item.name}</td><td>{item.count}</td><td>{money(item.amount)}</td></tr>)}</tbody></table></>:null}
+   <p className="printNote">تقرير مبني على بيانات الحجوزات فقط.</p>
    <footer className="printFooter"><span>حاضر · haddir.net</span><span>صفحة 1</span></footer>
   </section>
   <style jsx>{`
