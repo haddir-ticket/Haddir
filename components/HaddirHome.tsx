@@ -13,6 +13,7 @@ import s from "./HaddirHome.module.css";
 
 import EventCard from "./EventCard";
 import HaddirDrawer from "./HaddirDrawer";
+import PushPrompt from "./PushPrompt";
 
 export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) {
   const router = useRouter();
@@ -116,6 +117,7 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
   return (
     <main className={s.page}>
 
+      <PushPrompt />
 
       <section>
         <div className={s.heading}>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Moon, Sun, Monitor, Bell, Heart, UserRound, Info, ExternalLink } from "lucide-react";
+import { Check, Moon, Sun, Monitor, Heart, UserRound, Info, ExternalLink } from "lucide-react";
 import { applyThemeMode, CONTACT_URL, defaultSettings, getSettings, saveSettings, type HaddirSettings, type ThemeMode } from "@/lib/settings";
+import PushSettings from "@/components/PushSettings";
 import styles from "./settings.module.css";
 
 const APP_VERSION = "0.1.0";
@@ -71,10 +72,7 @@ export default function SettingsPage() {
         <p className={styles.note}>التلقائي يتبع إعدادات المظهر في جهازك.</p>
       </section>
 
-      <section className={styles.card} aria-labelledby="general-notifications-heading">
-        <div className={styles.cardHeading}><span className={styles.headingIcon}><Bell /></span><h2 id="general-notifications-heading">الإشعارات العامة</h2></div>
-        <Toggle label="تنبيهات خارج التطبيق" description="تفضيل محفوظ فقط، دون طلب إذن المتصفح حالياً." checked={settings.generalNotifications} onChange={(checked) => update({ generalNotifications: checked })} />
-      </section>
+      <PushSettings />
 
       <section className={styles.card} aria-labelledby="favorite-notifications-heading">
         <div className={styles.cardHeading}><span className={styles.headingIcon}><Heart /></span><h2 id="favorite-notifications-heading">إشعارات الفعاليات المفضلة</h2></div>
