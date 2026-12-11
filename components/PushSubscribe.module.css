@@ -1,5 +1,5 @@
 /* Phone notifications card on the notifications screen */
-.card{display:flex;align-items:flex-start;gap:11px;margin:0 0 14px;padding:13px 14px;border:1px solid var(--glass-border);border-radius:17px;background:var(--glass-bg);box-shadow:var(--glass-shadow);text-align:right}
+.card{display:flex;align-items:flex-start;gap:11px;margin:15px 0 14px;padding:13px 14px;border:1px solid var(--glass-border);border-radius:17px;background:var(--glass-bg);box-shadow:var(--glass-shadow);text-align:right}
 .icon{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:var(--blue-bright-13);color:var(--blue-deep)}
 :root[data-theme="dark"] .icon{color:var(--blue-soft)}
 .icon svg{width:18px;height:18px;stroke-width:2.1}
