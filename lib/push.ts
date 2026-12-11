@@ -21,6 +21,28 @@ const TTL_SECONDS = 3600;
 
 type Row = { endpoint: string; p256dh: string; auth: string };
 
+/**
+ * Writes what the push service said about one device, so the next "did it
+ * arrive" question has an answer that outlives the request. Best effort: a
+ * failed write must never turn a send into an error.
+ */
+async function recordResult(
+  supabase: ReturnType<typeof adminClient>,
+  endpoint: string,
+  status: number | null,
+  error: string | null,
+): Promise<void> {
+  if (!supabase) return;
+  try {
+    await supabase
+      .from("push_subscriptions")
+      .update({ last_status: status, last_error: error, last_sent_at: new Date().toISOString() })
+      .eq("endpoint", endpoint);
+  } catch {
+    /* the record is a convenience, never a requirement */
+  }
+}
+
 export async function sendPushToEmails(emails: string[], payload: PushPayload): Promise<PushResult> {
   const privateKey = (process.env.VAPID_PRIVATE_KEY ?? "").trim();
   const unique = [...new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean))];
@@ -54,15 +76,24 @@ export async function sendPushToEmails(emails: string[], payload: PushPayload): 
     const chunk = rows.slice(i, i + SEND_BATCH);
     await Promise.all(chunk.map(async (row) => {
       try {
-        await sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, body, { TTL: TTL_SECONDS });
+        const response = await sendNotification(
+          { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
+          body,
+          { TTL: TTL_SECONDS },
+        );
         sent += 1;
+        await recordResult(supabase, row.endpoint, response?.statusCode ?? 201, null);
       } catch (error) {
         // 404 and 410 mean the browser threw the subscription away: drop the row
         // so the next send does not spend time on a device that is gone.
-        const status = (error as { statusCode?: number }).statusCode;
+        const status = (error as { statusCode?: number }).statusCode ?? null;
         if (status === 404 || status === 410) {
           await supabase.from("push_subscriptions").delete().eq("endpoint", row.endpoint);
           removed += 1;
+        } else {
+          // Everything else used to disappear. Keep what came back instead.
+          const message = error instanceof Error ? error.message : String(error);
+          await recordResult(supabase, row.endpoint, status, message.slice(0, 300));
         }
       }
     }));
