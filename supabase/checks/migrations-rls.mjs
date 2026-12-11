@@ -11,7 +11,12 @@
  *   1. every table in public must have "enable row level security" somewhere in
  *      the migrations;
  *   2. from CUTOVER on, the create table and its policies must live in the same
- *      file, or the file must say in as many words that the table is server-only.
+ *      file, or the file must say in as many words that the table is server-only;
+ *   3. from FUNCTION_CUTOVER on, no migration may hand anon or a signed-in user
+ *      execute on a function that takes a text argument. A policy helper runs as
+ *      the caller, so it needs execute; but a helper that takes the address as a
+ *      parameter lets the caller ask about somebody else. Such a helper must read
+ *      auth.jwt() ->> 'email' and take no address at all.
  *
  * The database itself is checked by supabase/checks/rls_coverage.sql, which
  * answers the same question about what is actually live.
@@ -29,6 +34,14 @@ const DIR = new URL("../migrations/", import.meta.url).pathname;
  * have RLS enabled somewhere, and rls_coverage.sql is what proves they do.
  */
 const CUTOVER = "20261211001700";
+
+/**
+ * The first migration that has to keep client-callable functions address-free.
+ * Migration 14 granted execute on two helpers that took an email, which let any
+ * signed-in user probe another person's role over the REST API. Migration 17
+ * fixed it by moving the policies onto versions that read auth.jwt() themselves.
+ */
+const FUNCTION_CUTOVER = "20261211001700";
 
 const files = readdirSync(DIR).filter((name) => /^\d+.*\.sql$/.test(name)).sort();
 
@@ -73,6 +86,21 @@ for (const { file, table } of created) {
   }
 }
 
+for (const file of files) {
+  if (file.split("_")[0] < FUNCTION_CUTOVER) continue;
+  const sql = readFileSync(join(DIR, file), "utf8");
+  for (const m of sql.matchAll(/grant execute on function public\.([a-z0-9_]+)\s*\(([^)]*)\)\s*to\s*([^;]+);/gi)) {
+    const [, fn, args, roles] = m;
+    const reachableByClient = /\b(anon|authenticated|public)\b/i.test(roles);
+    if (reachableByClient && /\btext\b/i.test(args)) {
+      failures.push(
+        `${file}: grants execute on public.${fn}(${args.trim()}) to ${roles.trim()}, and it takes a text argument ` +
+        `(a client could pass someone else's email; read auth.jwt() ->> 'email' instead)`
+      );
+    }
+  }
+}
+
 if (failures.length) {
   console.error("RLS check failed:\n");
   for (const failure of failures) console.error("  " + failure);
@@ -83,5 +111,6 @@ if (failures.length) {
 const serverOnlyCount = [...new Set(created.map((c) => c.table))].filter((t) => !policyFiles.has(t)).length;
 console.log(
   `RLS check passed: ${created.length} tables across ${files.length} migrations, all with RLS enabled; ` +
-  `${serverOnlyCount} of them server-only (RLS on, no client policy).`,
+  `${serverOnlyCount} of them server-only (RLS on, no client policy); ` +
+  `no client-callable function takes an email since ${FUNCTION_CUTOVER}.`,
 );
