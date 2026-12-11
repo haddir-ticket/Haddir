@@ -1,4 +1,6 @@
 import { isCurrentUserBookingsReviewer } from "@/lib/admin-authorization";
+import { sendBookingConfirmation } from "@/lib/email";
+import { eventStartMs, signTicketToken, ticketLinkExpiry } from "@/lib/ticket-link";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
@@ -116,6 +118,42 @@ export async function PATCH(request: Request) {
       }
       const row = (Array.isArray(data) ? data[0] : data) as { out_booking_id?: string; out_ticket_no?: string } | null;
       if (!row?.out_booking_id) throw new Error("approval returned no row");
+      // The confirmation email is best effort: a mail failure must never undo an
+      // approval that is already committed, so it is caught and logged here.
+      try {
+        const { data: booking } = await supabase
+          .from("bookings")
+          .select("id, booking_no, quantity, total, user_email, user_name, events(title, start_date, start_time, city, venue), ticket_tiers(name)")
+          .eq("id", row.out_booking_id)
+          .maybeSingle();
+        const recipient = typeof booking?.user_email === "string" ? booking.user_email.trim() : "";
+        if (booking && recipient) {
+          const event = (booking.events as { title?: string; start_date?: string; start_time?: string; city?: string; venue?: string } | null) ?? null;
+          const startMs = eventStartMs(event?.start_date, event?.start_time);
+          const token = signTicketToken(String(booking.id), ticketLinkExpiry(startMs));
+          const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://haddir.net").replace(/\/$/, "");
+          const when = startMs
+            ? new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
+                weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Khartoum",
+              }).format(new Date(startMs))
+            : "";
+          const result = await sendBookingConfirmation({
+            to: recipient,
+            customerName: booking.user_name ?? null,
+            eventTitle: event?.title ?? "فعالية",
+            when,
+            place: [event?.venue, event?.city].filter(Boolean).join(" · "),
+            tier: (booking.ticket_tiers as { name?: string } | null)?.name ?? "تذكرة",
+            quantity: Number(booking.quantity ?? 1),
+            total: booking.total === null || booking.total === undefined ? null : Number(booking.total),
+            bookingNo: booking.booking_no ?? null,
+            link: site + "/t/" + token,
+          });
+          if (!result.ok) console.error("booking confirmation email:", result.error);
+        }
+      } catch (mailError) {
+        console.error("booking confirmation email:", mailError);
+      }
       return NextResponse.json({ id: row.out_booking_id, status: "approved", ticketNo: row.out_ticket_no ?? null });
     }
 

@@ -21,7 +21,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, status: sessionStatus } = useSession();
-  const isPublicRoute = pathname === "/" || /^\/events\/[^/]+$/.test(pathname) || ["/notifications", "/about", "/help", "/terms", "/privacy"].includes(pathname);
+  const isPublicRoute = pathname === "/" || /^\/events\/[^/]+$/.test(pathname) || /^\/t\/[^/]+$/.test(pathname) || ["/notifications", "/about", "/help", "/terms", "/privacy"].includes(pathname);
   const isPrivateRoute = !isPublicRoute;
   const [visible, setVisible] = useState(true);
   const visibleRef = useRef(true);
