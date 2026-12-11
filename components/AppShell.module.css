@@ -102,8 +102,15 @@
 .headerActions{justify-self:end;padding:0 2px;gap:2px}
 .headerIcon{border-radius:50%}
 .header::before,.header::after{content:"";position:absolute;inset-inline:0;top:0;height:calc(100% + 32px);z-index:-1;pointer-events:none;opacity:0;transition:opacity 260ms ease}
-.header::before{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);-webkit-mask-image:linear-gradient(to bottom,#000 30%,transparent);mask-image:linear-gradient(to bottom,#000 30%,transparent)}
-.header::after{background:linear-gradient(to bottom,color-mix(in srgb,var(--page-bg) 96%,var(--transparent)) 0%,color-mix(in srgb,var(--page-bg) 88%,var(--transparent)) 25%,color-mix(in srgb,var(--page-bg) 62%,var(--transparent)) 50%,color-mix(in srgb,var(--page-bg) 28%,var(--transparent)) 75%,var(--transparent) 100%)}
+/* Liquid glass: the blur layer does the legibility work, so the flat scrim
+   behind the header can be much lighter and the card colours reach the glass
+   instead of being washed to the page colour. The four stops are tokens so the
+   two themes can differ: dark keeps a little more scrim at the top, light needs
+   more because dark ink over a bright photo is the harder case. */
+.header{--header-scrim-1:46%;--header-scrim-2:34%;--header-scrim-3:18%;--header-scrim-4:6%}
+:root[data-theme="dark"] .header{--header-scrim-1:38%;--header-scrim-2:27%;--header-scrim-3:14%;--header-scrim-4:4%}
+.header::before{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);-webkit-mask-image:linear-gradient(to bottom,#000 48%,transparent);mask-image:linear-gradient(to bottom,#000 48%,transparent)}
+.header::after{background:linear-gradient(to bottom,color-mix(in srgb,var(--page-bg) var(--header-scrim-1),var(--transparent)) 0%,color-mix(in srgb,var(--page-bg) var(--header-scrim-2),var(--transparent)) 25%,color-mix(in srgb,var(--page-bg) var(--header-scrim-3),var(--transparent)) 50%,color-mix(in srgb,var(--page-bg) var(--header-scrim-4),var(--transparent)) 75%,var(--transparent) 100%)}
 .headerScrolled::before,.headerScrolled::after{opacity:1}
 @media(prefers-reduced-motion:reduce){.header::before,.header::after{transition:none}}
 
