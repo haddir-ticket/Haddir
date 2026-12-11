@@ -55,6 +55,38 @@ self.addEventListener("fetch", (event) => {
     })));
   }
 });
+
+// Phone notifications. A push payload carries the same words the bell shows, and
+// the tap opens the screen it belongs to: /notifications for a broadcast, the
+// ticket link for an approved booking. Nothing here runs for a person who never
+// turned notifications on, so the shell behaves exactly as before.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (error) { data = {}; }
+  const options = {
+    body: data.body || "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    lang: "ar",
+    dir: "rtl",
+    data: { url: data.url || "/notifications" },
+  };
+  if (data.tag) options.tag = data.tag;
+  event.waitUntil(self.registration.showNotification(data.title || "حاضر", options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/notifications";
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const path = target.split("?")[0];
+    for (const client of windows) {
+      if (new URL(client.url).pathname === path && "focus" in client) return client.focus();
+    }
+    return self.clients.openWindow(target);
+  })());
+});
 `;
 
 export const dynamic = "force-dynamic";

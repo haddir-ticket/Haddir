@@ -1,0 +1,13 @@
+/* Phone notifications card on the notifications screen */
+.card{display:flex;align-items:flex-start;gap:11px;margin:0 0 14px;padding:13px 14px;border:1px solid var(--glass-border);border-radius:17px;background:var(--glass-bg);box-shadow:var(--glass-shadow);text-align:right}
+.icon{flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:var(--blue-bright-13);color:var(--blue-deep)}
+:root[data-theme="dark"] .icon{color:var(--blue-soft)}
+.icon svg{width:18px;height:18px;stroke-width:2.1}
+.body{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.text{margin:0;font-size:12px;line-height:1.8;color:var(--text-muted)}
+:root[data-theme="dark"] .text{color:var(--white-70)}
+.done{margin:0;font-size:12px;font-weight:700;color:var(--notification-success)}
+.button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 15px;border:0;border-radius:12px;background:linear-gradient(110deg,var(--blue-deep),var(--blue-bright));color:var(--white);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.button:disabled{opacity:.6;cursor:default}
+.button svg{width:16px;height:16px}
+.button:focus-visible{outline:2px solid var(--blue-bright);outline-offset:3px}

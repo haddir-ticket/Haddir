@@ -10,20 +10,22 @@
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.2.6",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.2",
+    "html-to-image": "^1.11.13",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.468.0",
     "next": "15.5.29",
     "next-auth": "beta",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "html-to-image": "^1.11.13",
-    "@supabase/ssr": "0.12.7",
-    "@supabase/supabase-js": "2.119.2",
-    "jsqr": "^1.4.0"
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9.22.0",
     "eslint-config-next": "15.5.29",
     "typescript": "^5.8.2"

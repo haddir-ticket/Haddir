@@ -1,5 +1,6 @@
 import { isCurrentUserBookingsReviewer } from "@/lib/admin-authorization";
 import { sendBookingConfirmation } from "@/lib/email";
+import { sendPushToEmails } from "@/lib/push";
 import { eventStartMs, signTicketToken, ticketLinkExpiry } from "@/lib/ticket-link";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
@@ -150,6 +151,17 @@ export async function PATCH(request: Request) {
             link: site + "/t/" + token,
           });
           if (!result.ok) console.error("booking confirmation email:", result.error);
+          // The phone notification is best effort for the same reason the email
+          // is: the approval is already committed.
+          try {
+            await sendPushToEmails([recipient], {
+              title: "تم اعتماد حجزك",
+              body: (event?.title ?? "فعاليتك") + " — تذكرتك جاهزة",
+              url: "/t/" + token,
+            });
+          } catch (pushError) {
+            console.error("booking approval push:", pushError);
+          }
         }
       } catch (mailError) {
         console.error("booking confirmation email:", mailError);

@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
+import { sendPushToEmails } from "@/lib/push";
 import { canUseDashboard, isUserRole, ROLE_LABELS, USER_ROLES, type UserRole } from "@/lib/roles";
 
 export const maxDuration = 60;
@@ -148,6 +149,14 @@ export async function POST(request: Request) {
       landed_count: landed,
     });
     if (createError) throw createError;
+
+    // Best effort, after the bell rows and the record are in: a phone that
+    // cannot be reached is never a reason to fail a send that already landed.
+    try {
+      await sendPushToEmails(recipients, { title, body: message, url: "/notifications" });
+    } catch {
+      /* the send already landed */
+    }
 
     return NextResponse.json({ id: broadcastId, intended, landed });
   } catch {

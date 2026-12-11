@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock, ClipboardList } from "lucide-react";
 import { readPendingBookingNotices, setPendingBookingNoticeRead } from "./pending-booking-notice";
 import { applyUpdate, pageBuildId } from "@/lib/apply-update";
+import PushSubscribe from "@/components/PushSubscribe";
 import styles from "./notifications.module.css";
 
 type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending" | "new_booking" | "welcome"
@@ -131,6 +132,7 @@ export default function NotificationsPage() {
       <button type="button" className={styles.notificationBack} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /><span>العودة للرئيسية</span></button>
       <h1>الإشعارات</h1>
     </header>
+    <PushSubscribe />
     <div className={styles.notificationsTools}>
       <button type="button" className={styles.markAllRead} onClick={markAllRead} disabled={unreadCount === 0}><CheckCheck aria-hidden="true" /> تعليم الكل كمقروء</button>
     </div>
