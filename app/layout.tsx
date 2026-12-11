@@ -25,6 +25,8 @@ export const metadata: Metadata = {
     description: "منصة حجز تذاكر الفعاليات في السودان، الأولى من نوعها. احجز تذكرتك من تلفونك في دقايق.",
     images: ["/logo/haddir-logo-light.png"],
   },
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
   manifest: "/manifest.webmanifest",
   applicationName: "حاضر",
   appleWebApp: {

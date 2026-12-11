@@ -6,6 +6,15 @@ import { adminClient } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * A ticket link belongs to one person and one booking. It is never a search
+ * result, and a shared link should not preview the holder's name.
+ */
+export const metadata = {
+  robots: { index: false, follow: false, nocache: true },
+  referrer: "no-referrer" as const,
+};
+
 type EventRow = { title?: string; start_date?: string; start_time?: string; city?: string; venue?: string } | null;
 type TicketRow = { ticket_no: string; status: string; qr_token: string | null; entry_code: string | null; used_at: string | null };
 
