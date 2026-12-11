@@ -13,6 +13,8 @@ import styles from "./AppShell.module.css";
 import { useSession } from "next-auth/react";
 import GoogleSignInPrompt from "./GoogleSignInPrompt";
 import { applyThemeMode, getThemeMode, saveSettings, type ThemeMode } from "@/lib/settings";
+import { pageBuildId } from "@/lib/apply-update";
+import UpdatePrompt from "./UpdatePrompt";
 
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -75,7 +77,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (sessionStatus !== "authenticated") { setUnreadNotifications(0); return; }
     let live = true;
-    fetch("/api/notifications", { cache: "no-store" })
+    fetch("/api/notifications?build=" + encodeURIComponent(pageBuildId()), { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { unread?: boolean }[] | null) => {
         if (live && Array.isArray(data)) setUnreadNotifications(data.filter((row) => row.unread).length);
@@ -142,6 +144,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <GoogleSignInPrompt />
     <NavigationProgress />
     <FavoritesImporter />
+      <UpdatePrompt />
       <RealtimeBridge />
     {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={styles.header} dir="rtl">
       {pathname === "/" ? <>

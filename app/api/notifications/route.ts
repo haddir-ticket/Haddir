@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { buildId } from "@/lib/build-id";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
@@ -11,7 +12,7 @@ function getSupabase() {
   });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await auth();
   const userEmail = session?.user?.email?.trim().toLowerCase();
   if (!userEmail) {
@@ -26,8 +27,7 @@ export async function GET() {
       .order("created_at", { ascending: false });
     if (error) throw error;
 
-    return NextResponse.json(
-      (data ?? []).map((row) => ({
+    const rows = (data ?? []).map((row) => ({
         id: row.id,
         kind: row.kind,
         title: row.title,
@@ -35,9 +35,19 @@ export async function GET() {
         ticket: row.ticket_no || undefined,
         unread: !row.read_at,
         createdAt: row.created_at,
-      })),
-      { headers: { "Cache-Control": "no-store" } },
-    );
+      }));
+
+    // A page running an older build gets one extra row in the bell. It is derived
+    // from the build ids, not stored: a per-user row per deploy would mean
+    // thousands of rows and a cleanup nobody asked for. Tapping it applies the
+    // update; it disappears once the page is on the current build.
+    const clientBuild = new URL(request.url).searchParams.get("build") ?? "";
+    const current = buildId();
+    const withUpdate = clientBuild && clientBuild !== current
+      ? [{ id: "update:" + current, kind: "system", title: "تحديث جديد لحاضر", body: "في نسخة أحدث من التطبيق. اضغط هنا للتحديث.", ticket: undefined, unread: true, createdAt: new Date().toISOString() }, ...rows]
+      : rows;
+
+    return NextResponse.json(withUpdate, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "تعذر تحميل الإشعارات" }, { status: 500 });
   }
