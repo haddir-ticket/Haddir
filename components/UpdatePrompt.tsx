@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { applyUpdate, pageBuildId } from "@/lib/apply-update";
+import { useDisplayMode } from "@/lib/display-mode";
 
 const CHECK_EVERY_MS = 15 * 60 * 1000;
 const SNOOZE_MS = 30 * 60 * 1000;
@@ -9,6 +10,9 @@ const SNOOZE_MS = 30 * 60 * 1000;
 /**
  * Tells the person a newer build is on the server, and moves him onto it when he
  * taps. Three guards:
+ *  - it only exists in the installed app. In a browser tab a plain reload picks
+ *    up the new build, so a card asking him to update would be asking for
+ *    nothing;
  *  - it never shows on a first visit (nothing controls the page yet, and the page
  *    build already equals the server build);
  *  - a dismissed prompt stays quiet for 30 minutes instead of nagging on every
@@ -17,6 +21,7 @@ const SNOOZE_MS = 30 * 60 * 1000;
  *    build that is running, so the old shell keeps working until he taps.
  */
 export default function UpdatePrompt() {
+  const mode = useDisplayMode();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const snoozedUntil = useRef(0);
@@ -24,6 +29,7 @@ export default function UpdatePrompt() {
   const controlled = useRef(false);
 
   useEffect(() => {
+    if (mode !== "installed") return;
     const build = pageBuildId();
     controlled.current = Boolean(typeof navigator !== "undefined" && navigator.serviceWorker?.controller);
     let cancelled = false;
@@ -77,7 +83,7 @@ export default function UpdatePrompt() {
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(timer);
     };
-  }, []);
+  }, [mode]);
 
   const later = useCallback(() => {
     snoozedUntil.current = Date.now() + SNOOZE_MS;
@@ -89,7 +95,7 @@ export default function UpdatePrompt() {
     await applyUpdate();
   }, []);
 
-  if (!open) return null;
+  if (mode !== "installed" || !open) return null;
 
   return (
     <div className="updateScrim" role="presentation" onClick={later}>
