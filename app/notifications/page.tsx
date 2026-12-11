@@ -10,7 +10,9 @@ import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock, ClipboardL
 import { readPendingBookingNotices, setPendingBookingNoticeRead } from "./pending-booking-notice";
 import styles from "./notifications.module.css";
 
-type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending" | "new_booking" | "welcome";
+type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending" | "new_booking" | "welcome"
+  | "reminder_72h" | "reminder_24h" | "reminder_6h"
+  | "reminder_fav_24h" | "reminder_fav_48h" | "reminder_fav_72h" | "reminder_fav_event_24h";
 type Notice = { id: number | string; kind: NoticeKind; title: string; body: string; ageMinutes: number; unread: boolean; ticket?: string; reason?: string; status?: string; createdAt?: string };
 type ServerNotice = { id: string; kind: NoticeKind; title: string; body: string; ticket?: string; unread: boolean; createdAt?: string };
 
@@ -40,7 +42,7 @@ function formatNoticeTime(ageMinutes: number, createdAt?: string) {
 function NoticeIcon({ kind }: { kind: NoticeKind }) {
   if (kind === "accepted") return <Check aria-hidden="true" />;
   if (kind === "rejected") return <X aria-hidden="true" />;
-  if (kind === "reminder") return <Bell aria-hidden="true" />;
+  if (kind === "reminder" || kind.startsWith("reminder_")) return <Bell aria-hidden="true" />;
   if (kind === "pending") return <Clock aria-hidden="true" />;
   if (kind === "new_booking") return <ClipboardList aria-hidden="true" />;
   if (kind === "welcome") return <Check aria-hidden="true" />;
