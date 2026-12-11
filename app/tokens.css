@@ -1,16 +1,30 @@
 :root {
+  /* The palette. Twelve values, approved; everything below derives from them. */
+  --brand-blue: #3A4EFB;
+  --brand-lime: #D7FF43;
+  --dark-page: #0B1020;
+  --dark-surface: #1B2340;
+  --dark-border: #252943;
+  --light-white: #FFFFFF;
+  --light-bg: #F5F6FA;
+  --light-border: #D9DCE6;
+  --ink: #252943;
+  --ink-muted: #52566B;
+  --ink-faint: #8FA2D0;
+  --state-error: #B42318;
+
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 14px;
   --fs-lg: 15px;
   --fs-xl: 20px;
   color-scheme: light;
-  --blue-deep: #3A4EFB;
+  --blue-deep: var(--brand-blue);
   --blue-bright: #33A4FA;
-  --lime: #E3FF3B;
-  --navy: #252943;
-  --mist: #DEE0ED;
-  --white: #FFFFFF;
+  --lime: var(--brand-lime);
+  --navy: var(--ink);
+  --mist: var(--light-bg);
+  --white: var(--light-white);
   --black: #000000;
   --transparent: transparent;
 
@@ -89,10 +103,10 @@
   --drawer-glass: #F4F5FC;
   --drawer-glass-supported: rgba(244, 245, 252, 0.94);
   --drawer-border: var(--navy-08);
-  --favorite-red: #E5484D;
-  --favorite-red-soft-7: rgba(229,72,77,.07);
-  --favorite-red-soft-12: rgba(229,72,77,.12);
-  --favorite-red-glow: rgba(229,72,77,.45);
+  --favorite-red: var(--state-error);
+  --favorite-red-soft-7: color-mix(in srgb, var(--state-error) 7%, var(--transparent));
+  --favorite-red-soft-12: color-mix(in srgb, var(--state-error) 12%, var(--transparent));
+  --favorite-red-glow: color-mix(in srgb, var(--state-error) 45%, var(--transparent));
   --notification-success: #23A66D;
   --notification-success-soft: rgba(35,166,109,.12);
   --notification-icon-muted: #777D91;
@@ -110,20 +124,20 @@
   --navy-10: rgba(37,41,67,.1);
   --ticket-card-dark-80: rgba(47,51,84,.8);
   --hero-scrim-strong: rgba(10,12,25,.82);
-  --lime-soft-16: rgba(227,255,59,.16);
+  --lime-soft-16: color-mix(in srgb, var(--brand-lime) 16%, var(--transparent));
 
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ticket-seam: var(--white-36);
-  --page-bg: var(--navy);
-  --surface: color-mix(in srgb, var(--navy) 86%, var(--white));
+  --page-bg: var(--dark-page);
+  --surface: var(--dark-surface);
   --text-primary: var(--white);
   --glass-bg: color-mix(in srgb, var(--surface) 62%, var(--transparent));
   --glass-border: color-mix(in srgb, var(--white) 16%, var(--transparent));
   --glass-shadow: 0 4px 18px color-mix(in srgb, var(--black) 22%, var(--transparent));
-  --drawer-glass: var(--navy);
-  --drawer-glass-supported: rgba(37, 41, 67, 0.92);
+  --drawer-glass: var(--dark-surface);
+  --drawer-glass-supported: color-mix(in srgb, var(--dark-surface) 92%, var(--transparent));
   --drawer-border: var(--white-12);
   --text-muted: color-mix(in srgb, var(--mist) 70%, var(--transparent));
   --border-subtle: color-mix(in srgb, var(--mist) 18%, var(--transparent));
