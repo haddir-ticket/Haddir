@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
-import { canUseDashboard } from "@/lib/roles";
+import { canScanTickets, canUseDashboard } from "@/lib/roles";
 import { parseEntryCode, parseTicketQr } from "@/lib/ticket-qr";
 import { adminClient } from "@/lib/supabase-admin";
 
@@ -25,8 +25,7 @@ export async function POST(request: Request) {
 
   const role = await getCurrentUserRole();
   const canScanEveryEvent = canUseDashboard(role);
-  const eventScoped = role === "organizer" || role === "event_supervisor";
-  if (!(canScanEveryEvent || eventScoped)) {
+  if (!canScanTickets(role)) {
     return NextResponse.json({ error: "ما عندك صلاحية لمسح التذاكر" }, { status: 403 });
   }
 

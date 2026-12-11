@@ -4,3 +4,8 @@ out
 .env*
 .vercel
 *.tsbuildinfo
+
+# Playwright
+test-results/
+playwright-report/
+tests/.auth/

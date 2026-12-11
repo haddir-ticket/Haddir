@@ -3,6 +3,8 @@ import { auth } from "@/auth";
 import { sendApprovedBookingConfirmation } from "@/lib/booking-confirmation";
 import { adminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
+import { isFreeBooking } from "@/lib/booking-pricing";
+import { hasValidFileSignature, isReceiptSizeAllowed, receiptExtension } from "@/lib/receipt";
 
 export async function GET() {
   const session = await auth();
@@ -30,21 +32,6 @@ export async function GET() {
 }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const maxReceiptSize = 5 * 1024 * 1024;
-const receiptTypes = new Map([
-  ["image/jpeg", "jpg"],
-  ["image/png", "png"],
-  ["image/webp", "webp"],
-  ["application/pdf", "pdf"],
-]);
-
-function hasValidFileSignature(bytes: Uint8Array, mimeType: string) {
-  if (mimeType === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  if (mimeType === "image/png") return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
-  if (mimeType === "image/webp") return String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
-  if (mimeType === "application/pdf") return String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-";
-  return false;
-}
 
 export async function POST(request: Request) {
   const session = await auth();
@@ -109,8 +96,7 @@ export async function POST(request: Request) {
   // A free tier costs nothing, so there is nothing to transfer and nothing to
   // review: no payment method, no receipt, and the booking is approved in the
   // same request so the ticket exists the moment the person finishes.
-  const tierPrice = Number(tier.price);
-  const isFree = !Number.isFinite(tierPrice) || tierPrice * quantity === 0;
+  const isFree = isFreeBooking(tier.price, quantity);
 
   let paymentMethodIdValue: string | null = null;
   if (!isFree) {
@@ -155,8 +141,8 @@ export async function POST(request: Request) {
     if (!(receipt instanceof File)) {
       return NextResponse.json({ error: "بيانات الحجز أو الإيصال غير صالحة" }, { status: 400 });
     }
-    const extension = receiptTypes.get(receipt.type);
-    if (!extension || receipt.size <= 0 || receipt.size > maxReceiptSize) {
+    const extension = receiptExtension(receipt.type);
+    if (!extension || !isReceiptSizeAllowed(receipt.size)) {
       return NextResponse.json({ error: "الإيصال يجب أن يكون صورة JPG أو PNG أو WEBP أو ملف PDF بحجم لا يتجاوز 5 ميجابايت" }, { status: 400 });
     }
     const bytes = new Uint8Array(await receipt.arrayBuffer());
