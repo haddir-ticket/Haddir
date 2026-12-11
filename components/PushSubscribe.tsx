@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
 
-import { enablePush, readPushState, type PushState } from "@/lib/push-client";
+import { usePush } from "@/lib/use-push";
 import styles from "./PushSubscribe.module.css";
 
 /**
@@ -12,18 +11,7 @@ import styles from "./PushSubscribe.module.css";
  * this card, or says no to the browser prompt, keeps the experience they have.
  */
 export default function PushSubscribe() {
-  const [state, setState] = useState<PushState>("checking");
-
-  useEffect(() => {
-    let live = true;
-    void readPushState().then((next) => { if (live) setState(next); }).catch(() => { if (live) setState("hidden"); });
-    return () => { live = false; };
-  }, []);
-
-  const enable = useCallback(async () => {
-    setState("working");
-    setState(await enablePush());
-  }, []);
+  const { state, enable } = usePush({ errorState: "hidden" });
 
   if (state === "checking" || state === "hidden" || state === "unsupported") return null;
 

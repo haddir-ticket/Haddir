@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { BellRing, Check } from "lucide-react";
 
-import { enablePush, readPushState, type PushState } from "@/lib/push-client";
+import { usePush } from "@/lib/use-push";
 import styles from "@/app/settings/settings.module.css";
 
 /**
@@ -12,18 +11,7 @@ import styles from "@/app/settings/settings.module.css";
  * actually thinks, and asks again only from a tap.
  */
 export default function PushSettings() {
-  const [state, setState] = useState<PushState>("checking");
-
-  useEffect(() => {
-    let live = true;
-    void readPushState().then((next) => { if (live) setState(next); }).catch(() => { if (live) setState("unsupported"); });
-    return () => { live = false; };
-  }, []);
-
-  const enable = async () => {
-    setState("working");
-    setState(await enablePush());
-  };
+  const { state, enable } = usePush({ errorState: "unsupported" });
 
   return (
     <section className={styles.card} aria-labelledby="phone-notifications-heading">
