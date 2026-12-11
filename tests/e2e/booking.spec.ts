@@ -32,12 +32,13 @@ test("a free booking skips payment and lands on a ticket", async ({ page }) => {
   await expect(page.getByText("الدخول مجاني")).toBeVisible();
   await expect(page.getByText("طريقة الدفع")).toHaveCount(0);
   await expect(page.getByText("الإيصال")).toHaveCount(0);
-  await expect(page.getByText("المبلغ المطلوب")).toContainText("مجانًا");
+  await expect(page.getByText("مجانًا")).toBeVisible();
 
   await page.getByPlaceholder("9 أرقام").fill("123456789");
   await page.getByRole("button", { name: /تأكيد الحجز/ }).click();
 
-  await expect(page.getByText(/TKT-|تم الحجز|تذكرتك/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("تم إكمال الحجز")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("HDR-20261211-0001")).toBeVisible();
 });
 
 test("a paid booking stops at the payment step", async ({ page }) => {
@@ -46,7 +47,7 @@ test("a paid booking stops at the payment step", async ({ page }) => {
   await page.goto(`/events/${paid.event}/pay?tierId=${paid.tier}&count=1`);
 
   await expect(page.getByText("الدخول مجاني")).toHaveCount(0);
-  await expect(page.getByText("طريقة الدفع")).toBeVisible();
+  await expect(page.getByText("طريقة الدفع", { exact: true })).toBeVisible();
 
   const confirm = page.getByRole("button", { name: /تأكيد الحجز/ });
   await page.getByPlaceholder("9 أرقام").fill("123456789");

@@ -66,3 +66,11 @@ npm run check:rls
 npm run build   # بناء للإنتاج
 npm run lint    # ESLint
 ```
+
+## Tests
+
+`npm test` runs the unit tests on Node's own runner: pricing, roles, receipts, the ticket QR and gate code, and a smoke check of a served page when `SMOKE_URL` is set.
+
+`npm run e2e` runs the browser tests. It builds the app against a local stub of the database (`tests/support/supabase-stub.mjs`), starts it, mints a throwaway session, and drives the screens with Playwright. Nothing in it touches Supabase or the live site.
+
+To point the same specs at a real database instead, set `E2E_BASE_URL`, `E2E_FREE_EVENT_ID`, `E2E_FREE_TIER_ID`, `E2E_PAID_EVENT_ID`, `E2E_PAID_TIER_ID` and `E2E_STORAGE_STATE`, then run `npx playwright test`. The two booking specs skip themselves when those are missing.
