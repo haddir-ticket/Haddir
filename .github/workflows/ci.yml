@@ -1,0 +1,99 @@
+name: CI
+
+# Every check the project runs by hand, on every pull request against main and
+# every push to main. Each check is its own step, so a red run names the check
+# that broke. The job is red unless all of them pass.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # A local stub stands in for the database. Nothing in this workflow talks
+      # to Supabase, to haddir.net or to any deployment.
+      STUB_PORT: "54329"
+      AUTH_SECRET: "ci-only-secret-not-the-real-one"
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54329"
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "stub-anon-key"
+      SUPABASE_SERVICE_ROLE_KEY: "stub-service-key"
+      AUTH_GOOGLE_ID: "stub"
+      AUTH_GOOGLE_SECRET: "stub"
+      RESEND_API_KEY: ""
+      NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3200"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: RLS migration check
+        run: npm run check:rls
+
+      - name: Long-press guard check
+        run: npm run check:long-press
+
+      - name: Scoped realtime check
+        run: npm run check:realtime
+
+      # This is the command Vercel runs, so CI exercises the same path: it runs
+      # check:all and then next build, and the build output is what the
+      # served-page tests below are pointed at.
+      - name: Build (npm run build, the same command Vercel runs)
+        run: npm run build
+
+      # tests/served.test.ts reads the HTML a running server returns, so it needs
+      # SMOKE_URL and skips without it. It runs here against a local next start
+      # over the stub database, never against production: preview deployments
+      # sit behind Vercel's SSO, which answers a plain fetch with a 302 to
+      # vercel.com, so the tests cannot read a preview URL.
+      - name: Served-page tests (local next start)
+        run: |
+          set -euo pipefail
+          node tests/support/supabase-stub.mjs > /tmp/stub.log 2>&1 &
+          stub_pid=$!
+          npx next start -p 3200 > /tmp/app.log 2>&1 &
+          app_pid=$!
+          cleanup() {
+            kill "$app_pid" "$stub_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for _ in $(seq 1 60); do
+            if curl -sf "http://127.0.0.1:54329/rest/v1/events" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf "http://127.0.0.1:54329/rest/v1/events" > /dev/null || { echo "the stub database did not start:"; cat /tmp/stub.log; exit 1; }
+          for _ in $(seq 1 90); do
+            if curl -sf "http://127.0.0.1:3200/api/version" > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf "http://127.0.0.1:3200/api/version" > /dev/null || { echo "the app did not start:"; cat /tmp/app.log; exit 1; }
+          SMOKE_URL="http://127.0.0.1:3200" node --test --experimental-strip-types tests/served.test.ts
+
+      - name: Booking browser tests (Playwright)
+        run: npm run e2e
