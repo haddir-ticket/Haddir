@@ -51,7 +51,15 @@ begin
         'tier_availability', 'current_app_role',
         -- created by migration 3 (the gate scan); named here so re-running this
         -- file can never strip the permission it needs.
-        'scan_ticket'
+        'scan_ticket',
+        -- the policy helpers from migrations 13, 14 and 17. The row-level
+        -- policies call them, so a signed-in user must hold execute on them;
+        -- without these names a re-run of this file strips the grant and every
+        -- dashboard list of bookings and tickets comes back empty. Migration 17
+        -- is what decides who may call them, including the versions that take
+        -- an email, which are service_role only.
+        'can_read_event_rows', 'can_read_booking_rows',
+        'is_unscoped_scanner', 'can_act_on_event'
       )
   loop
     execute format('revoke all on function %s from public, anon, authenticated', fn.signature);

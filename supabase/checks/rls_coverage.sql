@@ -40,3 +40,48 @@ select count(*) as tables_without_rls
 from pg_class c
 join pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
+
+-- ============================================================================
+-- Functions: who may call what.
+--
+-- A SECURITY DEFINER function in public runs with the rights of its owner, so
+-- it must be callable only by the roles that need it. The row to watch is a
+-- function a signed-in user (or anon) can call that takes a text argument: the
+-- policies need such a helper to be executable, but if it takes the address as
+-- a parameter the caller can pass somebody else's and learn that person's
+-- permissions. The version that reads auth.jwt() ->> 'email' and takes no
+-- address is the safe shape.
+--
+-- Expected today: no FAIL rows. The only definer functions a client may call
+-- are the policy helpers with no address, current_app_role() and
+-- tier_availability(uuid[]), which returns stock counts only.
+-- ============================================================================
+
+select
+  p.oid::regprocedure::text                                  as function,
+  p.prosecdef                                                as security_definer,
+  has_function_privilege('anon', p.oid, 'execute')           as anon_can_execute,
+  has_function_privilege('authenticated', p.oid, 'execute')  as signed_in_can_execute,
+  case
+    when not p.prosecdef then 'ok: not a definer function'
+    when not (has_function_privilege('anon', p.oid, 'execute')
+              or has_function_privilege('authenticated', p.oid, 'execute'))
+      then 'ok: service-role only'
+    when pg_get_function_identity_arguments(p.oid) ~ '\mtext\M'
+      then 'FAIL: a client can call it and it takes a text argument'
+    when has_function_privilege('anon', p.oid, 'execute')
+      then 'FAIL: anon can call a definer function'
+    else 'ok: client-callable, takes no address'
+  end                                                        as verdict
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.prokind = 'f'
+order by (case
+            when p.prosecdef
+             and (has_function_privilege('anon', p.oid, 'execute')
+                  or has_function_privilege('authenticated', p.oid, 'execute'))
+             and pg_get_function_identity_arguments(p.oid) ~ '\mtext\M' then 0
+            when p.prosecdef and has_function_privilege('anon', p.oid, 'execute') then 1
+            else 2
+          end), p.proname;
