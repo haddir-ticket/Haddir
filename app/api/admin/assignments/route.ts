@@ -1,19 +1,12 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { canUseDashboard } from "@/lib/roles";
+import { requireAdminClient } from "@/lib/supabase-admin";
 
 /** Every role that can be assigned to an event. The owner is not assigned: the owner sees everything. */
 const ASSIGNABLE_ROLES = ["organizer", "event_supervisor", "admin_supervisor", "advertiser"] as const;
 type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
-
-function getAdminSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error("Missing server-side Supabase configuration.");
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-}
 
 function formatDate(value?: string | null) {
   if (!value) return "";
@@ -27,7 +20,7 @@ export async function GET() {
   }
 
   try {
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     const [eventsResult, organizersResult, assignmentsResult] = await Promise.all([
       supabase.from("events").select("id, title, start_date, city, venue").order("start_date", { ascending: false }).limit(500),
       supabase.from("profiles").select("user_id, role, full_name").in("role", ASSIGNABLE_ROLES).order("user_id", { ascending: true }).limit(1000),
@@ -96,7 +89,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("user_id, role")
@@ -130,7 +123,7 @@ export async function DELETE(request: Request) {
   }
 
   try {
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     const { error } = await supabase.from("event_assignments").delete().eq("id", id);
     if (error) throw error;
     return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });

@@ -1,7 +1,7 @@
-import { createClient } from "@supabase/supabase-js";
 import TicketLinkView, { type TicketLinkData } from "@/components/TicketLinkView";
 import { ticketQrPayload } from "@/lib/ticket-qr";
 import { verifyTicketToken } from "@/lib/ticket-link";
+import { adminClient } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +27,8 @@ export default async function TicketLinkPage({ params }: { params: Promise<{ tok
   const verified = verifyTicketToken(token);
   if (!verified) return <TicketLinkView data={{ state: "invalid" }} />;
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return <TicketLinkView data={{ state: "unavailable" }} />;
-
-  const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  const supabase = adminClient();
+  if (!supabase) return <TicketLinkView data={{ state: "unavailable" }} />;
   const { data: booking } = await supabase
     .from("bookings")
     .select("id, booking_no, quantity, total, status, user_name, user_email, events(title, start_date, start_time, city, venue), ticket_tiers(name)")

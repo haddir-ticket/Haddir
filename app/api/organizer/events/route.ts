@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { canUseDashboard } from "@/lib/roles";
+import { adminClient } from "@/lib/supabase-admin";
 
 function formatDate(value?: string | null) {
   if (!value) return "";
@@ -35,16 +35,11 @@ export async function GET() {
   const session = await auth();
   const email = session?.user?.email?.trim().toLowerCase() ?? "";
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceRoleKey) {
-    return NextResponse.json({ error: "تعذّر تحميل الفعاليات" }, { status: 500 });
-  }
-
   try {
-    const supabase = createClient(url, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    const supabase = adminClient();
+    if (!supabase) {
+      return NextResponse.json({ error: "تعذّر تحميل الفعاليات" }, { status: 500 });
+    }
     const { data, error } = await supabase
       .from("events")
       .select("id, title, start_date, start_time, city, venue, image")

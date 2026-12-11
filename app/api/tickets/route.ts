@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { ticketQrPayload } from "@/lib/ticket-qr";
+import { adminClient } from "@/lib/supabase-admin";
 
 function formatDate(value?: string | null) {
   if (!value) return "";
@@ -32,16 +32,11 @@ export async function GET() {
     return NextResponse.json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceRoleKey) {
-    return NextResponse.json({ error: "تعذر تحميل التذاكر" }, { status: 500 });
-  }
-
   try {
-    const supabase = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    const supabase = adminClient();
+    if (!supabase) {
+      return NextResponse.json({ error: "تعذر تحميل التذاكر" }, { status: 500 });
+    }
     // The QR token and the gate code live on the ticket row. If the QR migration
     // has not run yet the select fails; fall back to the booking number so the
     // page keeps working, and the gate simply refuses those old codes.

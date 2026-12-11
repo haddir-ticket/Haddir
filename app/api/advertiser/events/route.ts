@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { canUseDashboard } from "@/lib/roles";
+import { adminClient } from "@/lib/supabase-admin";
 
 const DATE = new Intl.DateTimeFormat("ar-SD-u-nu-latn", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Khartoum" });
 const STAMP = new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
@@ -44,14 +44,11 @@ export async function GET() {
   const session = await auth();
   const email = session?.user?.email?.trim().toLowerCase() ?? "";
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceRoleKey) {
-    return NextResponse.json({ error: "تعذّر تحميل الفعاليات" }, { status: 500 });
-  }
-
   try {
-    const supabase = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const supabase = adminClient();
+    if (!supabase) {
+      return NextResponse.json({ error: "تعذّر تحميل الفعاليات" }, { status: 500 });
+    }
     const dashboards = canUseDashboard(role);
     let allowed: Set<string> | null = null;
     if (!dashboards) {

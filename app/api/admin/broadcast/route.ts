@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 
-import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { sendPushToEmails } from "@/lib/push";
 import { canUseDashboard, isUserRole, ROLE_LABELS, USER_ROLES, type UserRole } from "@/lib/roles";
+import { requireAdminClient } from "@/lib/supabase-admin";
 
 export const maxDuration = 60;
 
@@ -14,20 +15,13 @@ const TITLE_MAX = 120;
 const BODY_MAX = 1000;
 const BATCH = 200;
 
-function getAdminSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error("Missing server-side Supabase configuration.");
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-}
-
 function audienceLabel(audience: UserRole[]): string {
   if (!audience.length) return "الكل";
   return audience.map((role) => ROLE_LABELS[role]).join("، ");
 }
 
 /** Counts per role, and the total, straight from the database. */
-async function audienceCounts(supabase: ReturnType<typeof getAdminSupabase>) {
+async function audienceCounts(supabase: SupabaseClient) {
   const counts: Record<string, number> = {};
   let total = 0;
   for (const role of USER_ROLES) {
@@ -43,7 +37,7 @@ export async function GET() {
   if (!canUseDashboard(actorRole)) return NextResponse.json({ error: "ما عندك صلاحية" }, { status: 403 });
 
   try {
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     const [{ counts, total }, recent] = await Promise.all([
       audienceCounts(supabase),
       supabase
@@ -95,7 +89,7 @@ export async function POST(request: Request) {
   const broadcastId = randomUUID();
 
   try {
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
 
     // Recipients: every profile whose role is in the audience, or every profile at all.
     const emails = new Set<string>();
@@ -172,7 +166,7 @@ export async function POST(request: Request) {
  */
 async function discard(broadcastId: string): Promise<void> {
   try {
-    await getAdminSupabase()
+    await requireAdminClient()
       .from("notifications")
       .delete()
       .like("dedupe_key", `broadcast:${broadcastId}:%`);
@@ -180,7 +174,7 @@ async function discard(broadcastId: string): Promise<void> {
     /* the history row still has to go */
   }
   try {
-    await getAdminSupabase().from("broadcasts").delete().eq("id", broadcastId);
+    await requireAdminClient().from("broadcasts").delete().eq("id", broadcastId);
   } catch {
     /* the caller already answers with the failure */
   }

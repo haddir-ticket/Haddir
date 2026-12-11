@@ -4,19 +4,11 @@ import { sendBookingConfirmation } from "@/lib/email";
 import { canUseDashboard } from "@/lib/roles";
 import { sendPushToEmails } from "@/lib/push";
 import { eventStartMs, signTicketToken, ticketLinkExpiry } from "@/lib/ticket-link";
-import { createClient } from "@supabase/supabase-js";
+import { requireAdminClient } from "@/lib/supabase-admin";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function getAdminSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error("Missing server-side Supabase configuration.");
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 /**
  * The event ids this person may review, or null when their role is not
@@ -25,7 +17,7 @@ function getAdminSupabase() {
  * "everything": the caller must then see no bookings at all.
  */
 async function assignedEventIds(
-  supabase: ReturnType<typeof getAdminSupabase>,
+  supabase: SupabaseClient,
   role: Awaited<ReturnType<typeof getCurrentUserRole>>,
   email: string,
 ): Promise<Set<string> | null> {
@@ -51,7 +43,7 @@ export async function GET() {
   try {
     const session = await auth();
     const email = session?.user?.email?.trim().toLowerCase() ?? "";
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     // An event supervisor reviews only the events the dashboard assigned to
     // them. The owner and the administrative supervisor keep every booking.
     const assigned = await assignedEventIds(supabase, await getCurrentUserRole(), email);
@@ -140,7 +132,7 @@ export async function PATCH(request: Request) {
   try {
     const session = await auth();
     const email = session?.user?.email?.trim().toLowerCase() ?? "";
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     // Refuse before the SQL function runs: the booking has to belong to an
     // event this reviewer was assigned. The function refuses the same thing on
     // its own, so this is the readable error, not the only guard.

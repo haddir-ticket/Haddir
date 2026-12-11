@@ -1,9 +1,9 @@
 import "server-only";
 
-import { createClient } from "@supabase/supabase-js";
 import { sendNotification, setVapidDetails } from "web-push";
 
 import { VAPID_PUBLIC_KEY } from "@/lib/push-config";
+import { adminClient } from "@/lib/supabase-admin";
 
 /**
  * Phone notifications. The in-app bell stays exactly as it is: this only adds a
@@ -18,13 +18,6 @@ export type PushResult = { sent: number; removed: number; skipped: boolean };
 const READ_BATCH = 200;
 const SEND_BATCH = 20;
 const TTL_SECONDS = 3600;
-
-function adminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-}
 
 type Row = { endpoint: string; p256dh: string; auth: string };
 

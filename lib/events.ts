@@ -1,8 +1,9 @@
+import { createAdminClient } from "@/lib/supabase-admin";
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+
 export type EventItem = { id: number | string; title: string; category: string; date: string; time: string; place: string; price: string; image?: string; paymentMethods: { id: string; bank: string; beneficiary: string; account: string }[]; city: string; venue: string; mapUrl?: string; startDate: string; endDate?: string; startTime: string; endTime?: string; isOngoing: boolean; about: string; ticketTiers: { id: string; name: string; price: number; count?: number; remaining?: number }[]; featured: boolean; platformPercent?: number | null };
 
 export type SupabaseEventItem = Omit<EventItem, "id"> & { id: string };
@@ -57,9 +58,7 @@ async function getReadClient() {
 
 function getAdminClient() {
   const { url, serviceRoleKey } = getConfig();
-  return createSupabaseClient(url, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  return createAdminClient(url, serviceRoleKey);
 }
 
 function formatDate(value: string) {
