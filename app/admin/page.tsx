@@ -198,7 +198,7 @@ export default function AdminPage() {
         @media(prefers-reduced-motion:reduce){.navLink,.alertCard,.mobileDrawer,.drawerScrim{transition:none}}
       `}</style>
 
-      <DashboardHeader title="لوحة الإدارة" active={active === "users-roles" ? "users" : active} />
+      <DashboardHeader title={active === "home" ? "لوحة الإدارة" : currentSection.label} active={active === "users-roles" ? "users" : active} />
 
       <div className="layout">
         <aside className="rail" aria-label="التنقل الجانبي">

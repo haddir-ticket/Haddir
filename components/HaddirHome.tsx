@@ -2,6 +2,7 @@
 
 import { startNavigation } from "@/lib/navigation-signal";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { eventsCount } from "@/lib/arabic-count";
 import { useRouter } from "next/navigation";
 import {
   Search, CalendarDays, MapPin, X
@@ -181,7 +182,7 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
       </section>
 
       <section id="events">
-        <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
+        <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{eventsCount(items.length)}</small></div>
         {items.length === 0 && (
           <p className={s.listEmpty}>
             {searching ? "ما في فعالية تطابق «" + term + "»" : "كل الفعاليات معروضة في الأعلى"}
