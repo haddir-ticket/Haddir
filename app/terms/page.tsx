@@ -1,4 +1,14 @@
+import type { Metadata } from "next";
+
 import LegalPage from "@/components/LegalPage";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = pageMetadata({
+  title: "الشروط والأحكام — حاضر",
+  description:
+    "شروط استخدام حاضر: الحجز والدفع بالتحويل البنكي، الاسترداد عند إلغاء الفعالية، مسؤولية المنظّم، والاستخدام المقبول.",
+  path: "/terms",
+});
 
 const entries = [
   "1. عن حاضر: حاضر منصة لاكتشاف الفعاليات في السودان وحجز تذاكرها.",

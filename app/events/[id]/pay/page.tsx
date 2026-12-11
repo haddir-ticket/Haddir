@@ -1,5 +1,16 @@
+import type { Metadata } from "next";
+
 import { getEvent } from "@/lib/events";
+import { pageMetadata } from "@/lib/seo";
+
 import PayView from "./PayView";
+
+export const metadata: Metadata = pageMetadata({
+  title: "إتمام الحجز — حاضر",
+  description: "خطوة الدفع وإرفاق الإيصال.",
+  path: "/events",
+  noindex: true,
+});
 
 export const dynamic = "force-dynamic";
 

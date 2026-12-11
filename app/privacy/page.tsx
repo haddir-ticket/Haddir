@@ -1,4 +1,14 @@
+import type { Metadata } from "next";
+
 import LegalPage from "@/components/LegalPage";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = pageMetadata({
+  title: "سياسة الخصوصية — حاضر",
+  description:
+    "كيف نجمع بياناتك ونستخدمها في حاضر: الاسم ورقم الهاتف وإيصال الدفع، تسجيل الدخول عبر Google، وطلب حذف بياناتك.",
+  path: "/privacy",
+});
 
 const entries = [
   "1. ما نجمعه: الاسم ورقم الهاتف اللذان تدخلهما، وصورة إيصال الدفع التي ترفعها عند الحجز، وتفضيلاتك مثل الوضع الليلي المحفوظة في جهازك.",

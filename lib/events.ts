@@ -188,6 +188,25 @@ async function fetchAdminEvent(id: string) {
   return mapEvent(row, await takenByTier([row.id]));
 }
 
+export type EventSitemapEntry = { id: string; createdAt: string | null };
+
+/**
+ * What a sitemap needs and nothing else: every published event, with the date
+ * its row was created so the entry can carry a real lastModified. It reads two
+ * columns instead of the whole row and its tiers.
+ */
+export async function listEventSitemapEntries(): Promise<EventSitemapEntry[]> {
+  const { data, error } = await (await getReadClient())
+    .from("events")
+    .select("id, created_at")
+    .order("created_at", { ascending: true });
+  throwIfError(error);
+  return ((data ?? []) as { id: string; created_at: string | null }[]).map((row) => ({
+    id: row.id,
+    createdAt: row.created_at ?? null,
+  }));
+}
+
 export async function listEvents(): Promise<SupabaseEventItem[]> {
   const { data, error } = await (await getReadClient()).from("events").select(eventSelect).order("created_at", { ascending: true }).order("id", { ascending: true });
   throwIfError(error);

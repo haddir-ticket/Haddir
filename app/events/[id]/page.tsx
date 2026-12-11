@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { listEvents } from "@/lib/events";
+import JsonLd from "@/components/JsonLd";
+import { eventJsonLd } from "@/lib/seo";
 import EventDetailView from "./EventDetailView";
 export const dynamic = "force-dynamic";
 
@@ -23,30 +25,44 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const events = await listEvents();
   const event = events.find((item) => item.id === id);
-  if (!event) return { title: "الفعالية غير موجودة", robots: { index: false, follow: false } };
-  const summary = [event.date, event.time, event.place].filter(Boolean).join(" · ");
+  // Throwing here, before the body starts streaming, is what makes a missing
+  // event answer a real 404. Called later, the head is already flushed and the
+  // page goes out as a 200 that looks empty, which is the soft 404 Google
+  // reported.
+  if (!event) notFound();
   const price = priceLabel(fromPrice(event));
-  const description = [event.title, summary, price].filter(Boolean).join(" — ");
+  const description = [
+    `${event.title} في ${event.city}`,
+    [event.date, event.time].filter(Boolean).join("، "),
+    event.venue,
+    price,
+    "احجز تذكرتك أونلاين من حاضر.",
+  ]
+    .filter(Boolean)
+    .join(". ");
   const image = event.image && event.image.startsWith("http") ? event.image : undefined;
   const canonical = SITE + "/events/" + event.id;
   return {
-    title: event.title,
+    // The layout template appends " | حاضر".
+    title: `${event.title} في ${event.city} — تذاكر وأسعار`,
     description,
     alternates: { canonical },
     openGraph: {
-      title: event.title,
+      title: `${event.title} في ${event.city} — تذاكر وأسعار | حاضر`,
       description,
       type: "article",
       url: canonical,
       siteName: "حاضر",
       locale: "ar_SD",
-      images: image ? [{ url: image, alt: event.title }] : [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "حاضر" }],
+      images: image
+        ? [{ url: image, alt: event.title }]
+        : [{ url: "/logo/haddir-logo-light.png", width: 1200, height: 270, alt: "حاضر" }],
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",
-      title: event.title,
+      title: `${event.title} في ${event.city} — تذاكر وأسعار | حاضر`,
       description,
-      images: image ? [image] : ["/icons/icon-512.png"],
+      images: image ? [image] : ["/logo/haddir-logo-light.png"],
     },
   };
 }
@@ -57,43 +73,10 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
   const index = events.findIndex((item) => item.id === id);
   if (index < 0) notFound();
   const event = events[index];
-  const price = fromPrice(event);
-
-  // Structured data, so a result can carry the date, the place and the price.
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Event",
-    name: event.title,
-    description: event.about || [event.date, event.place].filter(Boolean).join(" · "),
-    startDate: event.startDate ? `${event.startDate}T${(event.startTime || "00:00").slice(0, 5)}:00+02:00` : undefined,
-    endDate: event.endDate ? `${event.endDate}T${(event.endTime || "23:59").slice(0, 5)}:00+02:00` : undefined,
-    eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    image: event.image && event.image.startsWith("http") ? [event.image] : [SITE + "/icons/icon-512.png"],
-    url: SITE + "/events/" + event.id,
-    location: {
-      "@type": "Place",
-      name: event.venue || event.place,
-      address: { "@type": "PostalAddress", addressLocality: event.city, addressCountry: "SD" },
-    },
-    organizer: { "@type": "Organization", name: "حاضر", url: SITE },
-    offers: price === null ? undefined : {
-      "@type": "Offer",
-      price: Math.max(0, price),
-      priceCurrency: "SDG",
-      availability: "https://schema.org/InStock",
-      url: SITE + "/events/" + event.id,
-    },
-  };
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        // The values come from the event row, and the payload is serialised by
-        // React, which escapes the closing tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      <JsonLd data={eventJsonLd(event)} />
       <EventDetailView event={event} number={index + 1} />
     </>
   );
