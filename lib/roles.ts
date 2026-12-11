@@ -64,8 +64,6 @@ export const ROLE_WORKSPACE_ENTRY: Partial<Record<UserRole, RoleWorkspaceEntry>>
   owner: DASHBOARD_ENTRY,
   admin_supervisor: DASHBOARD_ENTRY,
   event_supervisor: { label: "مراجعة الحجوزات", href: "/admin/bookings" },
-  // These two routes arrive with the organizer-scan-ui and owner-dashboard
-  // branches; the batch patch must be applied after those merges.
   advertiser: { label: "لوحة المتابعة", href: "/advertiser" },
   organizer: { label: "مسح التذاكر", href: "/role/organizer" },
 };
