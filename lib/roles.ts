@@ -36,6 +36,24 @@ export function canUseDashboard(role: UserRole | null | undefined): boolean {
 }
 
 /**
+ * The screens that ask "may this person do this job", in one place each, so the
+ * route and its test agree on the answer. Every one of them includes the
+ * dashboard roles, because the owner and the administrative supervisor can do
+ * everything.
+ */
+export function canScanTickets(role: UserRole | null | undefined): boolean {
+  return canUseDashboard(role) || role === "organizer" || role === "event_supervisor";
+}
+
+export function canReviewBookings(role: UserRole | null | undefined): boolean {
+  return canUseDashboard(role) || role === "event_supervisor";
+}
+
+export function canViewAdvertiserDashboards(role: UserRole | null | undefined): boolean {
+  return canUseDashboard(role) || role === "advertiser";
+}
+
+/**
  * The one permission difference between the owner and the administrative
  * supervisor: a supervisor cannot change the owner's role, and cannot hand the
  * owner role to anyone else. The owner can change any role.

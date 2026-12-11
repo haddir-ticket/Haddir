@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
-import { canUseDashboard } from "@/lib/roles";
+import { canScanTickets, canUseDashboard } from "@/lib/roles";
 import { clockTime, eventDay } from "@/lib/format";
 import { adminClient } from "@/lib/supabase-admin";
 
 /** The events a gatekeeper can open a scanner for. */
 export async function GET() {
   const role = await getCurrentUserRole();
-  if (!(canUseDashboard(role) || role === "organizer" || role === "event_supervisor")) {
+  if (!canScanTickets(role)) {
     return NextResponse.json({ error: "ما عندك صلاحية لمسح التذاكر" }, { status: 403 });
   }
   const session = await auth();

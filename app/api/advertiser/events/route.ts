@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
-import { canUseDashboard } from "@/lib/roles";
+import { canUseDashboard, canViewAdvertiserDashboards } from "@/lib/roles";
 import { eventDay, fullStamp } from "@/lib/format";
 import { adminClient } from "@/lib/supabase-admin";
 
@@ -23,7 +23,7 @@ type BookingRow = { id: string; event_id: string | null; tier_id: string | null;
  */
 export async function GET() {
   const role = await getCurrentUserRole();
-  if (!(canUseDashboard(role) || role === "advertiser")) {
+  if (!canViewAdvertiserDashboards(role)) {
     return NextResponse.json({ error: "ما عندك صلاحية" }, { status: 403 });
   }
   const session = await auth();
