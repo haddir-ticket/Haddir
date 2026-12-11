@@ -2,8 +2,9 @@
 -- HADDIR MIGRATION 4: the platform's percentage on each event
 --
 -- Run after migration 3 (20261211000300). Safe to run more than once.
--- Internal accounting only: the column is read by the admin screens and must
--- never be selected by the public event page or by the advertiser dashboard.
+-- Entered by the admin in the event form. It is never shown on the public event
+-- page, but the advertiser does see the figures computed from it (نسبة المنصة
+-- وصافي الفعالية) on his dashboard and in his report.
 -- ============================================================================
 
 alter table public.events
@@ -22,7 +23,7 @@ begin
 end $$;
 
 comment on column public.events.platform_percent is
-  'نسبة المنصة من مبيعات الفعالية (0-100). للحساب الداخلي فقط، لا تُعرض للجمهور ولا للمعلن.';
+  'نسبة المنصة من مبيعات الفعالية (0-100). تُدخلها الإدارة في نموذج الفعالية، ولا تظهر في صفحة الفعالية العامة؛ المعلن يرى نسبة المنصة وصافي الفعالية المحسوبين منها في لوحته وتقريره.';
 
 -- Verification:
 --   select column_name, data_type, numeric_precision, numeric_scale
