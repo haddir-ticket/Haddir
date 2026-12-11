@@ -7,6 +7,7 @@ import {
   Search, CalendarDays, MapPin, X
 } from "lucide-react";
 import type { SupabaseEventItem } from "@/lib/events";
+import { homeSuggestions, visibleEvents } from "@/lib/home-suggestions";
 import s from "./HaddirHome.module.css";
 
 import EventCard from "./EventCard";
@@ -104,7 +105,10 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
   };
 
   const featureIds = featureEvents.map((event) => event.id);
-  const items = events.filter((e) => !featureIds.includes(e.id) && (e.title + e.category + e.place).includes(query));
+  const term = query.trim();
+  const searching = term.length > 0;
+  const items = visibleEvents(events, term, featureIds);
+  const chips = homeSuggestions(events);
   const current = featureEvents[slide];
   if (!current) return <><main className={s.page} dir="rtl"><p style={{ padding: "64px 24px", textAlign: "center", color: "var(--text-muted)" }}>لا توجد فعاليات حالياً</p></main><HaddirDrawer /></>;
 
@@ -166,12 +170,23 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
 
       <section className={s.search}>
         <label><Search /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث عن فعالية أو مكان..." />{query && <button onClick={() => setQuery("")}><X /></button>}</label>
-        <div className={s.filters}>اقتراحات: <button onClick={() => setQuery("موسيقى")}>موسيقى</button><button onClick={() => setQuery("ورشة")}>ورش</button><button onClick={() => setQuery("الخرطوم")}>الخرطوم</button></div>
+        {chips.length > 0 && (
+          <div className={s.filters}>
+            اقتراحات:
+            {chips.map((chip) => (
+              <button key={chip} onClick={() => setQuery(chip)} aria-pressed={term === chip}>{chip}</button>
+            ))}
+          </div>
+        )}
       </section>
 
       <section id="events">
         <div className={s.heading}><div><small>خطّط لوقتك</small><h2>بقية الفعاليات</h2></div><small>{items.length} فعاليات</small></div>
-        {items.length === 0 && <p className={s.listEmpty}>كل الفعاليات معروضة في الأعلى</p>}
+        {items.length === 0 && (
+          <p className={s.listEmpty}>
+            {searching ? "ما في فعالية تطابق «" + term + "»" : "كل الفعاليات معروضة في الأعلى"}
+          </p>
+        )}
         <div className={s.list}>
           {items.map((e) => <EventCard key={e.id} event={e} index={events.indexOf(e) + 1} />)}
         </div>      </section>
