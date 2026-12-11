@@ -26,7 +26,7 @@ export default function TicketLinkSave({ fileName, children }: { fileName: strin
       await document.fonts.ready;
       const blob = await toBlob(shotRef.current, {
         pixelRatio: 2,
-        backgroundColor: "#ffffff",
+        backgroundColor: "var(--light-white)",
         cacheBust: true,
       });
       if (!blob) throw new Error("PNG conversion failed");
@@ -62,7 +62,7 @@ export default function TicketLinkSave({ fileName, children }: { fileName: strin
 
   return (
     <div style={{ display: "grid", gap: 14 }}>
-      <div ref={shotRef} style={{ display: "grid", gap: 16, background: "#ffffff", padding: 12, borderRadius: 22 }}>
+      <div ref={shotRef} style={{ display: "grid", gap: 16, background: "var(--light-white)", padding: 12, borderRadius: 22 }}>
         {children}
       </div>
       <button
@@ -72,14 +72,14 @@ export default function TicketLinkSave({ fileName, children }: { fileName: strin
         style={{
           display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
           minHeight: 46, width: "100%", border: 0, borderRadius: 14,
-          background: "#3A4EFB", color: "#fff", font: "inherit", fontSize: 14, fontWeight: 800,
+          background: "var(--brand-blue)", color: "var(--light-white)", font: "inherit", fontSize: 14, fontWeight: 800,
           cursor: saving ? "default" : "pointer", opacity: saving ? 0.7 : 1,
         }}
       >
         <Download aria-hidden="true" style={{ width: 18, height: 18 }} />
         {saving ? "جارٍ الحفظ…" : saved ? "تم حفظ التذكرة" : "حفظ التذكرة كصورة"}
       </button>
-      {note ? <p style={{ margin: 0, fontSize: 12, lineHeight: 1.8, color: "#8fa2d0", textAlign: "center" }}>{note}</p> : null}
+      {note ? <p style={{ margin: 0, fontSize: 12, lineHeight: 1.8, color: "var(--ink-faint)", textAlign: "center" }}>{note}</p> : null}
     </div>
   );
 }

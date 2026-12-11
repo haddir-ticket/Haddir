@@ -1,16 +1,46 @@
 :root {
+  /* The palette. Twelve values, approved; everything below derives from them. */
+  --brand-blue: #3A4EFB;
+  --brand-lime: #D7FF43;
+  /* Dark mode is neutral charcoal, the owner's values. */
+  --dark-page: #0B0B0F;
+  --dark-surface: #141419;
+  --dark-elevated: #1C1C23;
+  --dark-border: #2A2A33;
+  --dark-text: #F4F4F6;
+  --dark-text-muted: #A1A1AA;
+  --dark-text-faint: #7C7C86;
+  --dark-link: #8B97FF;
+  --dark-error: #F97066;
+  --dark-on-blue: #FFFFFF;
+  --dark-on-lime: #0B1020;
+  --light-white: #FFFFFF;
+  --light-bg: #F5F6FA;
+  --light-border: #D9DCE6;
+  --ink: #252943;
+  --ink-muted: #52566B;
+  --ink-faint: #8FA2D0;
+  /* The light ink values as constants. A surface that stays light in dark mode
+     (a paper ticket, the print sheet, a white chip on a photo) reads from
+     these, because --ink itself flips to a light colour in dark mode. */
+  --ink-fixed: #252943;
+  --ink-muted-fixed: #52566B;
+  --ink-faint-fixed: #8FA2D0;
+  --on-light-chip: var(--ink-fixed);
+  --state-error: #B42318;
+
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 14px;
   --fs-lg: 15px;
   --fs-xl: 20px;
   color-scheme: light;
-  --blue-deep: #3A4EFB;
+  --blue-deep: var(--brand-blue);
   --blue-bright: #33A4FA;
-  --lime: #E3FF3B;
-  --navy: #252943;
-  --mist: #DEE0ED;
-  --white: #FFFFFF;
+  --lime: var(--brand-lime);
+  --navy: var(--ink);
+  --mist: var(--light-bg);
+  --white: var(--light-white);
   --black: #000000;
   --transparent: transparent;
 
@@ -78,6 +108,11 @@
   --surface: var(--white);
   --text-primary: var(--navy);
   --text-muted: color-mix(in srgb, var(--navy) 65%, var(--transparent));
+  --text-faint: var(--ink-faint);
+  --link: var(--brand-blue);
+  --on-blue: var(--light-white);
+  /* Anything sitting on a lime fill is dark ink, in both themes. */
+  --on-lime: #0B1020;
   --border-subtle: color-mix(in srgb, var(--navy) 15%, var(--transparent));
   --line-on-art: color-mix(in srgb, var(--white) 40%, var(--transparent));
   --ring-soft: color-mix(in srgb, var(--white) 5%, var(--transparent));
@@ -89,10 +124,10 @@
   --drawer-glass: #F4F5FC;
   --drawer-glass-supported: rgba(244, 245, 252, 0.94);
   --drawer-border: var(--navy-08);
-  --favorite-red: #E5484D;
-  --favorite-red-soft-7: rgba(229,72,77,.07);
-  --favorite-red-soft-12: rgba(229,72,77,.12);
-  --favorite-red-glow: rgba(229,72,77,.45);
+  --favorite-red: var(--state-error);
+  --favorite-red-soft-7: color-mix(in srgb, var(--state-error) 7%, var(--transparent));
+  --favorite-red-soft-12: color-mix(in srgb, var(--state-error) 12%, var(--transparent));
+  --favorite-red-glow: color-mix(in srgb, var(--state-error) 45%, var(--transparent));
   --notification-success: #23A66D;
   --notification-success-soft: rgba(35,166,109,.12);
   --notification-icon-muted: #777D91;
@@ -110,23 +145,37 @@
   --navy-10: rgba(37,41,67,.1);
   --ticket-card-dark-80: rgba(47,51,84,.8);
   --hero-scrim-strong: rgba(10,12,25,.82);
-  --lime-soft-16: rgba(227,255,59,.16);
+  --lime-soft-16: color-mix(in srgb, var(--brand-lime) 16%, var(--transparent));
 
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --ticket-seam: var(--white-36);
-  --page-bg: var(--navy);
-  --surface: color-mix(in srgb, var(--navy) 86%, var(--white));
-  --text-primary: var(--white);
-  --glass-bg: color-mix(in srgb, var(--surface) 62%, var(--transparent));
-  --glass-border: color-mix(in srgb, var(--white) 16%, var(--transparent));
-  --glass-shadow: 0 4px 18px color-mix(in srgb, var(--black) 22%, var(--transparent));
-  --drawer-glass: var(--navy);
-  --drawer-glass-supported: rgba(37, 41, 67, 0.92);
-  --drawer-border: var(--white-12);
-  --text-muted: color-mix(in srgb, var(--mist) 70%, var(--transparent));
-  --border-subtle: color-mix(in srgb, var(--mist) 18%, var(--transparent));
+  --page-bg: var(--dark-page);
+  --surface: var(--dark-surface);
+  /* Every text and line token in dark mode points at the dark set, never at the
+     light-mode ink values, so nothing resolves to a dark grey on a dark page. */
+  --text-primary: var(--dark-text);
+  --text-muted: var(--dark-text-muted);
+  --text-faint: var(--dark-text-faint);
+  --ink: var(--dark-text);
+  --ink-muted: var(--dark-text-muted);
+  --ink-faint: var(--dark-text-faint);
+  --navy: var(--dark-text);
+  --state-error: var(--dark-error);
+  --link: var(--dark-link);
+  --blue-soft: var(--dark-link);
+  --border-subtle: var(--dark-border);
+  --glass-bg: color-mix(in srgb, var(--surface) 72%, var(--transparent));
+  --glass-border: var(--dark-border);
+  --glass-shadow: 0 4px 18px color-mix(in srgb, var(--black) 40%, var(--transparent));
+  --drawer-glass: var(--dark-elevated);
+  --drawer-glass-supported: color-mix(in srgb, var(--dark-elevated) 94%, var(--transparent));
+  --drawer-border: var(--dark-border);
+  --on-blue: var(--dark-on-blue);
+  --on-lime: var(--dark-on-lime);
+  --ticket-card-dark: var(--dark-elevated);
+  --ticket-card-dark-80: color-mix(in srgb, var(--dark-elevated) 80%, transparent);
   --trend-dot: var(--lime);
   --trend-dot-border: var(--lime);
   --trend-halo: color-mix(in srgb, var(--lime) 14%, var(--transparent));

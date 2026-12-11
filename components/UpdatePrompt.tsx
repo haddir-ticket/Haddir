@@ -107,12 +107,12 @@ export default function UpdatePrompt() {
           <button type="button" className="updateLater" onClick={later} disabled={busy}>لاحقًا</button>
         </div>
         <style jsx>{`
-          .updateScrim{position:fixed;inset:0;z-index:1200;display:grid;place-items:end center;padding:16px;background:#050916b8;backdrop-filter:blur(4px)}
+          .updateScrim{position:fixed;inset:0;z-index:1200;display:grid;place-items:end center;padding:16px;background:color-mix(in srgb, var(--dark-page) 72%, transparent);backdrop-filter:blur(4px)}
           .updateCard{width:min(100%,420px);box-sizing:border-box;padding:22px 20px 18px;border-radius:22px;background:var(--surface);color:var(--text-primary);box-shadow:var(--glass-shadow);border:1px solid var(--border-subtle)}
           .updateCard h2{margin:0 0 8px;font-size:17px;font-weight:800}
           .updateCard p{margin:0 0 18px;font-size:13px;line-height:1.7;color:var(--text-muted)}
           .updateActions{display:flex;gap:10px}
-          .updateNow{flex:1;min-height:46px;border:0;border-radius:14px;background:var(--blue-bright);color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+          .updateNow{flex:1;min-height:46px;border:0;border-radius:14px;background:var(--blue-bright);color:var(--light-white);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
           .updateLater{min-height:46px;padding:0 18px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
           .updateNow:disabled,.updateLater:disabled{opacity:.6;cursor:default}
         `}</style>

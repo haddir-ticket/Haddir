@@ -18,8 +18,8 @@ export type TicketLinkData = {
 
 const shell: React.CSSProperties = {
   minHeight: "100vh",
-  background: "#0b1020",
-  color: "#fff",
+  background: "var(--dark-page)",
+  color: "var(--light-white)",
   padding: "22px 16px 40px",
 };
 
@@ -34,8 +34,8 @@ function Qr({ value }: { value: string }) {
   }
   return (
     <svg viewBox={"0 0 " + size + " " + size} width="210" height="210" role="img" aria-label="رمز QR للتذكرة" shapeRendering="crispEdges">
-      <rect width={size} height={size} fill="#fff" />
-      <path d={path} fill="#0B1220" />
+      <rect width={size} height={size} fill="var(--light-white)" />
+      <path d={path} fill="var(--dark-page)" />
     </svg>
   );
 }
@@ -43,10 +43,10 @@ function Qr({ value }: { value: string }) {
 function Notice({ title, body }: { title: string; body: string }) {
   return (
     <main dir="rtl" style={{ ...shell, display: "grid", placeItems: "center" }}>
-      <section style={{ maxWidth: 420, textAlign: "center", background: "#151d36", border: "1px solid #ffffff1a", borderRadius: 22, padding: 26 }}>
+      <section style={{ maxWidth: 420, textAlign: "center", background: "var(--dark-page)", border: "1px solid color-mix(in srgb, var(--light-white) 10%, transparent)", borderRadius: 22, padding: 26 }}>
         <h1 style={{ margin: "0 0 10px", fontSize: 19 }}>{title}</h1>
-        <p style={{ margin: "0 0 18px", fontSize: 13.5, lineHeight: 1.8, color: "#c6d0eb" }}>{body}</p>
-        <Link href="/" style={{ display: "inline-flex", minHeight: 44, alignItems: "center", padding: "0 18px", borderRadius: 14, background: "#3A4EFB", color: "#fff", textDecoration: "none", fontWeight: 800, fontSize: 13.5 }}>افتح حاضر</Link>
+        <p style={{ margin: "0 0 18px", fontSize: 13.5, lineHeight: 1.8, color: "var(--ink-faint)" }}>{body}</p>
+        <Link href="/" style={{ display: "inline-flex", minHeight: 44, alignItems: "center", padding: "0 18px", borderRadius: 14, background: "var(--brand-blue)", color: "var(--light-white)", textDecoration: "none", fontWeight: 800, fontSize: 13.5 }}>افتح حاضر</Link>
       </section>
     </main>
   );
@@ -68,31 +68,31 @@ export default function TicketLinkView({ data }: { data: TicketLinkData }) {
     <main dir="rtl" style={shell}>
       <div style={{ maxWidth: 460, margin: "0 auto", display: "grid", gap: 16 }}>
         <header style={{ display: "grid", gap: 4 }}>
-          <small style={{ fontSize: 11, letterSpacing: 1, color: "#8fa2d0" }}>HADDIR / حاضر</small>
+          <small style={{ fontSize: 11, letterSpacing: 1, color: "var(--ink-faint)" }}>HADDIR / حاضر</small>
           <h1 style={{ margin: 0, fontSize: 21, fontWeight: 900 }}>{data.eventTitle || "فعالية"}</h1>
-          <span style={{ fontSize: 12.5, color: "#c6d0eb" }}>{[data.when, data.place].filter(Boolean).join(" · ")}</span>
+          <span style={{ fontSize: 12.5, color: "var(--ink-faint)" }}>{[data.when, data.place].filter(Boolean).join(" · ")}</span>
         </header>
 
-        <section style={{ background: "#151d36", border: "1px solid #ffffff14", borderRadius: 22, padding: 18, display: "grid", gap: 6 }}>
-          <span style={{ fontSize: 12, color: "#8fa2d0" }}>الحجز {data.bookingNo || ""}</span>
+        <section style={{ background: "var(--dark-page)", border: "1px solid color-mix(in srgb, var(--light-white) 8%, transparent)", borderRadius: 22, padding: 18, display: "grid", gap: 6 }}>
+          <span style={{ fontSize: 12, color: "var(--ink-faint)" }}>الحجز {data.bookingNo || ""}</span>
           <strong style={{ fontSize: 15 }}>{data.tier || "تذكرة"} · {data.quantity ?? 1} {Number(data.quantity) === 1 ? "شخص" : "أشخاص"}</strong>
-          <span style={{ fontSize: 12.5, color: "#c6d0eb" }}>{data.holder || ""}</span>
+          <span style={{ fontSize: 12.5, color: "var(--ink-faint)" }}>{data.holder || ""}</span>
         </section>
 
         {(data.tickets ?? []).length ? (
           <TicketLinkSave fileName={fileName}>
             {(data.tickets ?? []).map((ticket) => (
-              <section key={ticket.ticketNo} style={{ background: "#fff", color: "#0B1220", borderRadius: 22, padding: 18, display: "grid", gap: 12, justifyItems: "center" }}>
+              <section key={ticket.ticketNo} style={{ background: "var(--light-white)", color: "var(--dark-page)", borderRadius: 22, padding: 18, display: "grid", gap: 12, justifyItems: "center" }}>
                 <Qr value={ticket.qr} />
                 {ticket.code ? <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 17, letterSpacing: 2, direction: "ltr" }}>{ticket.code}</span> : null}
-                <span style={{ fontSize: 12, color: "#4a5568" }}>تذكرة {ticket.ticketNo}</span>
-                {ticket.used ? <span style={{ fontSize: 12, fontWeight: 800, color: "#B42318" }}>استُخدمت</span> : null}
+                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>تذكرة {ticket.ticketNo}</span>
+                {ticket.used ? <span style={{ fontSize: 12, fontWeight: 800, color: "var(--state-error)" }}>استُخدمت</span> : null}
               </section>
             ))}
           </TicketLinkSave>
         ) : null}
 
-        <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.9, color: "#8fa2d0" }}>
+        <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.9, color: "var(--ink-faint)" }}>
           هذا الرابط يفتح تذكرة هذا الحجز فقط. أي شخص عنده الرابط يقدر يشوفها ويستخدمها، فخليه عندك.
         </p>
       </div>

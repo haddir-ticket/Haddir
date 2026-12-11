@@ -22,7 +22,7 @@ const STYLES = `
 .field{display:flex;flex-direction:column;gap:7px;min-width:0}
 .field span{font-size:11px;font-weight:700;color:var(--text-muted)}
 .field select{height:42px;padding:0 11px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--page-bg);color:var(--text-primary);font:inherit;font-size:12px;min-width:0}
-.add{display:flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 16px;border:0;border-radius:12px;background:var(--blue-bright);color:#fff;font:inherit;font-size:12px;font-weight:800;white-space:nowrap}
+.add{display:flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 16px;border:0;border-radius:12px;background:var(--blue-bright);color:var(--light-white);font:inherit;font-size:12px;font-weight:800;white-space:nowrap}
 .add:disabled{opacity:.45}
 .notice{margin:0 0 14px;padding:10px 13px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface);font-size:12px;color:var(--text-muted)}
 .state{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted)}

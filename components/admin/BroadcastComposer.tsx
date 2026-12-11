@@ -97,11 +97,11 @@ export default function BroadcastComposer() {
         .row{display:grid;gap:14px;margin-bottom:14px}
         .chips{display:flex;flex-wrap:wrap;gap:8px}
         .chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--page-bg);color:var(--text-primary);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-        .chip.on{background:#172B4D;color:#fff;border-color:#172B4D}
+        .chip.on{background:var(--dark-border);color:var(--light-white);border-color:var(--dark-border)}
         .chip small{font-weight:600;opacity:.75}
         .meta{font-size:12px;color:var(--text-muted);margin-top:10px}
         .actions{display:flex;gap:10px;margin-top:6px}
-        .primary{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border:0;border-radius:14px;background:var(--blue-bright);color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+        .primary{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border:0;border-radius:14px;background:var(--blue-bright);color:var(--light-white);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
         .primary:disabled{opacity:.5;cursor:default}
         .ghost{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
         .reviewBox{border:1px solid var(--border-subtle);border-radius:16px;background:var(--page-bg);padding:16px}

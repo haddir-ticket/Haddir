@@ -5,6 +5,6 @@
 :root[data-theme="dark"] .icon{background:var(--blue-bright-14);color:var(--blue-bright)}
 .empty h2{font-size:18px;margin:0 0 8px}
 .empty p{font-size:12px;color:var(--text-muted);line-height:1.7;margin:0 0 20px}
-.empty a{padding:12px 24px;border-radius:999px;background:var(--lime);color:var(--navy);font-size:13px;font-weight:700}
+.empty a{padding:12px 24px;border-radius:999px;background:var(--lime);color:var(--on-lime);font-size:13px;font-weight:700}
 .page > section:not(.empty){margin-top:16px}
 .list{display:grid;gap:16px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}

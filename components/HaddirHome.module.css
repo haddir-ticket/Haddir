@@ -27,7 +27,7 @@
 .art span,.art b{position:absolute;top:16px;font-size:11px;letter-spacing:2px}
 .art span{left:16px}.art b{right:16px}
 .featureText{position:relative;margin-top:auto;padding-top:130px}
-.featureText label{display:inline-block;background:var(--lime);color:var(--navy);padding:6px 10px;border-radius:20px;font-size:11px}
+.featureText label{display:inline-block;background:var(--lime);color:var(--on-lime);padding:6px 10px;border-radius:20px;font-size:11px}
 .featureText h2{font-size:23px;line-height:1.4;margin:10px 0}
 .featureText p{font-size:11px;color:var(--text-on-art);display:flex;align-items:center;gap:6px;margin:6px 0}
 .featureText p svg{width:14px}
@@ -75,7 +75,7 @@
 .drawerIntro{padding:14px 0 10px}
 .drawerIntro h3{font-size:16px;margin:0 0 5px}
 .drawerIntro p{color:var(--text-muted);font-size:12px;margin:0}
-.loginButton{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;padding:10px;border:0;border-radius:14px;background:var(--lime);color:var(--navy);font-weight:700;font-size:13px;margin:8px 0 12px}
+.loginButton{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;padding:10px;border:0;border-radius:14px;background:var(--lime);color:var(--on-lime);font-weight:700;font-size:13px;margin:8px 0 12px}
 .loginButton svg{width:18px;height:18px}
 .drawerGroup{border-top:1px solid var(--border-subtle);padding:7px 0}
 .drawerLink{text-align:right;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px;border:0;border-radius:12px;background:var(--transparent);font-size:13px}
