@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "@/auth";
+import { sendApprovedBookingConfirmation } from "@/lib/booking-confirmation";
 import { adminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
 
@@ -193,14 +194,27 @@ export async function POST(request: Request) {
           return NextResponse.json({ id: row.out_booking_id, bookingNo: row.out_booking_no }, { status: 201 });
         }
         // Free: approve in the same request, which writes the ticket and the
-        // notification together. If approval fails the booking stays pending
-        // and shows up in the review queue, so nothing is lost.
-        const { data: approved } = await supabase.rpc("approve_booking", { p_booking_id: row.out_booking_id });
+        // notification together. approve_free_booking is the server's own
+        // approval: it refuses anything whose total is not zero, and it is the
+        // only approval that needs no reviewer, because no person reviews a
+        // booking that costs nothing.
+        const { data: approved, error: approveError } = await supabase.rpc("approve_free_booking", { p_booking_id: row.out_booking_id });
         const approvedRow = (Array.isArray(approved) ? approved[0] : approved) as { out_ticket_no?: string } | null;
+        const ticketNo = typeof approvedRow?.out_ticket_no === "string" ? approvedRow.out_ticket_no : null;
+        if (approveError || !ticketNo) {
+          // A booking that could not be approved must not stay pending holding
+          // stock with no ticket, so it is removed and the caller is told the
+          // truth instead of being shown a success dialog.
+          console.error("free booking approval:", approveError?.message ?? "no ticket returned");
+          const { error: undoError } = await supabase.from("bookings").delete().eq("id", row.out_booking_id);
+          if (undoError) console.error("free booking rollback:", undoError.message);
+          return NextResponse.json({ error: "تعذر تأكيد الحجز، حاول مرة أخرى" }, { status: 500 });
+        }
+        await sendApprovedBookingConfirmation(supabase, row.out_booking_id);
         return NextResponse.json({
           id: row.out_booking_id,
           bookingNo: row.out_booking_no,
-          ticketNo: typeof approvedRow?.out_ticket_no === "string" ? approvedRow.out_ticket_no : null,
+          ticketNo,
           free: true,
         }, { status: 201 });
       }
