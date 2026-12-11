@@ -1,3 +1,10 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { ADVERTISER_KEY, advertiserBindings } from "@/lib/live-bindings";
+import { subscribeLive } from "@/lib/realtime";
+import { DATA_CHANGED_EVENT } from "@/lib/use-resource";
+
 export type Category = { id: string; name: string; price: number; available: number | null; sold: number; rejected: number; entered: number; issued: number };
 
 /** One assigned event with the numbers the database holds for it. */
@@ -48,4 +55,25 @@ export async function fetchAdvertiserEvents(): Promise<AdvertiserEvent[]> {
   if (!response.ok) throw new Error(response.status === 403 ? "ما عندك صلاحية" : "تعذّر تحميل الفعاليات");
   const data = await response.json();
   return Array.isArray(data) ? (data as AdvertiserEvent[]) : [];
+}
+
+/**
+ * Live numbers for the advertiser screens: a booking or a ticket moving means
+ * these numbers moved, so the caller's loader runs again. The row-level rules
+ * already limit an advertiser to their own events, so no filter is needed here.
+ */
+export function useAdvertiserLive(refresh: () => void): void {
+  const latest = useRef(refresh);
+  latest.current = refresh;
+
+  useEffect(() => subscribeLive(advertiserBindings()), []);
+
+  useEffect(() => {
+    const onChanged = (event: Event) => {
+      const keys = ((event as CustomEvent<string[]>)?.detail ?? []) as string[];
+      if (!keys.length || keys.includes(ADVERTISER_KEY)) latest.current();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, onChanged);
+  }, []);
 }

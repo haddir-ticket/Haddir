@@ -233,7 +233,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
       }}>
         {submitting ? <><span className={styles.loadingSpinner} aria-hidden="true" /> جارٍ تأكيد الحجز...</> : !session?.user?.email ? "سجّل الدخول بحساب قوقل" : "تأكيد الحجز"}
       </button>
-      {(submitting || showSuccess) && <PaymentSuccessDialog isLoading={submitting} bookingNo={bookingNo} onClose={() => { savePendingBookingNotice(event.title, count); router.push("/notifications"); }} />}
+      {(submitting || showSuccess) && <PaymentSuccessDialog isLoading={submitting} bookingNo={bookingNo} onClose={() => { savePendingBookingNotice(event.title, count, bookingNo ?? undefined); router.push("/notifications"); }} />}
     </main>
   );
 }

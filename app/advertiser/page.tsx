@@ -2,14 +2,16 @@
 import {useEffect,useState} from "react";
 import {CalendarDays,ChevronLeft,Info} from "lucide-react";
 import {useRouter} from "next/navigation";
-import {fetchAdvertiserEvents,statusLabels,type AdvertiserEvent} from "./owner-data";
+import {fetchAdvertiserEvents,statusLabels,useAdvertiserLive,type AdvertiserEvent} from "./owner-data";
 import s from "./owner.module.css";
 import DashboardHeader from "@/components/DashboardHeader";
 export default function OwnerPage(){
   const router=useRouter();
   const [events,setEvents]=useState<AdvertiserEvent[]|null>(null);
   const [error,setError]=useState("");
-  useEffect(()=>{let live=true;fetchAdvertiserEvents().then(list=>{if(live)setEvents(list);}).catch(e=>{if(live)setError(e instanceof Error?e.message:"تعذّر تحميل فعالياتك");});return()=>{live=false;};},[]);
+  const [tick,setTick]=useState(0);
+  useAdvertiserLive(()=>setTick((value)=>value+1));
+  useEffect(()=>{let live=true;fetchAdvertiserEvents().then(list=>{if(live)setEvents(list);}).catch(e=>{if(live)setError(e instanceof Error?e.message:"تعذّر تحميل فعالياتك");});return()=>{live=false;};},[tick]);
   useEffect(()=>{if(events&&events.length===1)router.replace("/advertiser/"+events[0].id)},[events,router]);
   return <main className={s.page} dir="rtl">
     <DashboardHeader title="لوحة المعلن" active="advertiser" />
