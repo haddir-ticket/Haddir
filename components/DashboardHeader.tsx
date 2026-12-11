@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { signOut, useSession } from "next-auth/react";
 import { useEffect, useState, type ReactNode } from "react";
+import { pendingBadgeBindings } from "@/lib/live-bindings";
+import { subscribeLive } from "@/lib/realtime";
 import {
   Bell,
   CalendarDays,
@@ -78,6 +80,10 @@ export function useDashboardIdentity(): DashboardIdentity {
 
 function usePendingCount(role: UserRole | null): number {
   const canReview = role === "owner" || role === "admin_supervisor" || role === "event_supervisor";
+  useEffect(() => {
+    if (!canReview) return;
+    return subscribeLive(pendingBadgeBindings());
+  }, [canReview]);
   const resource = useResource<number>("dashboard-pending-count", async () => {
     const response = await fetch("/api/admin/bookings", { cache: "no-store" });
     if (!response.ok) return 0;

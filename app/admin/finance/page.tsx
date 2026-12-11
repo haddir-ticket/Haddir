@@ -1,5 +1,7 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { adminSalesBindings } from "@/lib/live-bindings";
+import { subscribeLive } from "@/lib/realtime";
 import { useResource } from "@/lib/use-resource";
 import { InlineState } from "@/components/ScreenState";
 import AdminAccessGate from "@/components/AdminAccessGate";
@@ -16,6 +18,8 @@ const sum = (list: ApiBooking[]) => list.reduce((total, row) => total + Number(r
 function AdminFinanceContent(){
  const [period,setPeriod]=useState("هذا الشهر");
  const [eventName,setEventName]=useState("كل الفعاليات");
+ // Money moves on its own while this screen is open.
+ useEffect(()=>subscribeLive(adminSalesBindings()),[]);
  const bookingsResource=useResource<ApiBooking[]>("admin-bookings",async()=>{
   const response=await fetch("/api/admin/bookings",{cache:"no-store"});
   if(!response.ok)throw new Error(response.status===401||response.status===403?"ما عندك صلاحية عرض البيانات المالية.":"تعذّر تحميل البيانات المالية");
