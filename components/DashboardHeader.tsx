@@ -12,7 +12,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  ScanLine,
   Settings,
   ShieldCheck,
   History,
@@ -52,7 +51,6 @@ const NAV_ITEMS: NavItem[] = [
   { id: "settings", label: "الإعدادات", href: "/admin#settings", icon: Settings, roles: ["owner", "admin_supervisor"] },
   { id: "audit", label: "السجل", href: "/admin#audit", icon: History, roles: ["owner", "admin_supervisor"] },
   { id: "security", label: "الحماية", href: "/admin#security", icon: ShieldCheck, roles: ["owner", "admin_supervisor"] },
-  { id: "scanner", label: "مسح التذاكر", href: "/role/organizer", icon: ScanLine, roles: ["organizer", "event_supervisor"] },
   { id: "advertiser", label: "لوحة المعلن", href: "/advertiser", icon: TrendingUp, roles: ["advertiser"] },
 ];
 
@@ -98,14 +96,11 @@ export default function DashboardHeader({
   subtitle,
   active,
   actions,
-  tone = "light",
 }: {
   title: string;
   subtitle?: string;
   active?: string;
   actions?: ReactNode;
-  /** The scanner runs on a dark camera screen; its header follows that palette. */
-  tone?: "light" | "dark";
 }) {
   const [open, setOpen] = useState(false);
   const { role, name } = useDashboardIdentity();
@@ -118,22 +113,11 @@ export default function DashboardHeader({
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  // The phone bottom bar floats over the page; the body keeps room for it.
-  useEffect(() => {
-    document.body.classList.add("hasDashBottomBar");
-    return () => document.body.classList.remove("hasDashBottomBar");
-  }, []);
-
-  const items = role
-    ? NAV_ITEMS.filter((item) => item.roles.includes(role)).map((item) => ({
-        ...item,
-        href: item.id === "scanner" && role === "event_supervisor" ? "/role/event_supervisor" : item.href,
-      }))
-    : [];
+  const items = role ? NAV_ITEMS.filter((item) => item.roles.includes(role)) : [];
 
   return (
     <>
-      <header className={tone === "dark" ? `${styles.bar} ${styles.barDark}` : styles.bar} dir="rtl">
+      <header className={styles.bar} dir="rtl">
         <button type="button" className={styles.iconButton} aria-label="فتح القائمة" aria-expanded={open} onClick={() => setOpen(true)}>
           <Menu size={20} />
         </button>
@@ -189,29 +173,6 @@ export default function DashboardHeader({
         </div>
       </aside>
 
-      {role ? (
-        <nav className={styles.bottomBar} aria-label="تنقل لوحة التحكم">
-          {items.filter((item) => item.id !== "notifications").slice(0, 3).map(({ id, label, href, icon: Icon, badge }) => (
-            <Link key={id} href={href} className={active === id ? `${styles.bottomItem} ${styles.bottomOn}` : styles.bottomItem} aria-current={active === id ? "page" : undefined}>
-              <span className={styles.bottomIcon}>
-                <Icon size={19} strokeWidth={1.9} />
-                {badge === "pending" && pending > 0 ? <span className={styles.bottomBadge}>{pending}</span> : null}
-              </span>
-              <span>{label}</span>
-            </Link>
-          ))}
-          <button type="button" className={styles.bottomItem} onClick={() => setOpen(true)}>
-            <span className={styles.bottomIcon}><Menu size={19} strokeWidth={1.9} /></span>
-            <span>المزيد</span>
-          </button>
-        </nav>
-      ) : null}
-
-      <style jsx global>{`
-        @media (max-width: 760px) {
-          body.hasDashBottomBar { padding-bottom: 72px; }
-        }
-      `}</style>
     </>
   );
 }
