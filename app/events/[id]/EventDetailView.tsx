@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import type { SupabaseEventItem } from "@/lib/events";
 import homeStyles from "@/components/HaddirHome.module.css";
 import styles from "./event-detail.module.css";
-import { getFavorites, toggleFavorite } from "@/lib/favorites";
+import { getFavorites } from "@/lib/favorites";
+import { addFavorite, fetchFavorites, removeFavorite } from "@/lib/favorites-api";
 
 type IconName = "back" | "favorite" | "share" | "navigate" | "location";
 
@@ -62,8 +63,12 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
   const pickedTierRef = useRef(false);
 
   useEffect(() => {
-    if (event) setFavorite(getFavorites().includes(event.id));
-  }, [event?.id]);
+    if (!event) return;
+    if (!session?.user) { setFavorite(getFavorites().includes(event.id)); return; }
+    let live = true;
+    void fetchFavorites().then((ids) => { if (live) setFavorite(ids.includes(event.id)); });
+    return () => { live = false; };
+  }, [event?.id, session?.user]);
 
   useEffect(() => {
     if (!pickedTierRef.current) return;
@@ -177,7 +182,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
             <button type="button" className={styles.heroButton} onClick={() => { startNavigation(); router.replace("/"); }} aria-label="العودة للرئيسية"><EventIcon name="back" /></button>
             <div className={styles.heroActionGroup}>
               <button type="button" className={styles.heroButton} onClick={shareEvent} aria-label="مشاركة الفعالية"><EventIcon name="share" /></button>
-              <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""} ${favoriteOff ? styles.favoriteOff : ""}`} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (favorite) { setFavoriteOff(true); window.setTimeout(() => setFavoriteOff(false), 180); } else { setFavoriteOff(false); } const nextFavorites = toggleFavorite(event.id); setFavorite(nextFavorites.includes(event.id)); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} />{favorite && <><span className={styles.favoriteRing} aria-hidden="true" /><span className={styles.favoriteSparks} aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span></>}</button>
+              <button type="button" className={`${styles.heroButton} ${favorite ? styles.favoriteActive : ""} ${favoriteOff ? styles.favoriteOff : ""}`} onClick={() => { if (!session?.user) { requestSignIn(); return; } if (favorite) { setFavoriteOff(true); window.setTimeout(() => setFavoriteOff(false), 180); } else { setFavoriteOff(false); } const next = !favorite; setFavorite(next); if (next) void addFavorite(event.id); else void removeFavorite(event.id); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite}><EventIcon name="favorite" filled={favorite} />{favorite && <><span className={styles.favoriteRing} aria-hidden="true" /><span className={styles.favoriteSparks} aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</span></>}</button>
             </div>
           </div>
           <div className={styles.heroCaption}>

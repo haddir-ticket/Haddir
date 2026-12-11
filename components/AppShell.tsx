@@ -3,6 +3,7 @@
 import { startNavigation } from "@/lib/navigation-signal";
 import NavigationProgress from "./NavigationProgress";
 import RealtimeBridge from "./RealtimeBridge";
+import FavoritesImporter from "./FavoritesImporter";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -140,7 +141,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return <>
     <GoogleSignInPrompt />
     <NavigationProgress />
-    <RealtimeBridge />
+    <FavoritesImporter />
+      <RealtimeBridge />
     {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={styles.header} dir="rtl">
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>

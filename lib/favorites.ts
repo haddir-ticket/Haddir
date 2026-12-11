@@ -20,3 +20,12 @@ export function toggleFavorite(id: string): string[] {
   } catch {}
   return next;
 }
+
+/** Drop the browser copy after it has been moved to the table. */
+export function clearLocalFavorites(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(FAVORITES_KEY);
+    window.dispatchEvent(new CustomEvent("haddir:favorites-changed", { detail: [] }));
+  } catch {}
+}
