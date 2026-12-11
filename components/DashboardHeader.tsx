@@ -13,6 +13,9 @@ import {
   LogOut,
   Menu,
   ScanLine,
+  Settings,
+  ShieldCheck,
+  History,
   TrendingUp,
   Users,
   Wallet,
@@ -34,9 +37,9 @@ type NavItem = {
 };
 
 /**
- * The dashboard menu. Only screens that exist are listed: settings, the audit
- * log and the security page still open on «قيد التجهيز», so they stay out of
- * the menu until they do something.
+ * The dashboard menu, in the owner's order. Settings, the audit log and the
+ * security page still open on «قيد التجهيز»; they stay in the menu as they are
+ * today until they are built.
  */
 const NAV_ITEMS: NavItem[] = [
   { id: "home", label: "الرئيسية", href: "/admin", icon: LayoutDashboard, roles: ["owner", "admin_supervisor"] },
@@ -46,6 +49,9 @@ const NAV_ITEMS: NavItem[] = [
   { id: "users", label: "المستخدمون والأدوار", href: "/admin/users", icon: Users, roles: ["owner", "admin_supervisor"] },
   { id: "assignment", label: "الإسناد", href: "/admin/assignment", icon: GitBranch, roles: ["owner", "admin_supervisor"] },
   { id: "notifications", label: "الإشعارات", href: "/admin#notifications", icon: Bell, roles: ["owner", "admin_supervisor"] },
+  { id: "settings", label: "الإعدادات", href: "/admin#settings", icon: Settings, roles: ["owner", "admin_supervisor"] },
+  { id: "audit", label: "السجل", href: "/admin#audit", icon: History, roles: ["owner", "admin_supervisor"] },
+  { id: "security", label: "الحماية", href: "/admin#security", icon: ShieldCheck, roles: ["owner", "admin_supervisor"] },
   { id: "scanner", label: "مسح التذاكر", href: "/role/organizer", icon: ScanLine, roles: ["organizer", "event_supervisor"] },
   { id: "advertiser", label: "لوحة المعلن", href: "/advertiser", icon: TrendingUp, roles: ["advertiser"] },
 ];
