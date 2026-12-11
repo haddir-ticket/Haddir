@@ -198,7 +198,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </button></div>
       </> : pathname.startsWith("/notifications") ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton}`} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /></button>
-        <span className={styles.titleCapsule}><h1 className={styles.titleText}>الإشعارات</h1></span>
+        <span className={`${styles.titleCapsule} ${styles.titleCapsuleInline}`}><h1 className={styles.titleText}>الإشعارات</h1></span>
         <span aria-hidden="true" />
       </> : <span className={styles.titleCapsule}><h1 className={styles.titleText}>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1></span>}
     </header>}
