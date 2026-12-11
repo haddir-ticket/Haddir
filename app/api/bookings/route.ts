@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { sendApprovedBookingConfirmation } from "@/lib/booking-confirmation";
 import { adminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
+import { isFreeBooking } from "@/lib/booking-pricing";
 
 export async function GET() {
   const session = await auth();
@@ -109,8 +110,7 @@ export async function POST(request: Request) {
   // A free tier costs nothing, so there is nothing to transfer and nothing to
   // review: no payment method, no receipt, and the booking is approved in the
   // same request so the ticket exists the moment the person finishes.
-  const tierPrice = Number(tier.price);
-  const isFree = !Number.isFinite(tierPrice) || tierPrice * quantity === 0;
+  const isFree = isFreeBooking(tier.price, quantity);
 
   let paymentMethodIdValue: string | null = null;
   if (!isFree) {
