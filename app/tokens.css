@@ -9,7 +9,7 @@
   --dark-border: #2A2A33;
   --dark-text: #F4F4F6;
   --dark-text-muted: #A1A1AA;
-  --dark-text-faint: #7C7C86;
+  --dark-text-faint: #8A8A95;
   --dark-link: #8B97FF;
   --dark-error: #F97066;
   --dark-on-blue: #FFFFFF;
@@ -28,6 +28,9 @@
   --ink-faint-fixed: #8FA2D0;
   --on-light-chip: var(--ink-fixed);
   --state-error: #B42318;
+
+  /* The gap under the floating header, the same on every route. */
+  --header-gap: 18px;
 
   --fs-xs: 11px;
   --fs-sm: 12px;

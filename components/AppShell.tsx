@@ -149,6 +149,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
 
+  const showsHeader = pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites");
   if (isPrivateRoute && sessionStatus !== "authenticated") return null;
   return <>
     <GoogleSignInPrompt />
@@ -156,7 +157,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <FavoritesImporter />
       <UpdatePrompt />
       <RealtimeBridge />
-    {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={`${styles.header} ${scrolled ? styles.headerScrolled : ""}`} dir="rtl">
+    {showsHeader && <header className={`${styles.header} ${scrolled ? styles.headerScrolled : ""}`} dir="rtl">
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
         <span className={styles.brandCapsule}><img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" /></span>
@@ -197,7 +198,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </button></div>
       </> : <span className={styles.titleCapsule}><h1 className={styles.titleText}>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1></span>}
     </header>}
-    <div>{children}</div>
+    <div className={showsHeader ? styles.shellContent : undefined}>{children}</div>
     {session?.user && (pathname === "/" || pathname === "/tickets" || pathname === "/favorites") && <nav ref={bottomNavRef} dir="rtl" className={`${styles.bottom} ${pathname.startsWith("/tickets") ? styles.navTickets : pathname.startsWith("/favorites") ? styles.navFavorites : ""} ${capsuleDragging ? styles.bottomDragging : ""} ${visible && !overlayOpen ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي" onPointerDown={onBottomPointerDown} onPointerMove={onBottomPointerMove} onPointerUp={onBottomPointerUp} onPointerCancel={onBottomPointerCancel} onClickCapture={onBottomClickCapture}>
       <Link href="/" prefetch aria-current={pathname === "/" ? "page" : undefined} className={pathname === "/" ? styles.activeNav : ""}><Home /><span>الرئيسية</span></Link>
       <Link href="/tickets" prefetch aria-current={pathname.startsWith("/tickets") ? "page" : undefined} className={pathname.startsWith("/tickets") ? styles.activeNav : ""}><Ticket /><span>تذاكري</span></Link>

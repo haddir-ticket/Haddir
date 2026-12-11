@@ -111,3 +111,8 @@
    the home header, so they keep a surface under the title once the bar is gone. */
 .titleCapsule{grid-column:1/-1;justify-self:center;display:flex;align-items:center;height:44px;max-width:calc(100vw - 32px);padding:0 18px;border-radius:999px;background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
 .titleText{width:auto;margin:0;font-size:16px;font-weight:700;text-align:center;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* One gap under the header, after its height and the safe area, on every route
+   that shows it. The page's own first block does not add to it. */
+.shellContent{padding-top:var(--header-gap)}
+.shellContent>:first-child,.shellContent>:first-child>:first-child{margin-top:0}
