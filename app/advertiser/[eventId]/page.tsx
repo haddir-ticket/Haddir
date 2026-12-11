@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {ArrowRight,CalendarDays,Download,Info} from "lucide-react";
 import {useParams,useRouter} from "next/navigation";
 import { money, number } from "@/lib/format";
-import {fetchAdvertiserEvents,totals,type AdvertiserEvent} from "../owner-data";
+import {fetchAdvertiserEvents,totals,useAdvertiserLive,type AdvertiserEvent} from "../owner-data";
 import s from "./owner-event.module.css";
 import DashboardHeader from "@/components/DashboardHeader";
 export default function OwnerEventPage(){
@@ -13,7 +13,9 @@ export default function OwnerEventPage(){
   const [error,setError]=useState("");
   const tableWrapRef=useRef<HTMLDivElement|null>(null);
   const [tableOverflow,setTableOverflow]=useState(false);
-  useEffect(()=>{let live=true;fetchAdvertiserEvents().then(list=>{if(!live)return;setEvent(list.find(x=>x.id===p.eventId)??null);}).catch(e=>{if(live)setError(e instanceof Error?e.message:"تعذّر تحميل الفعالية");}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[p.eventId]);
+  const [tick,setTick]=useState(0);
+  useAdvertiserLive(()=>setTick((value)=>value+1));
+  useEffect(()=>{let live=true;fetchAdvertiserEvents().then(list=>{if(!live)return;setEvent(list.find(x=>x.id===p.eventId)??null);}).catch(e=>{if(live)setError(e instanceof Error?e.message:"تعذّر تحميل الفعالية");}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[p.eventId,tick]);
   useEffect(()=>{const el=tableWrapRef.current;if(!el)return;const update=()=>setTableOverflow(el.scrollWidth>el.clientWidth+1);update();const observer=new ResizeObserver(update);observer.observe(el);return()=>observer.disconnect();},[event?.id]);
   if(loading)return <main className={s.page} dir="rtl"><p className={s.note}>جارٍ التحميل…</p></main>;
   if(error)return <main className={s.page} dir="rtl"><button className={s.back} onClick={()=>r.push("/advertiser")} aria-label="رجوع"><ArrowRight/></button><p>{error}</p></main>;

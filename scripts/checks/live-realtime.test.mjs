@@ -9,8 +9,10 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import {
+  ADVERTISER_KEY,
   BindingRegistry,
   adminEventsBindings,
+  advertiserBindings,
   adminSalesBindings,
   bellBindings,
   bindingId,
@@ -167,4 +169,19 @@ test("a stored waiting-for-approval notice is checked before it is shown", () =>
   assert.match(page, /if \(!item\.bookingNo\) \{ clearPendingBookingNotice/, "an unverifiable notice is dropped, not shown");
   const pay = read("app/events/[id]/pay/PayView.tsx");
   assert.match(pay, /savePendingBookingNotice\(event\.title, count, bookingNo/, "the booking number is saved with it");
+});
+
+test("the advertiser screens watch their own numbers", () => {
+  const bindings = advertiserBindings();
+  assert.deepEqual(bindings.map((binding) => binding.table).sort(), ["bookings", "tickets"]);
+  for (const binding of bindings) {
+    assert.equal(binding.filter, undefined, "the row-level rules scope an advertiser to their events");
+    assert.deepEqual(binding.keys, [ADVERTISER_KEY]);
+  }
+  for (const page of ["app/advertiser/page.tsx", "app/advertiser/[eventId]/page.tsx", "app/advertiser/[eventId]/report/page.tsx"]) {
+    assert.match(read(page), /useAdvertiserLive\(/, `${page} must refresh on a live change`);
+  }
+  const hook = read("app/advertiser/owner-data.ts");
+  assert.match(hook, /subscribeLive\(advertiserBindings\(\)\)/, "the hook opens the scoped subscription");
+  assert.match(hook, /keys\.includes\(ADVERTISER_KEY\)/, "and refreshes only for its own key");
 });

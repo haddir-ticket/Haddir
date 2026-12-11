@@ -146,6 +146,20 @@ export function adminEventsBindings(): LiveBinding[] {
   return [{ table: "events", keys: ["admin-events"] }];
 }
 
+/**
+ * The advertiser screens. Unfiltered like the staff ones: the row-level rules
+ * already limit an advertiser to the events assigned to them, and their numbers
+ * are the same bookings and tickets the dashboard reads.
+ */
+export const ADVERTISER_KEY = "advertiser-events";
+
+export function advertiserBindings(): LiveBinding[] {
+  return [
+    { table: "bookings", keys: [ADVERTISER_KEY] },
+    { table: "tickets", keys: [ADVERTISER_KEY] },
+  ];
+}
+
 /** The pending-approvals badge in the dashboard header. */
 export function pendingBadgeBindings(): LiveBinding[] {
   return [{ table: "bookings", keys: ["dashboard-pending-count"] }];
