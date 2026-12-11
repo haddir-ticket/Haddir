@@ -8,7 +8,7 @@ const TABLE_RESOURCES: Record<string, string[]> = {
   bookings: ["admin-bookings", "admin-events", "notifications", "tickets"],
   tickets: ["tickets", "notifications", "admin-bookings"],
   notifications: ["notifications", "admin-bookings"],
-  events: ["admin-events", "notifications"],
+  events: ["admin-events", "notifications", "event-page"],
 };
 
 /** The token lives 15 minutes; renew a minute early. */
