@@ -2,13 +2,13 @@
 
 import { useResource, type ResourceStatus } from "@/lib/use-resource";
 import ScreenState, { InlineState } from "@/components/ScreenState";
-import BackToSite from "@/components/BackToSite";
+import DashboardHeader, { useDashboardIdentity } from "@/components/DashboardHeader";
+import { ROLE_LABELS } from "@/lib/roles";
 import BroadcastComposer from "@/components/admin/BroadcastComposer";
 import { useEffect, useMemo, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
-import Link from "next/link";
 import {
-  ArrowLeft, Menu, X, LayoutDashboard, Users, CalendarDays, GitBranch,
+  LayoutDashboard, Users, CalendarDays, GitBranch,
   ClipboardList, Wallet, Bell, Settings, History, ShieldCheck, LogOut,
   TrendingUp, AlertTriangle, Clock3, ChevronLeft, Activity,
 } from "lucide-react";
@@ -28,7 +28,8 @@ const sections = [
 
 export default function AdminPage() {
   const [active, setActive] = useState("home");
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { role, name } = useDashboardIdentity();
+  const initials = name ? name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => Array.from(word)[0] ?? "").join("") : "ح";
   const { status } = useSession();
   const [permission, setPermission] = useState<"checking" | "allowed" | "denied">("checking");
 
@@ -102,7 +103,7 @@ export default function AdminPage() {
     return <div className="adminPage" dir="rtl"><ScreenState status="loading" label="جارٍ التحقق من صلاحيتك…" /></div>;
   }
   if (status !== "authenticated" || permission !== "allowed") {
-    return <main className="adminPage deniedScreen" dir="rtl"><header className="topbar"><span className="brandMark">ح</span><h1 className="topTitle">لوحة الإدارة</h1><BackToSite /></header><section className="placeholder deniedCard"><p>ما عندك صلاحية</p><div className="deniedActions"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div></section><style jsx>{`.deniedScreen{display:flex;flex-direction:column;min-height:100vh;box-sizing:border-box}.deniedScreen .topbar{height:76px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--border-subtle);background:var(--surface)}.deniedScreen .topTitle{font-size:18px;font-weight:700;margin:0;flex:1}.deniedScreen .brandMark{width:38px;height:38px;border-radius:13px;background:var(--gradient-brand);color:white;display:grid;place-items:center;font-weight:900;font-size:19px}.deniedCard{width:min(100% - 40px,420px);margin:auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}.placeholder{padding:28px;border:1px solid var(--border-subtle);border-radius:22px;background:var(--surface);box-shadow:var(--glass-shadow)}.deniedCard p{margin:0;font-size:16px}.deniedActions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;width:100%}.logout{display:flex;align-items:center;gap:10px;height:44px;border:0;border-radius:14px;background:var(--favorite-red-soft-7);color:var(--favorite-red);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.backToSite{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;margin-bottom:8px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:13px;font-weight:700;text-decoration:none}.deniedActions .logout{width:auto;padding:0 16px}.activityMore{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--blue-bright);font-size:12px;font-weight:700;text-decoration:none}.deniedActions .activityMore{min-height:44px;padding:0 12px;margin:0}`}</style></main>;
+    return <main className="adminPage deniedScreen" dir="rtl"><DashboardHeader title="لوحة الإدارة" /><section className="placeholder deniedCard"><p>ما عندك صلاحية</p><div className="deniedActions"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div></section><style jsx>{`.deniedScreen{display:flex;flex-direction:column;min-height:100vh;box-sizing:border-box}.deniedScreen .topbar{height:76px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--border-subtle);background:var(--surface)}.deniedScreen .topTitle{font-size:18px;font-weight:700;margin:0;flex:1}.deniedScreen .brandMark{width:38px;height:38px;border-radius:13px;background:var(--gradient-brand);color:white;display:grid;place-items:center;font-weight:900;font-size:19px}.deniedCard{width:min(100% - 40px,420px);margin:auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}.placeholder{padding:28px;border:1px solid var(--border-subtle);border-radius:22px;background:var(--surface);box-shadow:var(--glass-shadow)}.deniedCard p{margin:0;font-size:16px}.deniedActions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;width:100%}.logout{display:flex;align-items:center;gap:10px;height:44px;border:0;border-radius:14px;background:var(--favorite-red-soft-7);color:var(--favorite-red);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.backToSite{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;margin-bottom:8px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:13px;font-weight:700;text-decoration:none}.deniedActions .logout{width:auto;padding:0 16px}.activityMore{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--blue-bright);font-size:12px;font-weight:700;text-decoration:none}.deniedActions .activityMore{min-height:44px;padding:0 12px;margin:0}`}</style></main>;
   }
 
   const currentSection = sections.find((section) => section.id === active) ?? sections[0];
@@ -197,22 +198,16 @@ export default function AdminPage() {
         @media(prefers-reduced-motion:reduce){.navLink,.alertCard,.mobileDrawer,.drawerScrim{transition:none}}
       `}</style>
 
-      <header className="topbar">
-        <button type="button" className="backButton" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.href = "/"; }} aria-label="رجوع"><ArrowLeft size={20} /></button>
-        <h1 className="topTitle">لوحة الإدارة</h1>
-        <span className="roleChip">المالك</span>
-        <button type="button" className="menuButton" aria-label="فتح القائمة" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Menu size={20} /></button>
-        <BackToSite />
-      </header>
+      <DashboardHeader title="لوحة الإدارة" active={active === "users-roles" ? "users" : active} />
 
       <div className="layout">
         <aside className="rail" aria-label="التنقل الجانبي">
           <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /><span className="brandStatus">لوحة الإدارة</span></div>
           <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon }) => (
-            <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : id === "users-roles" ? "/admin/users" : id === "assignment" ? "/admin/assignment" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
+            <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : id === "users-roles" ? "/admin/users" : id === "assignment" ? "/admin/assignment" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => setActive(id)}>
               <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{id === "bookings" && overview && overview.pending > 0 ? <span className="navBadge">{overview.pending}</span> : null}{active === id && <span className="activeMark" />}
             </a>))}</nav>
-          <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
+          <div className="railBottom"><div className="ownerCard"><div className="ownerAvatar">{initials}</div><div className="ownerDetails"><strong>{name || "حساب حاضر"}</strong><span>{role ? ROLE_LABELS[role] : ""}</span></div></div><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
         </aside>
 
         <main className="content">
@@ -249,23 +244,12 @@ export default function AdminPage() {
               </div> : (overviewStatus === "ready" ? <p className="statNote">ما في حجوزات بعد.</p> : null)}
               <a className="activityMore" href="/admin/bookings">كل الحجوزات <ChevronLeft size={16} /></a>
             </section>
-          </> : <div className="pageHeading"><h2>{currentSection.label}</h2><span className="roleChip">المالك</span></div>}
+          </> : <div className="pageHeading"><h2>{currentSection.label}</h2><span className="roleChip">{role ? ROLE_LABELS[role] : ""}</span></div>}
           {active === "notifications" && <BroadcastComposer />}
           {active !== "home" && active !== "notifications" && <section className="placeholder"><p>هذا القسم قيد التجهيز.</p></section>}
         </main>
       </div>
 
-      <div className={drawerOpen ? "drawerScrim open" : "drawerScrim"} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
-      <aside className={drawerOpen ? "mobileDrawer open" : "mobileDrawer"} aria-label="قائمة الإدارة" aria-hidden={!drawerOpen}>
-        <div className="brandBlock"><span className="brandMark">ح</span><span className="brandName">حاضر</span><span className="statusDot" /></div>
-        <div className="drawerHeader"><strong>لوحة الإدارة</strong><button type="button" className="drawerClose" onClick={() => setDrawerOpen(false)} aria-label="إغلاق القائمة"><X size={19} /></button></div>
-        <div className="ownerCard"><div className="ownerAvatar">أط</div><div className="ownerDetails"><strong>أحمد الطيب</strong><span>المالك</span></div></div>
-        <nav className="navigation" aria-label="أقسام لوحة الإدارة">{sections.map(({ id, label, icon: Icon }) => (
-          <a key={id} href={id === "bookings" ? "/admin/bookings" : id === "finance" ? "/admin/finance" : id === "events" ? "/admin/events" : id === "home" ? "/admin" : id === "users-roles" ? "/admin/users" : id === "assignment" ? "/admin/assignment" : `/admin#${id}`} className={active === id ? "navLink active" : "navLink"} aria-current={active === id ? "page" : undefined} onClick={() => { setActive(id); setDrawerOpen(false); }}>
-            <Icon size={19} strokeWidth={1.8} /><span>{label}</span>{id === "bookings" && overview && overview.pending > 0 ? <span className="navBadge">{overview.pending}</span> : null}{active === id && <span className="activeMark" />}
-          </a>))}</nav>
-        <div className="railBottom"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div>
-      </aside>
     </div>
   );
 }

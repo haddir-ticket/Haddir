@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Search, ShieldCheck, UserCog, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Search, UserCog, X } from "lucide-react";
 
 import AdminAccessGate from "@/components/AdminAccessGate";
-import BackToSite from "@/components/BackToSite";
+import DashboardHeader from "@/components/DashboardHeader";
 import { ROLE_LABELS, USER_ROLES, canChangeRole, type UserRole } from "@/lib/roles";
 
 type UserRow = { email: string; name: string | null; role: UserRole; phone: string | null; assignedCount: number; assignedEvents: string[] };
@@ -47,6 +47,7 @@ const STYLES = `
 .muted{color:var(--text-muted);font-size:11px}
 .roleTag{display:inline-block;font-size:10px;font-weight:800;padding:5px 9px;border-radius:8px;background:var(--glass-bg);color:var(--text-muted);white-space:nowrap}
 .roleTag.owner,.roleTag.admin_supervisor{background:var(--blue-bright-13);color:var(--blue-bright)}
+.rowActions{display:flex;gap:7px;flex-wrap:wrap}
 .assignBtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--page-bg);color:var(--text-primary);font:inherit;font-size:11px;font-weight:800;white-space:nowrap}
 .assignBtn:disabled{opacity:.45}
 .pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px}
@@ -64,7 +65,7 @@ const STYLES = `
 .modalSub{margin:0 0 16px;font-size:11px;color:var(--text-muted);line-height:1.8}
 .field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
 .field span{font-size:11px;font-weight:700;color:var(--text-muted)}
-.field select{height:42px;padding:0 11px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--page-bg);color:var(--text-primary);font:inherit;font-size:12px}
+.field select,.field input{height:42px;padding:0 11px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--page-bg);color:var(--text-primary);font:inherit;font-size:12px}
 .events{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow:auto;margin-top:8px}
 .eventRow{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--border-subtle);border-radius:11px;background:var(--page-bg);font:inherit;text-align:right;color:var(--text-primary);font-size:11.5px}
 .eventRow.on{border-color:var(--blue-bright);background:var(--blue-bright-13)}
@@ -79,6 +80,7 @@ const STYLES = `
 .cardTop strong{flex:1;font-size:14px;min-width:0;overflow-wrap:anywhere}
 .cardLine{font-size:12px;color:var(--text-muted);overflow-wrap:anywhere}
 .cardAssign{font-size:11px;color:var(--text-muted);line-height:1.7}
+.card .rowActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .card .assignBtn{width:100%;height:44px;justify-content:center;font-size:12px}
 .cardEmpty{padding:22px;text-align:center;color:var(--text-muted);font-size:12px;border:1px solid var(--border-subtle);border-radius:16px;background:var(--surface)}
 @media(max-width:900px){
@@ -121,6 +123,7 @@ function UsersTable() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [target, setTarget] = useState<UserRow | null>(null);
+  const [nameTarget, setNameTarget] = useState<UserRow | null>(null);
   const [loading, setLoading] = useState(true);
   const requestId = useRef(0);
 
@@ -155,11 +158,7 @@ function UsersTable() {
   return (
     <main className="users" dir="rtl">
       <style jsx>{STYLES}</style>
-      <header className="top">
-        <h1>المستخدمون والأدوار</h1>
-        {payload ? <span className="actor"><ShieldCheck size={14} />{ROLE_LABELS[payload.actorRole]}</span> : null}
-        <BackToSite />
-      </header>
+      <DashboardHeader title="المستخدمون والأدوار" active="users" />
       <div className="content">
         <div className="toolbar">
           <label className="search">
@@ -204,9 +203,14 @@ function UsersTable() {
                   <td><span className={"roleTag " + row.role}>{ROLE_LABELS[row.role]}</span></td>
                   <td>{row.assignedCount ? <span className="muted">{row.assignedEvents.join("، ")}{row.assignedCount > row.assignedEvents.length ? ` +${row.assignedCount - row.assignedEvents.length}` : ""}</span> : <span className="muted">—</span>}</td>
                   <td>
-                    <button type="button" className="assignBtn" disabled={locked} onClick={() => { setNotice(""); setTarget(row); }} title={locked ? "دور المالك محمي من المشرف الاداري" : undefined}>
-                      <UserCog size={14} /> تعيين دور
-                    </button>
+                    <div className="rowActions">
+                      <button type="button" className="assignBtn" disabled={locked} onClick={() => { setNotice(""); setTarget(row); }} title={locked ? "دور المالك محمي من المشرف الاداري" : undefined}>
+                        <UserCog size={14} /> تعيين دور
+                      </button>
+                      <button type="button" className="assignBtn" onClick={() => { setNotice(""); setNameTarget(row); }}>
+                        <Pencil size={14} /> تعديل الاسم
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -228,9 +232,14 @@ function UsersTable() {
                 <div className="cardLine" dir="ltr">{row.phone || "—"}</div>
                 <div className="cardLine" dir="ltr">{row.email}</div>
                 <div className="cardAssign">{assignmentLabel(row)}</div>
-                <button type="button" className="assignBtn" disabled={locked} onClick={() => { setNotice(""); setTarget(row); }}>
-                  <UserCog size={15} /> تعيين دور
-                </button>
+                <div className="rowActions">
+                  <button type="button" className="assignBtn" disabled={locked} onClick={() => { setNotice(""); setTarget(row); }}>
+                    <UserCog size={15} /> تعيين دور
+                  </button>
+                  <button type="button" className="assignBtn" onClick={() => { setNotice(""); setNameTarget(row); }}>
+                    <Pencil size={15} /> تعديل الاسم
+                  </button>
+                </div>
               </article>
             );
           }) : <p className="cardEmpty">{loading ? "جارٍ التحميل…" : "ما في حساب يطابق البحث."}</p>}
@@ -247,6 +256,14 @@ function UsersTable() {
           تعيين الدور يفتح نافذة واحدة تختار فيها الدور والفعالية معاً.
         </p>
       </div>
+
+      {nameTarget ? (
+        <NameModal
+          user={nameTarget}
+          onClose={() => setNameTarget(null)}
+          onSaved={async (message) => { setNameTarget(null); setNotice(message); await load(); }}
+        />
+      ) : null}
 
       {target && payload ? (
         <RoleModal
@@ -378,5 +395,57 @@ export default function UsersAndRolesPage() {
     <AdminAccessGate>
       <UsersTable />
     </AdminAccessGate>
+  );
+}
+
+function NameModal({ user, onClose, onSaved }: { user: UserRow; onClose: () => void; onSaved: (message: string) => Promise<void> }) {
+  const [value, setValue] = useState(user.name ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const save = async () => {
+    if (busy) return;
+    const clean = value.replace(/\s+/g, " ").trim();
+    if (!clean) { setError("اكتب الاسم أولاً"); return; }
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email, fullName: clean }),
+      });
+      const result = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) throw new Error(result?.error || "تعذّر حفظ الاسم");
+      await onSaved(`تم حفظ الاسم: ${clean}`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "تعذّر حفظ الاسم");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="backdrop" onClick={onClose}>
+      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="name-modal-title" onClick={(event) => event.stopPropagation()}>
+        <div className="modalHead">
+          <h2 id="name-modal-title">تعديل الاسم</h2>
+          <button type="button" aria-label="إغلاق" onClick={onClose}><X size={16} /></button>
+        </div>
+        <p className="modalSub"><span dir="ltr">{user.email}</span></p>
+
+        <label className="field">
+          <span>الاسم كما يظهر في اللوحة</span>
+          <input value={value} onChange={(event) => setValue(event.target.value)} placeholder="اكتب اسم الشخص" maxLength={80} aria-label="اسم المستخدم" autoFocus />
+        </label>
+
+        {error ? <p className="notice">{error}</p> : null}
+
+        <div className="actions">
+          <button type="button" className="save" disabled={busy} onClick={() => void save()}>{busy ? "جارٍ الحفظ…" : "حفظ"}</button>
+          <button type="button" className="cancel" onClick={onClose}>إلغاء</button>
+        </div>
+      </section>
+    </div>
   );
 }

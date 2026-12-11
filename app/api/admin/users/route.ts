@@ -99,9 +99,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "ما عندك صلاحية" }, { status: 403 });
   }
 
-  let body: { email?: unknown; role?: unknown; eventId?: unknown };
+  let body: { email?: unknown; role?: unknown; eventId?: unknown; fullName?: unknown };
   try {
-    body = (await request.json()) as { email?: unknown; role?: unknown; eventId?: unknown };
+    body = (await request.json()) as { email?: unknown; role?: unknown; eventId?: unknown; fullName?: unknown };
   } catch {
     return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
   }
@@ -109,7 +109,40 @@ export async function PATCH(request: Request) {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const eventId = typeof body.eventId === "string" && /^[0-9a-fA-F-]{36}$/.test(body.eventId) ? body.eventId : "";
   const nextRole = body.role;
-  if (!email || !isUserRole(nextRole)) {
+  if (!email) {
+    return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
+  }
+
+  // Writing a display name is its own action: it never touches the role. Open to
+  // the owner and the administrative supervisor, the same two roles as the page.
+  if (typeof body.fullName === "string") {
+    const cleanName = body.fullName.replace(/\s+/g, " ").trim();
+    if (!cleanName) return NextResponse.json({ error: "اكتب الاسم أولاً" }, { status: 400 });
+    if (cleanName.length > 80) return NextResponse.json({ error: "الاسم أطول من 80 حرفاً" }, { status: 400 });
+
+    try {
+      const supabase = getAdminSupabase();
+      const { data: person, error: personError } = await supabase
+        .from("profiles")
+        .select("user_id")
+        .eq("user_id", email)
+        .maybeSingle();
+      if (personError) throw personError;
+      if (!person) return NextResponse.json({ error: "ما لقينا هذا المستخدم" }, { status: 404 });
+
+      const { error: nameError } = await supabase
+        .from("profiles")
+        .update({ full_name: cleanName })
+        .eq("user_id", email);
+      if (nameError) throw nameError;
+
+      return NextResponse.json({ email, name: cleanName }, { headers: { "Cache-Control": "no-store" } });
+    } catch {
+      return NextResponse.json({ error: "تعذّر حفظ الاسم" }, { status: 500 });
+    }
+  }
+
+  if (!isUserRole(nextRole)) {
     return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
   }
 

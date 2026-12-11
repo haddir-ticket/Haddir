@@ -3,8 +3,8 @@ import { InlineState } from "@/components/ScreenState";
 import { useRef, useState } from "react";
 import { invalidateResource, useResource } from "@/lib/use-resource";
 import AdminAccessGate from "@/components/AdminAccessGate";
-import { ArrowLeft, Plus, UserRoundPlus, Pencil, Trash2, CalendarDays, MapPin, Banknote, CreditCard, X, Check, AlertTriangle, Upload } from "lucide-react";
-import BackToSite from "@/components/BackToSite";
+import { Plus, UserRoundPlus, Pencil, Trash2, CalendarDays, MapPin, Banknote, CreditCard, X, Check, AlertTriangle, Upload } from "lucide-react";
+import DashboardHeader from "@/components/DashboardHeader";
 import type { SupabaseEventItem, EventDraft } from "../../../lib/events";
 type EventItem = SupabaseEventItem;
 type PaymentMethod = EventItem["paymentMethods"][number];
@@ -74,7 +74,7 @@ function AdminEventsContent(){
  const openMethodForm=()=>{setMethodDraft(emptyMethod());setMethodIndex(null);setError("");requestAnimationFrame(()=>methodFormRef.current?.scrollIntoView({block:"end",behavior:"smooth"}));};
  const deleteEvent=async()=>{if(deleteId===null)return;const id=deleteId;setActionError("");setActionRetry(null);try{const response=await fetch("/api/admin/events",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});if(response.status===409){const payload=await response.json().catch(()=>({}));const count=Number(payload.bookingCount||0);setDeleteId(null);setActionError(count>0?`لا يمكن حذف الفعالية: عليها ${count} حجز. ألغِ الحجوزات أولاً ثم أعد المحاولة.`:"لا يمكن حذف الفعالية: عليها حجوزات مرتبطة. ألغِ الحجوزات أولاً ثم أعد المحاولة.");return;}if(!response.ok)throw new Error();setDeleteId(null);invalidateResource("admin-events");}catch{setActionError("تعذّر حذف الفعالية");setActionRetry(()=>deleteEvent);}};
  return <main className="eventsAdmin" dir="rtl">
- <header className="top"><button className="iconBtn" aria-label="رجوع" onClick={()=>{if(window.history.length>1)window.history.back();else window.location.href="/admin";}}><ArrowLeft size={20}/></button><h1>الفعاليات</h1><button className="addButton" onClick={openAdd}><Plus size={17}/>إضافة فعالية</button><BackToSite /></header>
+ <DashboardHeader title="الفعاليات" active="events" actions={<button className="addButton" onClick={openAdd}><Plus size={17}/>إضافة فعالية</button>} />
  <div className="content">{loading&&!requestError&&<InlineState status="loading" label="جارٍ تحميل الفعاليات…"/>}{requestError&&<InlineState status="error" error={requestError} onRetry={()=>retry?.()}/>}<div className="listTitle"><strong>جميع الفعاليات</strong><span>{events.length} فعالية</span></div><div className="eventCards">
  {events.map(event=><article className="eventCard" key={event.id}><div className="eventHead"><h2>{event.title}</h2><span className="methodCount"><CreditCard size={14}/>{paymentCountLabel(event.paymentMethods.length)}</span></div><div className="eventMeta"><span><CalendarDays size={15}/>{event.date} · {event.time}</span><span><MapPin size={15}/>{event.place}</span><strong><Banknote size={15}/>{event.price}</strong></div><div className="cardActions"><a className="assignAction" href={"/admin/assignment?eventId="+event.id}><UserRoundPlus size={15}/>إسناد</a><button className="editAction" onClick={()=>openEdit(event)}><Pencil size={15}/>تعديل</button><button className="deleteAction" onClick={()=>setDeleteId(event.id)}><Trash2 size={15}/>حذف</button></div></article>)}
  {!events.length&&<div className="empty">لا توجد فعاليات حالياً. أضف فعالية جديدة للبدء.</div>}</div></div>
