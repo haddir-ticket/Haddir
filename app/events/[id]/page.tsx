@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { listEvents } from "@/lib/events";
 import JsonLd from "@/components/JsonLd";
-import { eventJsonLd } from "@/lib/seo";
+import { eventImageUrl, eventJsonLd, OG_IMAGE } from "@/lib/seo";
 import EventDetailView from "./EventDetailView";
 export const dynamic = "force-dynamic";
 
@@ -40,29 +40,33 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   ]
     .filter(Boolean)
     .join(". ");
-  const image = event.image && event.image.startsWith("http") ? event.image : undefined;
+  const image = eventImageUrl(event.image);
   const canonical = SITE + "/events/" + event.id;
+  const shareTitle = `${event.title} في ${event.city} — تذاكر وأسعار`;
+  // The event's own picture is the card. When an event has none, the site card
+  // stands in, because a card with no image collapses to a text link.
+  const shareImage = image
+    ? [{ url: image, alt: event.title }]
+    : [{ url: OG_IMAGE.url, width: OG_IMAGE.width, height: OG_IMAGE.height, alt: OG_IMAGE.alt }];
   return {
     // The layout template appends " | حاضر".
-    title: `${event.title} في ${event.city} — تذاكر وأسعار`,
+    title: shareTitle,
     description,
     alternates: { canonical },
     openGraph: {
-      title: `${event.title} في ${event.city} — تذاكر وأسعار | حاضر`,
+      type: "website",
+      title: shareTitle,
       description,
-      type: "article",
       url: canonical,
       siteName: "حاضر",
       locale: "ar_SD",
-      images: image
-        ? [{ url: image, alt: event.title }]
-        : [{ url: "/logo/haddir-logo-light.png", width: 1200, height: 270, alt: "حاضر" }],
+      images: shareImage,
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
-      title: `${event.title} في ${event.city} — تذاكر وأسعار | حاضر`,
+      card: "summary_large_image",
+      title: shareTitle,
       description,
-      images: image ? [image] : ["/logo/haddir-logo-light.png"],
+      images: shareImage.map((item) => item.url),
     },
   };
 }

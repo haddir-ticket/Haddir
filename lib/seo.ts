@@ -16,11 +16,12 @@ export const SITE_NAME_EN = "Haddir";
 /** Khartoum keeps UTC+2 all year; there is no daylight saving to track. */
 const TZ_OFFSET = "+02:00";
 
+/** The site's own social card: 1200x630, drawn from the logo, 32 KB. */
 export const OG_IMAGE = {
-  url: "/logo/haddir-logo-light.png",
+  url: "/og/haddir-og.png",
   width: 1200,
-  height: 270,
-  alt: SITE_NAME,
+  height: 630,
+  alt: "حاضر — تذاكر فعاليات السودان",
 };
 
 /** Absolute URL for a path. The home page is `/`, and it keeps its slash. */
@@ -105,6 +106,18 @@ export function organizationJsonLd() {
   };
 }
 
+/**
+ * The picture a card should carry for an event, or null when the event has
+ * none worth showing. Two live events store the site icon in their image
+ * column; a 512px app icon is not a social card, so those fall back to the
+ * site card instead of previewing as a square logo.
+ */
+export function eventImageUrl(image: string | undefined): string | null {
+  if (!image || !/^https?:\/\//.test(image)) return null;
+  if (/\/(icons|logo)\//.test(image)) return null;
+  return image;
+}
+
 /** The fields of an event that the structured data reads. */
 export type SeoEvent = {
   id: string | number;
@@ -134,7 +147,7 @@ function atTime(date: string, time: string | undefined, fallback: string): strin
  */
 export function eventJsonLd(event: SeoEvent) {
   const url = canonicalUrl(`/events/${event.id}`);
-  const image = event.image && /^https?:\/\//.test(event.image) ? event.image : SITE + "/icons/icon-512.png";
+  const image = eventImageUrl(event.image) ?? SITE + OG_IMAGE.url;
   const tiers = event.ticketTiers.filter((tier) => Number.isFinite(Number(tier.price)));
   const cheapest = tiers.length ? Math.min(...tiers.map((tier) => Number(tier.price))) : null;
   const description =
