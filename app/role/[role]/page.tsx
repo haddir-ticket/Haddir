@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, notFound } from "next/navigation";
+import { useParams, notFound, useRouter } from "next/navigation";
 import jsQR from "jsqr";
 import { ArrowLeft, Flashlight, FlashlightOff, Keyboard, ScanLine, X, Delete, Check, Clock3, RotateCw, SwitchCamera } from "lucide-react";
-import { ROLE_LABELS, canUseDashboard, isUserRole, type UserRole } from "@/lib/roles";
+import { ROLE_LABELS, canUseDashboard, isUserRole, roleHome, type UserRole } from "@/lib/roles";
 import { moment } from "@/lib/format";
 import { useResource, invalidateResource } from "@/lib/use-resource";
 import { formatEntryCode } from "@/lib/ticket-qr";
@@ -42,12 +42,26 @@ export default function RolePage(){
  if(gate.status==="error") return <ScreenState status="error" error={gate.error} onRetry={gate.reload}/>;
  const viewer=gate.data?.role??null;
  if(!viewer) return <GateCard title="سجّل الدخول أولاً" body="هذه الصفحة تحتاج حساب حاضر مسجّل دخول."/>;
- if(viewer!==role&&!canUseDashboard(viewer)) return <GateCard title="ما عندك صلاحية لهذه الصفحة" body={"هذه الصفحة مخصّصة لـ"+ROLE_LABELS[role]+" فقط."}/>;
+ if(viewer!==role&&!canUseDashboard(viewer)) return <WrongRoleCard viewer={viewer} current={"/role/"+role} title="ما عندك صلاحية لهذه الصفحة" body={"هذه الصفحة مخصّصة لـ"+ROLE_LABELS[role]+" فقط."}/>;
  if(role!=="organizer"&&role!=="event_supervisor"){
   const copy:Partial<Record<UserRole,string>>={owner:"ستتيح هذه الصفحة إدارة المنصة ومتابعة إعداداتها العامة.",admin_supervisor:"ستتيح هذه الصفحة إدارة المنصة ومتابعة إعداداتها العامة.",event_supervisor:"ستتيح هذه الصفحة مراجعة الحجوزات ومتابعة حالتها.",advertiser:"ستتيح هذه الصفحة متابعة الحملات الإعلانية ونتائجها."};
   return <main className={styles.page} dir="rtl"><section className={styles.card}><h1>{ROLE_LABELS[role]}</h1><p>{copy[role]}</p><span className={styles.tag}>واجهة تجريبية فقط</span></section></main>;
  }
  return <Scanner/>;
+}
+
+/**
+ * A screen for another role: send them to their own screen instead of parking
+ * them on a message. The message stays for the case with nowhere to go, or when
+ * their screen is this one, which would otherwise loop.
+ */
+function WrongRoleCard({viewer,current,title,body}:{viewer:UserRole;current:string;title:string;body:string}){
+ const router=useRouter();
+ const destination=roleHome(viewer);
+ const moving=Boolean(destination)&&destination!==current;
+ useEffect(()=>{if(moving&&destination)router.replace(destination);},[moving,destination,router]);
+ if(moving) return <ScreenState status="loading" label="جارٍ تحويلك إلى صفحتك…"/>;
+ return <GateCard title={title} body={body}/>;
 }
 
 function GateCard({title,body}:{title:string;body:string}){
