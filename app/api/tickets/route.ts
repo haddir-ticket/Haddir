@@ -1,29 +1,8 @@
 import { auth } from "@/auth";
 import { NextResponse } from "next/server";
+import { clockTime, eventDay } from "@/lib/format";
 import { ticketQrPayload } from "@/lib/ticket-qr";
 import { adminClient } from "@/lib/supabase-admin";
-
-function formatDate(value?: string | null) {
-  if (!value) return "";
-  return new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "Africa/Khartoum",
-  }).format(new Date(value));
-}
-
-function formatTime(value?: string | null) {
-  if (!value) return "";
-  const [hours, minutes] = value.split(":").map(Number);
-  const date = new Date(Date.UTC(2026, 0, 1, hours || 0, minutes || 0));
-  return new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: "UTC",
-  }).format(date);
-}
 
 export async function GET() {
   const session = await auth();
@@ -75,8 +54,8 @@ export async function GET() {
         attendees: booking?.quantity ?? 1,
         event: {
           title: event?.title || "فعالية",
-          date: formatDate(event?.start_date),
-          time: formatTime(event?.start_time),
+          date: eventDay(event?.start_date),
+          time: clockTime(event?.start_time),
           place: [event?.city, event?.venue].filter(Boolean).join(" — "),
           image: event?.image || undefined,
         },

@@ -2,16 +2,12 @@ import { NextResponse } from "next/server";
 
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { canUseDashboard } from "@/lib/roles";
+import { fullDay } from "@/lib/format";
 import { requireAdminClient } from "@/lib/supabase-admin";
 
 /** Every role that can be assigned to an event. The owner is not assigned: the owner sees everything. */
 const ASSIGNABLE_ROLES = ["organizer", "event_supervisor", "admin_supervisor", "advertiser"] as const;
 type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
-
-function formatDate(value?: string | null) {
-  if (!value) return "";
-  return new Intl.DateTimeFormat("ar-SD-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Khartoum" }).format(new Date(`${value}T00:00:00Z`));
-}
 
 export async function GET() {
   const actorRole = await getCurrentUserRole();
@@ -33,7 +29,7 @@ export async function GET() {
     const events = (eventsResult.data ?? []).map((row) => ({
       id: String(row.id),
       title: String(row.title ?? "فعالية"),
-      date: formatDate(row.start_date as string | null),
+      date: fullDay(row.start_date as string | null),
       place: [row.city, row.venue].filter(Boolean).join(" — "),
     }));
     const eventById = new Map(events.map((event) => [event.id, event]));

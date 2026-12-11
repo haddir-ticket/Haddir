@@ -6,12 +6,12 @@ import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronDown, Copy, Check } from "lucide-react";
 import type { SupabaseEventItem } from "@/lib/events";
+import { price } from "@/lib/format";
 import styles from "./pay.module.css";
 import ReceiptAttachment from "./ReceiptAttachment";
 import PaymentSuccessDialog from "./PaymentSuccessDialog";
 import { savePendingBookingNotice } from "@/app/notifications/pending-booking-notice";
 
-const formatPrice = (amount: number) => new Intl.NumberFormat("en-US").format(amount) + " ج.س";
 
 export default function PayView({ event, eventId, tierId, count, category, total }: { event: SupabaseEventItem | undefined; eventId: string; tierId: string; count: number; category: string; total: number }) {
   const router = useRouter();
@@ -111,7 +111,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
             <div><span>عدد التذاكر</span><strong>{count}</strong></div>
             <div><span>فئة التذكرة</span><strong>{category}</strong></div>
           </div>
-          <div className={styles.totalRow}><span>المبلغ المطلوب</span><strong>{formatPrice(total)}</strong></div>
+          <div className={styles.totalRow}><span>المبلغ المطلوب</span><strong>{price(total)}</strong></div>
         </section>
 
         <section className={styles.methodSection}>

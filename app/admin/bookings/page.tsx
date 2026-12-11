@@ -7,7 +7,7 @@ type B=AdminBooking;
 
 import {Search,ChevronDown,Clock3,CalendarDays,Ticket,X,Check,AlertTriangle,ReceiptText,ChevronLeft} from "lucide-react";
 import DashboardHeader from "@/components/DashboardHeader";
-const money=(n:number)=>`${n.toLocaleString("en-US")} ج.س`;
+import { money } from "@/lib/format";
 function AdminBookingsContent(){
 const bookingsResource=useAdminBookingsResource();const bookings=bookingsResource.data??[];const [tab,setTab]=useState<"pending"|"confirmed"|"unconfirmed">("pending"),[q,setQ]=useState(""),[event,setEvent]=useState("الكل"),[old,setOld]=useState(true),[selected,setSelected]=useState<B|null>(null),[reject,setReject]=useState(false),[reason,setReason]=useState(""),[free,setFree]=useState(""),[notice,setNotice]=useState(""),[pageNotice,setPageNotice]=useState("");const rejectRef=useRef<HTMLDivElement|null>(null);useEffect(()=>{if(reject)rejectRef.current?.scrollIntoView({behavior:"smooth",block:"end"});},[reject]);useEffect(()=>{if(!pageNotice)return;const timer=window.setTimeout(()=>setPageNotice(""),3500);return()=>window.clearTimeout(timer);},[pageNotice]);
 const events=Array.from(new Set(bookings.map(b=>b.event)));const source=bookings.filter(b=>b.status===tab);const counts={pending:bookings.filter(b=>b.status==="pending").length,confirmed:bookings.filter(b=>b.status==="confirmed").length,unconfirmed:bookings.filter(b=>b.status==="unconfirmed").length};

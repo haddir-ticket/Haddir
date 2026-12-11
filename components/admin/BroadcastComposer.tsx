@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Send, Users, CheckCircle2, RotateCcw } from "lucide-react";
 import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/lib/roles";
+import { number, shortStamp } from "@/lib/format";
 
 type Recent = {
   id: string;
@@ -18,14 +19,6 @@ type Overview = { counts: Record<string, number>; total: number; recent: Recent[
 
 const TITLE_MAX = 120;
 const BODY_MAX = 1000;
-
-function formatWhen(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-    day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Khartoum",
-  }).format(date);
-}
 
 export default function BroadcastComposer() {
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -147,15 +140,15 @@ export default function BroadcastComposer() {
               <label>المستقبلون</label>
               <div className="chips">
                 <button type="button" className={audience.length === 0 ? "chip on" : "chip"} onClick={() => setAudience([])}>
-                  الكل <small>{overview ? overview.total.toLocaleString("en-US") : "…"}</small>
+                  الكل <small>{overview ? number(overview.total) : "…"}</small>
                 </button>
                 {USER_ROLES.map((role) => (
                   <button key={role} type="button" className={audience.includes(role) ? "chip on" : "chip"} onClick={() => toggleRole(role)}>
-                    {ROLE_LABELS[role]} <small>{overview ? (overview.counts[role] ?? 0).toLocaleString("en-US") : "…"}</small>
+                    {ROLE_LABELS[role]} <small>{overview ? number(overview.counts[role] ?? 0) : "…"}</small>
                   </button>
                 ))}
               </div>
-              <p className="meta">الجمهور المختار: {audienceText} — يوصل إلى {selectedCount.toLocaleString("en-US")} حساب.</p>
+              <p className="meta">الجمهور المختار: {audienceText} — يوصل إلى {number(selectedCount)} حساب.</p>
             </div>
 
             {error ? <p className="notice error">{error}</p> : null}
@@ -176,13 +169,13 @@ export default function BroadcastComposer() {
               <p><strong>{title.trim()}</strong>{"\n"}{body.trim()}</p>
               <div className="breakdown">
                 {audience.length === 0 ? (
-                  <div><span>كل الحسابات</span><span>{selectedCount.toLocaleString("en-US")}</span></div>
+                  <div><span>كل الحسابات</span><span>{number(selectedCount)}</span></div>
                 ) : (
                   audience.map((role) => (
-                    <div key={role}><span>{ROLE_LABELS[role]}</span><span>{(overview?.counts[role] ?? 0).toLocaleString("en-US")}</span></div>
+                    <div key={role}><span>{ROLE_LABELS[role]}</span><span>{number(overview?.counts[role] ?? 0)}</span></div>
                   ))
                 )}
-                <div className="total"><span>المجموع</span><span>{selectedCount.toLocaleString("en-US")}</span></div>
+                <div className="total"><span>المجموع</span><span>{number(selectedCount)}</span></div>
               </div>
             </div>
             {error ? <p className="notice error">{error}</p> : null}
@@ -199,8 +192,8 @@ export default function BroadcastComposer() {
 
         {step === "sent" && result ? (
           <>
-            <p className="notice ok"><CheckCircle2 size={17} />انرسل. وصل إلى {result.landed.toLocaleString("en-US")} من {result.intended.toLocaleString("en-US")} حساب.</p>
-            {result.landed < result.intended ? <p className="notice error">في { (result.intended - result.landed).toLocaleString("en-US") } حساب ما وصلهم — شوف السجل تحت.</p> : null}
+            <p className="notice ok"><CheckCircle2 size={17} />انرسل. وصل إلى {number(result.landed)} من {number(result.intended)} حساب.</p>
+            {result.landed < result.intended ? <p className="notice error">في { number(result.intended - result.landed) } حساب ما وصلهم — شوف السجل تحت.</p> : null}
             <div className="actions">
               <button type="button" className="primary" onClick={() => { setStep("edit"); setResult(null); }}>
                 <Send size={16} />إشعار جديد
@@ -217,8 +210,8 @@ export default function BroadcastComposer() {
             {overview.recent.map((item) => (
               <div className="historyItem" key={item.id}>
                 <strong>{item.title}</strong>
-                <span>{formatWhen(item.created_at)} • {item.audience_label} • أرسله {item.sent_by}</span>
-                <b>وصل {item.landed_count.toLocaleString("en-US")} من {item.intended_count.toLocaleString("en-US")}</b>
+                <span>{shortStamp(item.created_at)} • {item.audience_label} • أرسله {item.sent_by}</span>
+                <b>وصل {number(item.landed_count)} من {number(item.intended_count)}</b>
               </div>
             ))}
           </div>

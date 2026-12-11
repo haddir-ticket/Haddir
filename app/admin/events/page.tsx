@@ -7,6 +7,7 @@ import { Plus, UserRoundPlus, Pencil, Trash2, CalendarDays, MapPin, Banknote, Cr
 import DashboardHeader from "@/components/DashboardHeader";
 import type { SupabaseEventItem, EventDraft } from "../../../lib/events";
 import { arabicCount, eventCountForms } from "@/lib/arabic-count";
+import { eventDay, price } from "@/lib/format";
 type EventItem = SupabaseEventItem;
 type PaymentMethod = EventItem["paymentMethods"][number];
 type Draft = EventDraft;
@@ -15,9 +16,7 @@ const suggestedCategories = ["موسيقى", "ورشة تدريبية", "معر�
 const emptyTier = (): EventItem["ticketTiers"][number] => ({ id: `tier-${Date.now()}-${Math.random().toString(36).slice(2,7)}`, name: "", price: 0 });
 const paymentCountLabel = (count: number) => count === 1 ? "وسيلة دفع" : count === 2 ? "وسيلتا دفع" : count <= 10 ? `${count} وسائل دفع` : `${count} وسيلة دفع`;
 const emptyDraft = (): Draft => ({ title: "", category: "", date: "", time: "", place: "", price: "", image: "", paymentMethods: [], city: "", venue: "", mapUrl: undefined, startDate: "", endDate: undefined, startTime: "", endTime: undefined, isOngoing: false, about: "", ticketTiers: [emptyTier()], featured: false, platformPercent: null });
-const arabicDate = (value: string) => { if (!value) return ""; const [y,m,d]=value.split("-").map(Number); return new Intl.DateTimeFormat("ar-SD-u-nu-latn",{weekday:"long",day:"numeric",month:"long"}).format(new Date(y,m-1,d)); };
 const displayTime = (value: string) => { if (!value) return ""; const [h,m]=value.split(":").map(Number); const hour=h%12||12; const period=h<12?"صباحًا":h<16?"ظهرًا":"مساءً"; return `${hour}${m?":"+String(m).padStart(2,"0"):""} ${period}`; };
-const money = (value: number) => value===0 ? "مجانًا" : `${new Intl.NumberFormat("en-US").format(value)} ج.س`;
 const parsePrice = (value: string) => { const normalized=value.trim().replace(/[٬,\s]/g,"").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))); return normalized===""?NaN:Number(normalized); };
 const fetchAdminEvents=async()=>{const response=await fetch("/api/admin/events",{cache:"no-store"});if(!response.ok)throw new Error(response.status===401||response.status===403?"ما عندك صلاحية لعرض الفعاليات.":"تعذّر تحميل الفعاليات");const data=await response.json();return Array.isArray(data)?(data as EventItem[]):[];};
 function AdminEventsContent(){ 
@@ -64,10 +63,10 @@ function AdminEventsContent(){
  if(tiers.some(t=>!Number.isFinite(t.price)||t.price<0)){setError("يرجى إدخال سعر صحيح لكل فئة تذاكر.");return;}
  if(tiers.some(t=>tierPrices[t.id]!==undefined&&!tierPrices[t.id].trim())){setError("يرجى إدخال سعر التذكرة لكل فئة.");return;}
  const endDate=form.isOngoing?undefined:form.endDate||undefined;const endTime=form.isOngoing?undefined:form.endTime||undefined;
- const endText=endDate&&endDate!==form.startDate?arabicDate(endDate):"";
- const dateText=arabicDate(form.startDate)+(endText?" — "+endText:"");
+ const endText=endDate&&endDate!==form.startDate?eventDay(endDate):"";
+ const dateText=eventDay(form.startDate)+(endText?" — "+endText:"");
  const timeText=displayTime(form.startTime)+(endTime?" – "+displayTime(endTime):"");
- const draft:Draft={...form,category:form.category.trim(),city:form.city.trim(),venue:form.venue.trim(),place: `${form.city.trim()} — ${form.venue.trim()}`,mapUrl:form.mapUrl?.trim()||undefined,startDate:form.startDate,endDate,startTime:form.startTime,endTime,isOngoing:form.isOngoing,about:form.about.trim(),ticketTiers:tiers.map(t=>({...t,name:t.name.trim()})),featured:form.featured,platformPercent:form.platformPercent??null,date:dateText,time:timeText,price:money(Math.min(...tiers.map(t=>t.price))),paymentMethods:form.paymentMethods.map(m=>({...m}))};
+ const draft:Draft={...form,category:form.category.trim(),city:form.city.trim(),venue:form.venue.trim(),place: `${form.city.trim()} — ${form.venue.trim()}`,mapUrl:form.mapUrl?.trim()||undefined,startDate:form.startDate,endDate,startTime:form.startTime,endTime,isOngoing:form.isOngoing,about:form.about.trim(),ticketTiers:tiers.map(t=>({...t,name:t.name.trim()})),featured:form.featured,platformPercent:form.platformPercent??null,date:dateText,time:timeText,price:price(Math.min(...tiers.map(t=>t.price))),paymentMethods:form.paymentMethods.map(m=>({...m}))};
  setActionError("");setActionRetry(null);try{const response=await fetch("/api/admin/events",{method:editingId===null?"POST":"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(editingId===null?draft:{id:editingId,draft})});if(!response.ok)throw new Error();closeForm();invalidateResource("admin-events");}catch{setActionError("تعذّر حفظ الفعالية");setActionRetry(()=>saveEvent);}};
  const saveMethod=()=>{if(!form||!methodDraft)return;if(![methodDraft.bank,methodDraft.beneficiary,methodDraft.account].every(v=>v.trim())){setError("أكمل اسم البنك واسم المستفيد ورقم الحساب.");return;}const next=[...form.paymentMethods];const method={...methodDraft,id:methodDraft.id||`pay-${Date.now()}-${next.length}`};if(methodIndex===null)next.push(method);else next[methodIndex]=method;setForm({...form,paymentMethods:next});setMethodDraft(null);setMethodIndex(null);setError("");};
  const beginMethodEdit=(method:PaymentMethod,index:number)=>{setMethodDraft({...method});setMethodIndex(index);setError("");};

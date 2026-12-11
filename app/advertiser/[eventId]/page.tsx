@@ -2,7 +2,8 @@
 import {useEffect,useRef,useState} from "react";
 import {ArrowRight,CalendarDays,Download,Info} from "lucide-react";
 import {useParams,useRouter} from "next/navigation";
-import {fetchAdvertiserEvents,money,totals,type AdvertiserEvent} from "../owner-data";
+import { money, number } from "@/lib/format";
+import {fetchAdvertiserEvents,totals,type AdvertiserEvent} from "../owner-data";
 import s from "./owner-event.module.css";
 import DashboardHeader from "@/components/DashboardHeader";
 export default function OwnerEventPage(){
@@ -22,15 +23,15 @@ export default function OwnerEventPage(){
     ["إجمالي المبيعات",money(t.sales),"مجموع الحجوزات المعتمدة"],
     ["نسبة المنصة",t.platformShare===null?"غير محددة":money(t.platformShare),t.platformPercent===null?"لم تُحدد النسبة لهذه الفعالية":`${t.platformPercent}٪ من المبيعات المعتمدة`],
     ["صافي الفعالية",t.net===null?"غير محدد":money(t.net),"المبيعات ناقص نسبة المنصة"],
-    ["تذاكر صادرة",t.issued.toLocaleString("en-US"),"تُنشأ عند اعتماد الحجز"],
-    ["تذاكر دخلت فعلاً",t.entered.toLocaleString("en-US"),"من مسح البوابة"],
+    ["تذاكر صادرة",number(t.issued),"تُنشأ عند اعتماد الحجز"],
+    ["تذاكر دخلت فعلاً",number(t.entered),"من مسح البوابة"],
   ];
   return <main className={s.page} dir="rtl">
     <DashboardHeader title={e.name} subtitle={e.date} active="advertiser" />
     <section className={s.summary}>{cards.map((c,i)=><article key={c[0]} className={s.card+(i===0?" "+s.net:"")}><span>{c[0]}</span><b>{c[1]}</b><small>{c[2]}</small></article>)}</section>
     <section className={s.section}>
       <div className={s.heading}><h2>التذاكر حسب الحالة</h2><small>{attendance}٪ حضور من المعتمد</small></div>
-      <div className={s.statuses}>{([["تذاكر معتمدة",t.sold],["حجوزات قيد المراجعة",t.review],["تذاكر مرفوضة",t.rejected],["دخلت فعلاً",t.entered]] as [string,number][]).map(([label,value])=><div className={s.statusCard} key={label}><span>{label}</span><b>{value.toLocaleString("en-US")}</b></div>)}</div>
+      <div className={s.statuses}>{([["تذاكر معتمدة",t.sold],["حجوزات قيد المراجعة",t.review],["تذاكر مرفوضة",t.rejected],["دخلت فعلاً",t.entered]] as [string,number][]).map(([label,value])=><div className={s.statusCard} key={label}><span>{label}</span><b>{number(value)}</b></div>)}</div>
     </section>
     <section className={s.section}>
       <div className={s.heading}><h2>جدول الفئات</h2><small>{e.categories.length} فئات</small></div>

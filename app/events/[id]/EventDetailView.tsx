@@ -8,6 +8,7 @@ import type { SupabaseEventItem } from "@/lib/events";
 import homeStyles from "@/components/HaddirHome.module.css";
 import styles from "./event-detail.module.css";
 import { getFavorites } from "@/lib/favorites";
+import { price } from "@/lib/format";
 import { addFavorite, fetchFavorites, removeFavorite } from "@/lib/favorites-api";
 
 type IconName = "back" | "favorite" | "share" | "navigate" | "location";
@@ -36,7 +37,6 @@ function CalendarIcon() {
   </svg>;
 }
 
-const formatPrice = (price: number) => new Intl.NumberFormat("en-US").format(price) + " ج.س";
 
 export default function EventDetailView({ event, number }: { event: SupabaseEventItem; number: number }) {
   const router = useRouter();
@@ -217,7 +217,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
                 <span className={`${styles.radio} ${active ? styles.radioSelected : ""}`}>{active && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" /></svg>}</span>
                 <strong>{ticket.name}</strong>
                 {typeof ticket.remaining === "number" && <small className={ticket.remaining > 0 ? styles.tierRemaining : `${styles.tierRemaining} ${styles.tierRemainingEmpty}`}>{ticket.remaining > 0 ? `متبقي ${ticket.remaining}` : "نفدت"}</small>}
-                <b>{formatPrice(ticket.price)}</b>
+                <b>{price(ticket.price)}</b>
               </button>;
             })}
           </div>
@@ -245,7 +245,7 @@ export default function EventDetailView({ event, number }: { event: SupabaseEven
             </strong>
             <button type="button" onPointerDown={(event) => startHold(1, event)} onPointerUp={stopHold} onPointerCancel={stopHold} onPointerLeave={stopHold} onClick={() => { if (suppressPointerClick.current) { suppressPointerClick.current = false; return; } stepCount(1); }} disabled={!selectedTicket || count >= maxCount} aria-label="زيادة العدد">+</button>
           </div>
-          {selectedTicket && <div className={styles.total}><span>الإجمالي</span><strong key={`${selectedTicket.id}-${count}`} className={styles.totalAmount}>{formatPrice(selectedTicket.price * count)}</strong></div>}
+          {selectedTicket && <div className={styles.total}><span>الإجمالي</span><strong key={`${selectedTicket.id}-${count}`} className={styles.totalAmount}>{price(selectedTicket.price * count)}</strong></div>}
         </section>
       </div>
 

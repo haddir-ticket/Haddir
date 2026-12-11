@@ -4,6 +4,7 @@ import { sendBookingConfirmation } from "@/lib/email";
 import { canUseDashboard } from "@/lib/roles";
 import { sendPushToEmails } from "@/lib/push";
 import { eventStartMs, signTicketToken, ticketLinkExpiry } from "@/lib/ticket-link";
+import { eventMomentAt, stamp } from "@/lib/format";
 import { requireAdminClient } from "@/lib/supabase-admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
@@ -28,14 +29,6 @@ async function assignedEventIds(
     .eq("member_email", email);
   if (error) throw error;
   return new Set((data ?? []).map((row) => String(row.event_id)));
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Africa/Khartoum",
-  }).format(new Date(value));
 }
 
 export async function GET() {
@@ -96,8 +89,8 @@ export async function GET() {
         count: row.quantity,
         amount: row.total,
         receiptAmount: row.total,
-        receiptTime: row.created_at ? formatDate(row.created_at) : "—",
-        bookedAt: row.created_at ? formatDate(row.created_at) : "—",
+        receiptTime: row.created_at ? stamp(row.created_at) : "—",
+        bookedAt: row.created_at ? stamp(row.created_at) : "—",
         sortAt: row.created_at || "",
         name,
         email: row.user_email || "—",
@@ -175,11 +168,7 @@ export async function PATCH(request: Request) {
           const startMs = eventStartMs(event?.start_date, event?.start_time);
           const token = signTicketToken(String(booking.id), ticketLinkExpiry(startMs));
           const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://haddir.net").replace(/\/$/, "");
-          const when = startMs
-            ? new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-                weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Khartoum",
-              }).format(new Date(startMs))
-            : "";
+          const when = startMs ? eventMomentAt(startMs) : "";
           const result = await sendBookingConfirmation({
             to: recipient,
             customerName: booking.user_name ?? null,

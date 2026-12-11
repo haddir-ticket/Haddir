@@ -1,21 +1,13 @@
 import TicketLinkView, { type TicketLinkData } from "@/components/TicketLinkView";
 import { ticketQrPayload } from "@/lib/ticket-qr";
 import { verifyTicketToken } from "@/lib/ticket-link";
+import { eventMoment } from "@/lib/format";
 import { adminClient } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
 
 type EventRow = { title?: string; start_date?: string; start_time?: string; city?: string; venue?: string } | null;
 type TicketRow = { ticket_no: string; status: string; qr_token: string | null; entry_code: string | null; used_at: string | null };
-
-function formatDate(value?: string, time?: string) {
-  if (!value) return "";
-  const parsed = new Date(value + "T" + (time || "00:00").slice(0, 5) + ":00+02:00");
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-    weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Khartoum",
-  }).format(parsed);
-}
 
 /**
  * Opens one booking's ticket from a signed link in the confirmation email.
@@ -48,7 +40,7 @@ export default async function TicketLinkPage({ params }: { params: Promise<{ tok
   const data: TicketLinkData = {
     state: "ok",
     eventTitle: event?.title ?? "فعالية",
-    when: formatDate(event?.start_date, event?.start_time),
+    when: eventMoment(event?.start_date, event?.start_time),
     place: [event?.venue, event?.city].filter(Boolean).join(" · "),
     bookingNo: booking.booking_no ?? "",
     holder: booking.user_name || booking.user_email || "",
