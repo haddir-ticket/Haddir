@@ -1,6 +1,8 @@
 "use client";
 
 import { useResource, type ResourceStatus } from "@/lib/use-resource";
+import { adminSalesBindings } from "@/lib/live-bindings";
+import { subscribeLive } from "@/lib/realtime";
 import ScreenState, { InlineState } from "@/components/ScreenState";
 import DashboardHeader, { useDashboardIdentity } from "@/components/DashboardHeader";
 import { money } from "@/lib/format";
@@ -59,6 +61,12 @@ export default function AdminPage() {
     if (moving && destination) router.replace(destination);
   }, [moving, destination, router]);
 
+
+  // Sales and money move on their own while this screen is open.
+  useEffect(() => {
+    if (permission !== "allowed") return;
+    return subscribeLive(adminSalesBindings());
+  }, [permission]);
 
   const eventsResource = useResource<{ startDate?: string }[]>("admin-events", async () => {
     const response = await fetch("/api/admin/events", { cache: "no-store" });

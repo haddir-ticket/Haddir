@@ -2,6 +2,14 @@ import { auth } from "@/auth";
 import { adminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
 
+/** A per-person list must never be stored by a browser or a shared cache. */
+const NO_STORE = { "Cache-Control": "no-store" } as const;
+
+const json = (body: unknown, init?: ResponseInit) =>
+  NextResponse.json(body, { ...init, headers: { ...NO_STORE, ...((init?.headers as Record<string, string> | undefined) ?? {}) } });
+
+export const dynamic = "force-dynamic";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function signedInEmail() {
@@ -12,9 +20,9 @@ async function signedInEmail() {
 
 export async function GET() {
   const email = await signedInEmail();
-  if (!email) return NextResponse.json({ favorites: [] });
+  if (!email) return json({ favorites: [] });
   const supabase = adminClient();
-  if (!supabase) return NextResponse.json({ error: "تعذر الاتصال بقاعدة البيانات" }, { status: 500 });
+  if (!supabase) return json({ error: "تعذر الاتصال بقاعدة البيانات" }, { status: 500 });
 
   const { data, error } = await supabase
     .from("favourites")
@@ -22,15 +30,15 @@ export async function GET() {
     .ilike("user_email", email)
     .order("created_at", { ascending: false });
 
-  if (error) return NextResponse.json({ favorites: [] });
-  return NextResponse.json({ favorites: (data ?? []).map((row) => String(row.event_id)) });
+  if (error) return json({ favorites: [] });
+  return json({ favorites: (data ?? []).map((row) => String(row.event_id)) });
 }
 
 export async function POST(request: Request) {
   const email = await signedInEmail();
-  if (!email) return NextResponse.json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
+  if (!email) return json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
   const supabase = adminClient();
-  if (!supabase) return NextResponse.json({ error: "تعذر الاتصال بقاعدة البيانات" }, { status: 500 });
+  if (!supabase) return json({ error: "تعذر الاتصال بقاعدة البيانات" }, { status: 500 });
 
   const body: unknown = await request.json().catch(() => null);
   const payload = body && typeof body === "object" ? (body as { eventId?: unknown; import?: unknown }) : {};
@@ -41,25 +49,25 @@ export async function POST(request: Request) {
       ? [payload.eventId]
       : [];
 
-  if (!ids.length) return NextResponse.json({ error: "فعالية غير صالحة" }, { status: 400 });
+  if (!ids.length) return json({ error: "فعالية غير صالحة" }, { status: 400 });
 
   const rows = ids.map((eventId) => ({ user_email: email, event_id: eventId }));
   const { error } = await supabase.from("favourites").upsert(rows, { onConflict: "user_email,event_id", ignoreDuplicates: true });
-  if (error) return NextResponse.json({ error: "تعذر حفظ المفضلة" }, { status: 500 });
+  if (error) return json({ error: "تعذر حفظ المفضلة" }, { status: 500 });
 
-  return NextResponse.json({ ok: true, count: rows.length });
+  return json({ ok: true, count: rows.length });
 }
 
 export async function DELETE(request: Request) {
   const email = await signedInEmail();
-  if (!email) return NextResponse.json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
+  if (!email) return json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
   const supabase = adminClient();
-  if (!supabase) return NextResponse.json({ error: "تعذر الاتصال بقاعدة البيانات" }, { status: 500 });
+  if (!supabase) return json({ error: "تعذر الاتصال بقاعدة البيانات" }, { status: 500 });
 
   const eventId = new URL(request.url).searchParams.get("eventId") ?? "";
-  if (!UUID.test(eventId)) return NextResponse.json({ error: "فعالية غير صالحة" }, { status: 400 });
+  if (!UUID.test(eventId)) return json({ error: "فعالية غير صالحة" }, { status: 400 });
 
   const { error } = await supabase.from("favourites").delete().ilike("user_email", email).eq("event_id", eventId);
-  if (error) return NextResponse.json({ error: "تعذر حذف المفضلة" }, { status: 500 });
-  return NextResponse.json({ ok: true });
+  if (error) return json({ error: "تعذر حذف المفضلة" }, { status: 500 });
+  return json({ ok: true });
 }

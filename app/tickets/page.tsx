@@ -1,6 +1,9 @@
 "use client";
 
 import { useResource } from "@/lib/use-resource";
+import { useSession } from "next-auth/react";
+import { customerBindings } from "@/lib/live-bindings";
+import { subscribeLive } from "@/lib/realtime";
 import ScreenState from "@/components/ScreenState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -107,6 +110,16 @@ export default function TicketsPage() {
   });
   const tickets = ticketsResource.data ?? [];
 
+  const { data: session } = useSession();
+  const signedInEmail = session?.user?.email ?? "";
+
+  // Live: this person's own tickets and notices, filtered by their email, and
+  // only while this page is open.
+  useEffect(() => {
+    if (!signedInEmail) return;
+    return subscribeLive(customerBindings(signedInEmail));
+  }, [signedInEmail]);
+
   const uniqueTickets = useMemo(() => {
     const seen = new Set<string>();
     return tickets.filter((ticket) => {
@@ -115,6 +128,21 @@ export default function TicketsPage() {
       return true;
     });
   }, [tickets]);
+  // A ticket that was not here a moment ago means the admin just approved the
+  // payment, so say so instead of silently growing the list.
+  const knownTicketsRef = useRef<Set<string> | null>(null);
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  useEffect(() => {
+    // Only compare once the list has actually loaded: going from "still loading"
+    // to "your tickets" is not a new ticket.
+    if (ticketsResource.status !== "ready") return;
+    const numbers = new Set(uniqueTickets.map((ticket) => ticket.ticketNumber));
+    const previous = knownTicketsRef.current;
+    knownTicketsRef.current = numbers;
+    if (!previous) return;
+    if ([...numbers].some((number) => !previous.has(number))) setPaymentConfirmed(true);
+  }, [ticketsResource.status, uniqueTickets]);
+
   useEffect(() => {
     const requestedTicket = new URLSearchParams(window.location.search).get("ticket");
     if (!requestedTicket) return;
@@ -209,6 +237,12 @@ export default function TicketsPage() {
             تذاكر مستخدمة <span>{usedTickets.length}</span>
           </button>
         </div>
+
+        {paymentConfirmed && (
+          <div role="status" style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", marginBottom: 14, borderRadius: 16, background: "color-mix(in srgb, var(--lime) 16%, transparent)", border: "1px solid color-mix(in srgb, var(--lime) 45%, transparent)", color: "var(--text-primary)", fontSize: 13.5, fontWeight: 700 }}>
+            تم تأكيد دفعك، تذكرتك جاهزة
+          </div>
+        )}
 
         <ScreenState status={ticketsResource.status} error={ticketsResource.error} onRetry={ticketsResource.reload} label="جارٍ تحميل تذاكرك…">
         {shownTickets.length ? (

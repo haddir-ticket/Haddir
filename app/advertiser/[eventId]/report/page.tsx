@@ -4,7 +4,7 @@ import Link from "next/link";
 import {ArrowRight} from "lucide-react";
 import {useParams} from "next/navigation";
 import { issuedStamp, money, number } from "@/lib/format";
-import {fetchAdvertiserEvents,totals,type AdvertiserEvent} from "../../owner-data";
+import {fetchAdvertiserEvents,totals,useAdvertiserLive,type AdvertiserEvent} from "../../owner-data";
 import s from "./report.module.css";
 export default function OwnerReport(){
   const p=useParams<{eventId:string}>();
@@ -13,8 +13,10 @@ export default function OwnerReport(){
   const [issuedAt,setIssuedAt]=useState("");
   const tableWrapRef=useRef<HTMLDivElement|null>(null);
   const [tableOverflow,setTableOverflow]=useState(false);
+  const [tick,setTick]=useState(0);
+  useAdvertiserLive(()=>setTick((value)=>value+1));
   useEffect(()=>{setIssuedAt(issuedStamp(new Date()));},[]);
-  useEffect(()=>{let live=true;fetchAdvertiserEvents().then(list=>{if(live)setEvent(list.find(x=>x.id===p.eventId)??null);}).catch(()=>undefined).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[p.eventId]);
+  useEffect(()=>{let live=true;fetchAdvertiserEvents().then(list=>{if(live)setEvent(list.find(x=>x.id===p.eventId)??null);}).catch(()=>undefined).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[p.eventId,tick]);
   useEffect(()=>{const el=tableWrapRef.current;if(!el)return;const update=()=>setTableOverflow(el.scrollWidth>el.clientWidth+1);update();const observer=new ResizeObserver(update);observer.observe(el);return()=>observer.disconnect();},[event?.id]);
   if(loading)return <main className={s.report} dir="rtl">جارٍ التحميل…</main>;
   if(!event)return <main className={s.report} dir="rtl">لم نعثر على الفعالية.</main>;

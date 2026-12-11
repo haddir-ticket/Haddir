@@ -10,7 +10,9 @@
     "check:rls": "node supabase/checks/migrations-rls.mjs",
     "test": "node --test --experimental-strip-types 'tests/*.test.ts'",
     "test:e2e": "playwright test",
-    "e2e": "node tests/support/run-e2e.mjs"
+    "e2e": "node tests/support/run-e2e.mjs",
+    "check:long-press": "node --experimental-strip-types --test scripts/checks/long-press.test.mjs",
+    "check:realtime": "node --experimental-strip-types --test scripts/checks/live-realtime.test.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.2.6",
