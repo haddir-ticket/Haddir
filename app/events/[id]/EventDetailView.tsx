@@ -8,6 +8,7 @@ import type { SupabaseEventItem } from "@/lib/events";
 import homeStyles from "@/components/HaddirHome.module.css";
 import styles from "./event-detail.module.css";
 import { getFavorites } from "@/lib/favorites";
+import { DATA_CHANGED_EVENT } from "@/lib/use-resource";
 import { price } from "@/lib/format";
 import { addFavorite, fetchFavorites, removeFavorite } from "@/lib/favorites-api";
 
@@ -40,6 +41,18 @@ function CalendarIcon() {
 
 export default function EventDetailView({ event, number }: { event: SupabaseEventItem; number: number }) {
   const router = useRouter();
+  // The event page is rendered on the server, so a change to the row (price,
+  // place, date) only reaches it by asking the server for the page again. The
+  // realtime bridge tells us when the events table moved.
+  useEffect(() => {
+    const onChanged = (event: Event) => {
+      const keys = ((event as CustomEvent<string[]>).detail ?? []) as string[];
+      if (!keys.length || keys.includes("event-page")) router.refresh();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, onChanged);
+  }, [router]);
+
   const { data: session } = useSession();
   const requestSignIn = () => window.dispatchEvent(new Event("haddir:google-signin-prompt"));
   const tiers = event?.ticketTiers ? [...event.ticketTiers].sort((a, b) => a.price - b.price) : [];

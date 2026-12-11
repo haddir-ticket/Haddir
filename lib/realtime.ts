@@ -7,8 +7,12 @@ import { invalidateResource } from "@/lib/use-resource";
 const TABLE_RESOURCES: Record<string, string[]> = {
   bookings: ["admin-bookings", "admin-events", "notifications", "tickets"],
   tickets: ["tickets", "notifications", "admin-bookings"],
-  events: ["admin-events", "notifications"],
+  notifications: ["notifications", "admin-bookings"],
+  events: ["admin-events", "notifications", "event-page"],
 };
+
+/** The token lives 15 minutes; renew a minute early. */
+const TOKEN_REFRESH_MS = 14 * 60 * 1000;
 
 let client: SupabaseClient | null = null;
 
@@ -41,6 +45,9 @@ async function fetchRealtimeToken(): Promise<string | null> {
  * postgres_changes only delivers rows the client is allowed to select. Without
  * that token (or without the RLS policies) nothing arrives and the slow poll in
  * useResource is the fallback.
+ *
+ * The token lasts fifteen minutes, so it is renewed a minute before it expires:
+ * a tab left open all evening used to go quiet without saying so.
  */
 export function subscribeToDataChanges(onStatus?: (status: string) => void): () => void {
   const supabase = browserClient();
@@ -48,6 +55,8 @@ export function subscribeToDataChanges(onStatus?: (status: string) => void): () 
 
   let channel: RealtimeChannel | null = null;
   let cancelled = false;
+  let refreshTimer: number | undefined;
+  let stopRenewing: (() => void) | undefined;
 
   void (async () => {
     const token = await fetchRealtimeToken();
@@ -66,10 +75,24 @@ export function subscribeToDataChanges(onStatus?: (status: string) => void): () 
     }
     channel = next;
     next.subscribe((status) => onStatus?.(status));
+
+    const renew = async () => {
+      const fresh = await fetchRealtimeToken();
+      if (!cancelled && fresh) supabase.realtime.setAuth(fresh);
+    };
+    refreshTimer = window.setInterval(() => { void renew(); }, TOKEN_REFRESH_MS);
+    const onVisible = () => { if (document.visibilityState === "visible") void renew(); };
+    document.addEventListener("visibilitychange", onVisible);
+    stopRenewing = () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      if (refreshTimer) window.clearInterval(refreshTimer);
+      refreshTimer = undefined;
+    };
   })();
 
   return () => {
     cancelled = true;
+    stopRenewing?.();
     if (channel) void supabase.removeChannel(channel);
     channel = null;
   };

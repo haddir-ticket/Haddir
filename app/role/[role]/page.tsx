@@ -84,8 +84,13 @@ function Scanner(){
  },[]);
 
  const events=eventsResource.data??[];
+ // Restore the saved event once per page load. Running it on every change of
+ // `event` is what made «تغيير الفعالية» look dead: the button clears the
+ // selection, and this put the same event straight back.
+ const restored=useRef(false);
  useEffect(()=>{
-  if(event||!events.length) return;
+  if(event||!events.length||restored.current) return;
+  restored.current=true;
   const saved=typeof window==="undefined"?null:window.localStorage.getItem(SELECTED_EVENT_KEY);
   const match=events.find((item)=>item.id===saved);
   if(match) setEvent(match);
@@ -133,12 +138,12 @@ function Scanner(){
  if(eventsResource.status==="loading") return <ScreenState status="loading" label="جارٍ تحميل الفعاليات…"/>;
  if(eventsResource.status==="error") return <ScreenState status="error" error={eventsResource.error} onRetry={eventsResource.reload}/>;
 
- if(!event) return <main className={styles.scannerPage} dir="rtl"><header className={styles.pickHeader}><span className={styles.brandMark}>حاضر</span><div className={styles.pickTitle}><h1>اختر الفعالية</h1><p>افتح البوابة على الفعالية اللي تقف عليها</p></div></header>{events.length?<section className={styles.eventList}>{events.map(e=><button type="button" className={styles.eventCard} key={e.id} onClick={()=>chooseEvent(e)}><span className={styles.eventCardTop}><span className={styles.eventBadge}>فعالية</span><ArrowLeft size={18}/></span><strong>{e.title}</strong><span className={styles.eventMeta}><span>{e.date}</span><span>{e.time}</span>{e.place?<span>{e.place}</span>:null}</span></button>)}</section>:<section className={styles.eventList}><p className={styles.cameraHint}>ما في فعاليات مسندة لك. تواصل مع الإدارة لإسنادك على فعالية.</p></section>}</main>;
+ if(!event) return <main className={styles.scannerPage} dir="rtl"><header className={styles.pickHeader}><img className={styles.brandLogo} src="/logo/haddir-logo-dark.png" alt="حاضر" /><div className={styles.pickTitle}><h1>اختر الفعالية</h1><p>افتح البوابة على الفعالية اللي تقف عليها</p></div></header>{events.length?<section className={styles.eventList}>{events.map(e=><button type="button" className={styles.eventCard} key={e.id} onClick={()=>chooseEvent(e)}><span className={styles.eventCardTop}><span className={styles.eventBadge}>فعالية</span><ArrowLeft size={18}/></span><strong>{e.title}</strong><span className={styles.eventMeta}><span>{e.date}</span><span>{e.time}</span>{e.place?<span>{e.place}</span>:null}</span></button>)}</section>:<section className={styles.eventList}><p className={styles.cameraHint}>ما في فعاليات مسندة لك. تواصل مع الإدارة لإسنادك على فعالية.</p></section>}</main>;
 
  const titles:Record<ResultKind,string>={valid:"تذكرة صالحة",used:"مستخدمة من قبل",invalid:"تذكرة غير صالحة","other-event":"هذه التذكرة تخص فعالية أخرى","not-assigned":"ما عندك صلاحية على هذه الفعالية","event-required":"لازم تحدد الفعالية",weak:"تعذر التحقق"};
  const descriptions:Record<ResultKind,string>={valid:"تم التحقق من التذكرة وتسجيل الدخول",used:"هذه التذكرة دخلت قبل كذا، ما تتكرر",invalid:"ما في تذكرة بهذا الرمز في قاعدة البيانات","other-event":"التذكرة صالحة، لكن لفعالية غير التي تمسحها الآن","not-assigned":"حسابك غير مسند لهذه الفعالية، تواصل مع الإدارة","event-required":"افتح البوابة على الفعالية اللي تقف عليها، وبعدها امسح التذكرة",weak:"تأكد من الاتصال وحاول مرة أخرى"};
  return <main className={styles.scannerPage} dir="rtl">
- <header className={styles.scanTopbar}><div className={styles.topbarEvent}><span className={styles.brandMark}>حاضر</span><div className={styles.eventTitleBlock}><strong>{event.title}</strong><small>{event.date} · {event.time}</small></div></div><button type="button" className={styles.networkButton+" "+styles["network_"+(online?"good":"offline")]} aria-label={online?"متصل بالإنترنت":"لا يوجد اتصال"} title={online?"متصل بالإنترنت":"لا يوجد اتصال"}><span className={styles.networkDot}/></button><BackToSite /></header>
+ <header className={styles.scanTopbar}><div className={styles.topbarEvent}><img className={styles.brandLogo} src="/logo/haddir-logo-dark.png" alt="حاضر" /><div className={styles.eventTitleBlock}><strong>{event.title}</strong><small>{event.date} · {event.time}</small></div></div><button type="button" className={styles.switchEventTop} onClick={()=>setEvent(null)} aria-label="تغيير الفعالية"><SwitchCamera size={16}/><span>تغيير</span></button><button type="button" className={styles.networkButton+" "+styles["network_"+(online?"good":"offline")]} aria-label={online?"متصل بالإنترنت":"لا يوجد اتصال"} title={online?"متصل بالإنترنت":"لا يوجد اتصال"}><span className={styles.networkDot}/></button><BackToSite /></header>
  <section className={styles.counterRow} aria-label="إحصاءات الدخول"><div aria-label={"دخلوا: "+entered}><strong>{entered}</strong><span className={styles.counterLabel}>دخلوا</span></div><div aria-label={"مكررة: "+duplicate}><strong>{duplicate}</strong><span className={styles.counterLabel}>مكررة</span></div><div aria-label={"مرفوضة: "+rejected}><strong>{rejected}</strong><span className={styles.counterLabel}>مرفوضة</span></div></section>
  <CameraFeed paused={Boolean(result)||busy} onCode={(code)=>{ void verify(code); }}/>
  <footer className={styles.scanActions}><button type="button" className={styles.manualButton} onClick={()=>setManual(true)}><Keyboard size={20}/> إدخال يدوي</button><button type="button" className={styles.switchEvent} onClick={()=>setEvent(null)}><SwitchCamera size={15}/> تغيير الفعالية</button></footer>
