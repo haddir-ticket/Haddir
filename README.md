@@ -63,9 +63,12 @@ npm run check:rls
 ## أوامر أخرى
 
 ```bash
-npm run build   # بناء للإنتاج
-npm run lint    # ESLint
+npm run check:all  # كل الفحوصات مع بعض: test + rls + long-press + realtime
+npm run build      # بناء للإنتاج؛ يشغّل check:all قبله، فأي فحص أحمر يوقف النشر
+npm run lint       # ESLint
 ```
+
+`npm run build` runs `check:all` first, so a failing check stops the deploy on Vercel instead of shipping.
 
 ## Tests
 
