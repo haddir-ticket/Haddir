@@ -76,22 +76,29 @@ async function picture(url: string | undefined): Promise<string | null> {
  * them. Handing it one word per item in a reversed row keeps the order right
  * and the spacing ours.
  */
-function Line({ text, style }: { text: string; style: React.CSSProperties }) {
+function Line({ text, size, style }: { text: string; size: number; style: React.CSSProperties }) {
+  // The renderer leaves roughly 0.85em of dead space between Arabic words on
+  // top of any gap asked for. Negative gaps were tried and pulled words into
+  // each other at small sizes, so this stays positive and readable; the wide
+  // Arabic word spacing is a renderer limitation, recorded in the report.
+  const gap = size ? 8 : 0;
   return (
-    <div style={{ display: "flex", flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "flex-start", columnGap: 10, rowGap: 4, ...style }}>
+    <div style={{ display: "flex", flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "flex-start", columnGap: gap, rowGap: 4, ...style }}>
       {text.split(" ").filter(Boolean).map((word, index) => (
-        <span key={index}>{word}</span>
+        <div key={index}>{word}</div>
       ))}
     </div>
   );
 }
 
-function fromPrice(event: { ticketTiers: { price: number }[] }): string {
-  const prices = event.ticketTiers.map((tier) => Number(tier.price)).filter((value) => Number.isFinite(value));
-  if (!prices.length) return "";
-  const cheapest = Math.min(...prices);
-  if (cheapest <= 0) return "الدخول مجاني";
-  return "من " + cheapest.toLocaleString("en-US") + " ج.س";
+/** About two lines at the card's type size, cut on a word boundary. */
+function excerpt(text: string | undefined, limit = 120): string {
+  const clean = (text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  if (clean.length <= limit) return clean;
+  const cut = clean.slice(0, limit);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim() + "…";
 }
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
@@ -104,7 +111,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const city = event?.city ?? "";
   const when = [event?.date, event?.time].filter(Boolean).join(" · ");
   const venue = event?.venue ?? "";
-  const price = event ? fromPrice(event) : "";
+  const about = excerpt(event?.about, 130);
+  const showAbout = about.replace(/[.\s…]/g, "").length >= 40;
 
   const rendered = new ImageResponse(
     (
@@ -135,11 +143,15 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         >
           <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
             <div style={{ display: "flex", width: 84, height: 10, background: BLUE, borderRadius: 99, marginBottom: 26 }} />
-            <Line text={title} style={{ fontSize: title.length > 40 ? 40 : title.length > 28 ? 46 : 54, fontWeight: 700, lineHeight: 1.35, color: INK }} />
-            <Line text={city} style={{ fontSize: 30, color: MUTED, marginTop: 24 }} />
-            <Line text={when} style={{ fontSize: 30, color: MUTED, marginTop: 10 }} />
-            {venue ? <Line text={venue} style={{ fontSize: 28, color: MUTED, marginTop: 10 }} /> : null}
-            {price ? <Line text={price} style={{ fontSize: 36, fontWeight: 700, color: BLUE, marginTop: 24 }} /> : null}
+            <Line text={title} size={title.length > 40 ? 40 : title.length > 28 ? 46 : 54} style={{ fontSize: title.length > 40 ? 40 : title.length > 28 ? 46 : 54, fontWeight: 700, lineHeight: 1.35, color: INK }} />
+            <Line text={city} size={30} style={{ fontSize: 30, color: MUTED, marginTop: 24 }} />
+            <Line text={when} size={30} style={{ fontSize: 30, color: MUTED, marginTop: 10 }} />
+            {venue ? <Line text={venue} size={28} style={{ fontSize: 28, color: MUTED, marginTop: 10 }} /> : null}
+            {showAbout ? (
+              <div style={{ display: "flex", flexDirection: "column", maxHeight: 88, overflow: "hidden", marginTop: 22 }}>
+                <Line text={about} size={26} style={{ fontSize: 26, color: MUTED, lineHeight: 1.6 }} />
+              </div>
+            ) : null}
           </div>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
