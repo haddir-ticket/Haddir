@@ -15,7 +15,7 @@
 .phoneInput input{min-height:42px;padding:8px 0;border:0;border-radius:0;background:transparent;text-align:left;direction:ltr}
 .phoneInput input:focus{border:0}
 .error{color:var(--blue-deep);font-size:11px}
-.primaryButton,.contactButton{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:var(--lime);color:var(--navy);font-size:13px;font-weight:700;cursor:pointer}
+.primaryButton,.contactButton{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:var(--lime);color:var(--on-lime);font-size:13px;font-weight:700;cursor:pointer}
 .primaryButton{width:100%}
 .primaryButton svg{width:17px;height:17px}
 .themeOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

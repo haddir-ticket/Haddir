@@ -34,7 +34,7 @@
 .ticketOption>b{margin-right:auto;white-space:nowrap;font-size:13px;direction:rtl}
 .ticketSelected{border:1.5px solid var(--blue-deep);background:var(--blue-bright-14)}
 .radio{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:1.8px solid color-mix(in srgb,var(--text-muted) 55%,transparent);display:grid;place-items:center}
-.radioSelected{background:var(--lime);border-color:var(--lime);color:var(--navy)}
+.radioSelected{background:var(--lime);border-color:var(--on-lime);color:var(--on-lime)}
 .radio svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .quantityCard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px}
 .counter{display:flex;align-items:center;gap:14px}

@@ -111,7 +111,8 @@
   --text-faint: var(--ink-faint);
   --link: var(--brand-blue);
   --on-blue: var(--light-white);
-  --on-lime: var(--ink);
+  /* Anything sitting on a lime fill is dark ink, in both themes. */
+  --on-lime: #0B1020;
   --border-subtle: color-mix(in srgb, var(--navy) 15%, var(--transparent));
   --line-on-art: color-mix(in srgb, var(--white) 40%, var(--transparent));
   --ring-soft: color-mix(in srgb, var(--white) 5%, var(--transparent));
