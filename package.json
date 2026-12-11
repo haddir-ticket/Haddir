@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "check:all": "npm test && npm run check:rls && npm run check:long-press && npm run check:realtime",
+    "build": "npm run check:all && next build",
     "start": "next start",
     "lint": "eslint",
     "check:rls": "node supabase/checks/migrations-rls.mjs",
