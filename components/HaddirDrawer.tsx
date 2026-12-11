@@ -9,10 +9,11 @@ import { signOut, useSession } from "next-auth/react";
 import {
   ChevronLeft, ArrowLeft, CircleHelp,
   Bookmark, SlidersHorizontal, LayoutDashboard,
-  Bell, Ticket, Info, FileText, ShieldCheck, LogOut
+  Bell, Ticket, Info, FileText, ShieldCheck, LogOut, Download
 } from "lucide-react";
 import s from "./HaddirHome.module.css";
 import GoogleSignInButton from "./GoogleSignInButton";
+import { useInstallOffer } from "@/lib/use-install-offer";
 
 
 
@@ -42,6 +43,8 @@ export default function HaddirDrawer() {
   const visibleMenuItems = session?.user ? menuItems : menuItems.filter(({ href }) => href === "/help");
   const workspaceEntry = session?.user ? ROLE_WORKSPACE_ENTRY[session.user.role] : undefined;
   const [drawer, setDrawer] = useState(false);
+  const [installHelp, setInstallHelp] = useState(false);
+  const install = useInstallOffer();
   const [drawerClosing, setDrawerClosing] = useState(false);
   const drawerTouchStartX = useRef<number | null>(null);
   const drawerCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -106,6 +109,25 @@ export default function HaddirDrawer() {
         <header><b className={s.drawerBrand}>حاضر <span /></b><button className={`${s.icon} ${s.drawerClose}`} onClick={closeDrawer} aria-label="إغلاق القائمة"><ArrowLeft /></button></header>
         {!session?.user && <div className={s.drawerIntro}><h3>أهلًا بك في حاضر</h3><p>اكتشف فعاليات تجمعنا</p></div>}
         <GoogleSignInButton />
+        {install.visible && <div className={s.drawerGroup}>
+          <button
+            type="button"
+            className={`${s.drawerLink} ${s.drawerItem}`}
+            style={{ "--stagger": "0ms" } as React.CSSProperties}
+            onClick={() => {
+              if (install.canPrompt) {
+                closeDrawer();
+                void install.install();
+                return;
+              }
+              setInstallHelp((open) => !open);
+            }}
+            aria-expanded={install.canPrompt ? undefined : installHelp}
+          >
+            <Download />ثبّت التطبيق{!install.canPrompt && <ChevronLeft className={s.linkArrow} />}
+          </button>
+          {installHelp && install.manual && <p className={s.drawerInstallHelp}>من سفاري: زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، وبعدها افتح حاضر من الأيقونة.</p>}
+        </div>}
         <div className={s.drawerGroup}>
           {visibleMenuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); startNavigation(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
         </div>

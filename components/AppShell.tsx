@@ -20,14 +20,22 @@ import UpdatePrompt from "./UpdatePrompt";
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session, status: sessionStatus } = useSession();
-  const isPublicRoute = pathname === "/" || /^\/events\/[^/]+$/.test(pathname) || /^\/t\/[^/]+$/.test(pathname) || ["/notifications", "/about", "/help", "/terms", "/privacy"].includes(pathname);
+  const { data: session, status: sessionStatus } = useSession();  const isPublicRoute = pathname === "/" || /^\/events\/[^/]+$/.test(pathname) || /^\/t\/[^/]+$/.test(pathname) || ["/notifications", "/about", "/help", "/terms", "/privacy"].includes(pathname);
   const isPrivateRoute = !isPublicRoute;
   const [visible, setVisible] = useState(true);
   const visibleRef = useRef(true);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("light");
+
+  // One registration for the whole app. It used to live on the home page only,
+  // which left every event page, ticket page and settings screen without a
+  // worker: no offline shell there, and no install offer either.
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
   const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const [coinFlipping, setCoinFlipping] = useState(false);
   const [coinFlipFromDark, setCoinFlipFromDark] = useState(false);
@@ -139,7 +147,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
 
   if (isPrivateRoute && sessionStatus !== "authenticated") return null;
-
   return <>
     <GoogleSignInPrompt />
     <NavigationProgress />
