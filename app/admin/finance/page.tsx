@@ -4,6 +4,7 @@ import { useResource } from "@/lib/use-resource";
 import { InlineState } from "@/components/ScreenState";
 import AdminAccessGate from "@/components/AdminAccessGate";
 import { ArrowLeft, Download, ChevronDown, Ticket, Clock3, XCircle, TrendingUp, ArrowUpRight, CalendarDays } from "lucide-react";
+import BackToSite from "@/components/BackToSite";
 
 type ApiBooking = { id: string; ticket: string; event: string; eventPercent?: number | null; used?: boolean; category: string; count: number; amount: number; status: "pending" | "confirmed" | "unconfirmed"; bookedAt: string; sortAt: string };
 
@@ -62,7 +63,7 @@ function AdminFinanceContent(){
  const loading=bookingsResource.status==="loading";
  const empty=!loading&&!confirmed.length&&!pending.length&&!rejected.length;
  return <main className="finance" dir="rtl">
-  <header className="top"><button className="back" aria-label="رجوع" onClick={()=>{if(window.history.length>1)window.history.back();else window.location.href="/admin";}}><ArrowLeft size={20}/></button><h1>المالية</h1><button className="pdf" onClick={printReport}><Download size={17}/>تنزيل التقرير</button></header>
+  <header className="top"><button className="back" aria-label="رجوع" onClick={()=>{if(window.history.length>1)window.history.back();else window.location.href="/admin";}}><ArrowLeft size={20}/></button><h1>المالية</h1><button className="pdf" onClick={printReport}><Download size={17}/>تنزيل التقرير</button><BackToSite /></header>
   <div className="wrap">
    <div className="periods" role="tablist" aria-label="الفترة">{periodLabels.map(p=><button key={p} role="tab" aria-selected={period===p} className={period===p?"chosen":""} onClick={()=>setPeriod(p)}>{p}</button>)}</div>
    <label className="eventSelect"><CalendarDays size={17}/><select value={eventName} onChange={e=>setEventName(e.target.value)}><option>كل الفعاليات</option>{perEvent.map(item=><option key={item.name}>{item.name}</option>)}</select><ChevronDown size={16}/></label>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, GitBranch, Trash2, UserRoundPlus } from "lucide-react";
+import BackToSite from "@/components/BackToSite";
 
 import AdminAccessGate from "@/components/AdminAccessGate";
 import { ROLE_LABELS, isUserRole } from "@/lib/roles";
@@ -102,7 +103,7 @@ function AssignmentScreen() {
       <header className="top">
         <Link className="iconBtn" href="/admin" aria-label="رجوع"><ArrowLeft size={20} /></Link>
         <h1>الإسناد</h1>
-      </header>
+      <BackToSite /></header>
       <div className="content">
         {error ? <p className="notice">{error}</p> : null}
         {!payload && !error ? <p className="state"><GitBranch size={16} /> جارٍ تحميل الإسناد…</p> : null}
