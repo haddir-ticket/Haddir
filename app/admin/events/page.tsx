@@ -122,7 +122,7 @@ function AdminEventsContent(){
 .ongoingToggle input,.featuredToggle input{appearance:none;position:relative;width:46px;height:26px;flex:0 0 46px;margin:0;border:1px solid var(--border-subtle);border-radius:99px;background:var(--glass-bg);cursor:pointer;transition:background .15s,border-color .15s}
 .ongoingToggle input::before,.featuredToggle input::before{content:"";position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:var(--text-muted);transition:transform .15s,background .15s}
 .ongoingToggle input:checked,.featuredToggle input:checked{background:var(--lime);border-color:var(--lime)}
-.ongoingToggle input:checked::before{background:var(--ink);transform:translateX(-20px)}
+.ongoingToggle input:checked::before{background:var(--on-lime);transform:translateX(-20px)}
 .ongoingToggle input:focus-visible,.featuredToggle input:focus-visible{outline:2px solid var(--blue-bright);outline-offset:2px}
 .ticketSection{grid-column:1/-1;width:100%;min-width:0;margin-top:3px;padding-top:20px;border-top:1px solid var(--border-subtle)}
 .tierRow{box-sizing:border-box;display:flex;align-items:flex-end;gap:10px;width:100%;min-width:0;margin:0 0 12px;padding:13px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--glass-bg)}
@@ -131,7 +131,7 @@ function AdminEventsContent(){
 .removeTier{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;margin-bottom:0;border:1px solid color-mix(in srgb, var(--state-error) 35%, var(--light-white));border-radius:11px;background:transparent;color:var(--state-error);cursor:pointer}.removeTier:disabled{opacity:.4;cursor:not-allowed}
 .addTier{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:0 14px;border:1px solid var(--border-subtle);border-radius:11px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .featuredToggle{display:flex;align-items:center;gap:11px;min-height:48px;margin-top:14px;padding:13px 0;border-top:1px solid var(--border-subtle);font-size:12px;font-weight:800;color:var(--text-primary);cursor:pointer}
-.featuredToggle input{width:22px;height:22px;flex:0 0 22px;border-radius:6px}.featuredToggle input::before{top:3px;right:3px;width:14px;height:14px;border-radius:3px}.featuredToggle input:checked::before{transform:none;background:var(--ink)}
+.featuredToggle input{width:22px;height:22px;flex:0 0 22px;border-radius:6px}.featuredToggle input::before{top:3px;right:3px;width:14px;height:14px;border-radius:3px}.featuredToggle input:checked::before{transform:none;background:var(--on-lime)}
 .formScroll{min-width:0;max-width:100%;overscroll-behavior:contain}.formScroll,.formScroll *{box-sizing:border-box}
 .formScroll .field input,.formScroll .field select,.formScroll .field textarea,.formScroll .methodForm input{background-color:var(--input-bg,var(--glass-bg))}
 .formScroll .methodCard,.formScroll .methodForm{background:var(--glass-bg)}

@@ -17,9 +17,9 @@
 .notificationList{display:grid;gap:11px}
 .notificationActionCard{position:relative;display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:inherit;cursor:pointer}
 .notificationCard{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;gap:11px;padding:15px 13px;border:1px solid var(--glass-border);border-radius:19px;background:var(--white);color:var(--navy);box-shadow:0 5px 17px var(--navy-06);text-align:right}
-:root[data-theme="dark"] .notificationCard{background:var(--navy);color:var(--white);border-color:var(--white-10);box-shadow:0 6px 18px var(--black-16)}
+:root[data-theme="dark"] .notificationCard{background:var(--surface);color:var(--text-primary);border-color:var(--dark-border);box-shadow:0 6px 18px var(--black-16)}
 .notificationCardUnread{background:color-mix(in srgb,var(--blue-bright) 7%,var(--white));border-color:var(--blue-bright-20)}
-:root[data-theme="dark"] .notificationCardUnread{background:color-mix(in srgb,var(--blue-bright) 12%,var(--navy));border-color:var(--blue-bright-20)}
+:root[data-theme="dark"] .notificationCardUnread{background:color-mix(in srgb,var(--blue-bright) 12%,var(--surface));border-color:var(--blue-bright-20)}
 .notificationActionCard .notificationCard{padding-bottom:43px}
 .notificationCardContent{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
 .notificationCardTop{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
