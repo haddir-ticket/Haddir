@@ -10,7 +10,7 @@ import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock, ClipboardL
 import { readPendingBookingNotices, setPendingBookingNoticeRead } from "./pending-booking-notice";
 import styles from "./notifications.module.css";
 
-type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending" | "new_booking";
+type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending" | "new_booking" | "welcome";
 type Notice = { id: number | string; kind: NoticeKind; title: string; body: string; ageMinutes: number; unread: boolean; ticket?: string; reason?: string; status?: string; createdAt?: string };
 type ServerNotice = { id: string; kind: NoticeKind; title: string; body: string; ticket?: string; unread: boolean; createdAt?: string };
 
@@ -43,6 +43,7 @@ function NoticeIcon({ kind }: { kind: NoticeKind }) {
   if (kind === "reminder") return <Bell aria-hidden="true" />;
   if (kind === "pending") return <Clock aria-hidden="true" />;
   if (kind === "new_booking") return <ClipboardList aria-hidden="true" />;
+  if (kind === "welcome") return <Check aria-hidden="true" />;
   return <Info aria-hidden="true" />;
 }
 
