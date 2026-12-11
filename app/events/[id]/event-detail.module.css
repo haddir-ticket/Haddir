@@ -9,7 +9,7 @@
 .heroShade{position:absolute;inset:0;background:linear-gradient(180deg,var(--black-20) 0%,transparent 34%,var(--black-18) 52%,var(--hero-scrim-strong) 100%);pointer-events:none}
 .heroActions{position:absolute;top:16px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;z-index:2}
 .heroActionGroup{display:flex;gap:9px}
-.heroButton{width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--white-94);color:var(--navy);box-shadow:0 3px 12px var(--black-18);cursor:pointer}
+.heroButton{width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--white-94);color:var(--on-light-chip);box-shadow:0 3px 12px var(--black-18);cursor:pointer}
 .heroButton svg{width:22px;height:22px}
 .favoriteActive{color:var(--favorite-red)}
 .heroCaption{position:absolute;inset:auto 18px 18px;min-height:58px;display:flex;align-items:flex-end;justify-content:flex-start;z-index:2}
@@ -34,7 +34,7 @@
 .ticketOption>b{margin-right:auto;white-space:nowrap;font-size:13px;direction:rtl}
 .ticketSelected{border:1.5px solid var(--blue-deep);background:var(--blue-bright-14)}
 .radio{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:1.8px solid color-mix(in srgb,var(--text-muted) 55%,transparent);display:grid;place-items:center}
-.radioSelected{background:var(--lime);border-color:var(--lime);color:var(--navy)}
+.radioSelected{background:var(--lime);border-color:var(--on-lime);color:var(--on-lime)}
 .radio svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .quantityCard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px}
 .counter{display:flex;align-items:center;gap:14px}
@@ -113,6 +113,6 @@
   }
 }
 
-.tierRemaining{padding:3px 8px;border-radius:999px;background:var(--blue-bright-13);color:var(--blue-bright);font-size:10px;font-weight:800;white-space:nowrap}
-.tierRemainingEmpty{background:#FDE8E7;color:#B42318}
+.tierRemaining{padding:3px 8px;border-radius:999px;background:var(--blue-bright-13);color:var(--brand-blue);font-size:10px;font-weight:800;white-space:nowrap}
+.tierRemainingEmpty{background:color-mix(in srgb, var(--state-error) 10%, var(--light-white));color:var(--state-error)}
 .ticketSoldOut{opacity:.55;cursor:not-allowed}

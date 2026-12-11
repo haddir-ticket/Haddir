@@ -143,7 +143,7 @@ export default function AdminPage() {
         .navigation{display:flex;flex-direction:column;gap:5px}
         .navLink{position:relative;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 13px;border-radius:14px;text-decoration:none;color:var(--text-muted);font-size:13px;font-weight:600;transition:background .15s,color .15s}
         .navLink:hover{background:var(--navy-06);color:var(--text-primary)}
-        .navLink.active{background:#172B4D;color:#FFFFFF}.navLink.active :global(svg){color:#FFFFFF}.navLink.active .navBadge{background:rgba(255,255,255,.18);color:#FFFFFF}.navLink.active .activeMark{display:none}
+        .navLink.active{background:var(--dark-border);color:var(--light-white)}.navLink.active :global(svg){color:var(--light-white)}.navLink.active .navBadge{background:rgba(255,255,255,.18);color:var(--light-white)}.navLink.active .activeMark{display:none}
         .navLink span:nth-child(2){flex:1}
         .navBadge{min-width:25px;height:23px;border-radius:8px;padding:0 6px;background:var(--favorite-red-soft-12);color:var(--favorite-red);font-size:11px;display:grid;place-items:center;font-weight:800}
         .activeMark{position:absolute;right:0;top:11px;bottom:11px;width:3px;border-radius:4px;background:var(--blue-bright)}

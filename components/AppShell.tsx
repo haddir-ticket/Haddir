@@ -27,6 +27,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState("light");
+  const [scrolled, setScrolled] = useState(false);
 
   // One registration for the whole app. It used to live on the home page only,
   // which left every event page, ticket page and settings screen without a
@@ -124,6 +125,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let previousY = window.scrollY;
+    setScrolled(previousY > 8);
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
     const updateVisible = (next: boolean) => {
       if (visibleRef.current === next) return;
@@ -132,6 +134,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     };
     const onScroll = () => {
       const currentY = window.scrollY;
+      setScrolled(currentY > 8);
       if (currentY < 12 || currentY < previousY) updateVisible(true);
       else if (currentY > previousY + 2) updateVisible(false);
       previousY = currentY;
@@ -146,6 +149,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
 
+  const showsHeader = pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites");
   if (isPrivateRoute && sessionStatus !== "authenticated") return null;
   return <>
     <GoogleSignInPrompt />
@@ -153,10 +157,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <FavoritesImporter />
       <UpdatePrompt />
       <RealtimeBridge />
-    {(pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites")) && <header className={styles.header} dir="rtl">
+    {showsHeader && <header className={`${styles.header} ${scrolled ? styles.headerScrolled : ""}`} dir="rtl">
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
-        <img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" />
+        <span className={styles.brandCapsule}><img className={styles.brandLogo} src={theme === "dark" ? "/logo/haddir-logo-dark.png" : "/logo/haddir-logo-light.png"} alt="Haddir" /></span>
         <div className={styles.headerActions}>{session?.user && <button type="button" className={`${styles.headerIcon} ${unreadNotifications > 0 ? styles.notificationsUnread : ""}`} aria-label={unreadNotifications > 0 ? "الإشعارات، لديك إشعارات غير مقروءة" : "الإشعارات"} onClick={() => { startNavigation(); router.push("/notifications"); }}><span className={styles.notificationBell}><Bell /></span>{unreadNotifications > 0 && <span className={styles.notificationDot} aria-hidden="true" />}</button>}<button
           type="button"
           className={`${styles.headerIcon} ${styles.themeToggle}`}
@@ -192,9 +196,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </span>
         </button></div>
-      </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
+      </> : <span className={styles.titleCapsule}><h1 className={styles.titleText}>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1></span>}
     </header>}
-    <div>{children}</div>
+    <div className={showsHeader ? styles.shellContent : undefined}>{children}</div>
     {session?.user && (pathname === "/" || pathname === "/tickets" || pathname === "/favorites") && <nav ref={bottomNavRef} dir="rtl" className={`${styles.bottom} ${pathname.startsWith("/tickets") ? styles.navTickets : pathname.startsWith("/favorites") ? styles.navFavorites : ""} ${capsuleDragging ? styles.bottomDragging : ""} ${visible && !overlayOpen ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي" onPointerDown={onBottomPointerDown} onPointerMove={onBottomPointerMove} onPointerUp={onBottomPointerUp} onPointerCancel={onBottomPointerCancel} onClickCapture={onBottomClickCapture}>
       <Link href="/" prefetch aria-current={pathname === "/" ? "page" : undefined} className={pathname === "/" ? styles.activeNav : ""}><Home /><span>الرئيسية</span></Link>
       <Link href="/tickets" prefetch aria-current={pathname.startsWith("/tickets") ? "page" : undefined} className={pathname.startsWith("/tickets") ? styles.activeNav : ""}><Ticket /><span>تذاكري</span></Link>

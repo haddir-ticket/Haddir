@@ -27,7 +27,7 @@
 .art span,.art b{position:absolute;top:16px;font-size:11px;letter-spacing:2px}
 .art span{left:16px}.art b{right:16px}
 .featureText{position:relative;margin-top:auto;padding-top:130px}
-.featureText label{display:inline-block;background:var(--lime);color:var(--navy);padding:6px 10px;border-radius:20px;font-size:11px}
+.featureText label{display:inline-block;background:var(--lime);color:var(--on-lime);padding:6px 10px;border-radius:20px;font-size:11px}
 .featureText h2{font-size:23px;line-height:1.4;margin:10px 0}
 .featureText p{font-size:11px;color:var(--text-on-art);display:flex;align-items:center;gap:6px;margin:6px 0}
 .featureText p svg{width:14px}
@@ -75,7 +75,7 @@
 .drawerIntro{padding:14px 0 10px}
 .drawerIntro h3{font-size:16px;margin:0 0 5px}
 .drawerIntro p{color:var(--text-muted);font-size:12px;margin:0}
-.loginButton{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;padding:10px;border:0;border-radius:14px;background:var(--lime);color:var(--navy);font-weight:700;font-size:13px;margin:8px 0 12px}
+.loginButton{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;padding:10px;border:0;border-radius:14px;background:var(--lime);color:var(--on-lime);font-weight:700;font-size:13px;margin:8px 0 12px}
 .loginButton svg{width:18px;height:18px}
 .drawerGroup{border-top:1px solid var(--border-subtle);padding:7px 0}
 .drawerLink{text-align:right;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px;border:0;border-radius:12px;background:var(--transparent);font-size:13px}
@@ -190,7 +190,7 @@ html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}.trendDot::befor
 
 /* Task 22: increase event card height while preserving the existing design */
 .list{padding-bottom:calc(76px + env(safe-area-inset-bottom));display:grid;gap:16px}
-.listEmpty{margin:0;padding:22px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--border-subtle);color:var(--text-muted);font-size:12px;text-align:center}
+.listEmpty{margin:0;padding:22px 16px;border-radius:20px;background:var(--surface);border:1px solid var(--border-subtle);color:var(--text-muted);font-size:12px;text-align:center}
 .event{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;background:var(--surface);border:1px solid var(--navy-06);border-radius:20px;padding:18px;box-shadow:0 3px 12px var(--navy-07);color:var(--text-primary);text-decoration:none;transition:transform 140ms ease,box-shadow 140ms ease;min-width:0;min-height:150px;align-items:stretch;position:relative}
 .thumb{width:120px;height:auto;min-height:120px;aspect-ratio:1 / 1;align-self:stretch;border-radius:16px;background:linear-gradient(145deg,var(--blue-bright),var(--blue-deep) 55%,var(--navy));position:relative;overflow:hidden;color:var(--white);display:grid;place-items:center;isolation:isolate}
 .eventInfo{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;direction:rtl;text-align:right}
@@ -201,7 +201,7 @@ html .page *{scroll-behavior:auto}.thumbSkeleton{animation:none}.trendDot::befor
 
 
 /* Task 23: compact category badge at the bottom-right of the thumbnail */
-.thumbCategory{z-index:5;background:var(--navy-55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--white);font-size:11px;font-weight:500;line-height:1.35;border-radius:999px;position:absolute;bottom:8px;right:8px;left:auto;width:auto;max-width:calc(100% - 16px);padding:4px 10px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.thumbCategory{z-index:5;background:color-mix(in srgb, var(--dark-page) 72%, transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--white);font-size:11px;font-weight:500;line-height:1.35;border-radius:999px;position:absolute;bottom:8px;right:8px;left:auto;width:auto;max-width:calc(100% - 16px);padding:4px 10px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 
 /* Task 24: shared active bottom-navigation pill */
 
