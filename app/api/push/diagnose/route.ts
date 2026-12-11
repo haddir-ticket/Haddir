@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
@@ -29,6 +29,16 @@ const TEST_PAYLOAD = {
 
 const MAX_SENDS = 3;
 
+/**
+ * What the module looks like at runtime, in the built server. web-push 4 ships
+ * ESM with named exports only, so a default import is undefined here and every
+ * send fails before it starts. This probe makes that visible without a session.
+ */
+const moduleProbe = {
+  setVapidDetails: typeof setVapidDetails,
+  sendNotification: typeof sendNotification,
+};
+
 function host(endpoint: string): string {
   try {
     return new URL(endpoint).host;
@@ -42,7 +52,7 @@ type Row = { endpoint: string; p256dh: string; auth: string };
 async function diagnose() {
   const session = await auth();
   const email = session?.user?.email?.trim().toLowerCase();
-  if (!email) return NextResponse.json({ error: "سجّل الدخول الأول" }, { status: 401 });
+  if (!email) return NextResponse.json({ error: "سجّل الدخول الأول", module: moduleProbe }, { status: 401 });
 
   const privateKey = (process.env.VAPID_PRIVATE_KEY ?? "").trim();
   const subject = process.env.VAPID_SUBJECT?.trim() || "https://haddir.net";
@@ -58,7 +68,7 @@ async function diagnose() {
     subjectFromEnv: Boolean(process.env.VAPID_SUBJECT?.trim()),
   };
   if (!privateKey || !url || !serviceKey) {
-    return NextResponse.json({ ok: false, stage: "config", config }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ok: false, stage: "config", module: moduleProbe, config }, { headers: { "Cache-Control": "no-store" } });
   }
 
   const supabase = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -68,19 +78,19 @@ async function diagnose() {
     .eq("user_email", email)
     .limit(MAX_SENDS);
   if (error) {
-    return NextResponse.json({ ok: false, stage: "read", error: error.message, config }, { status: 500 });
+    return NextResponse.json({ ok: false, stage: "read", module: moduleProbe, error: error.message, config }, { status: 500 });
   }
 
   const rows = (data ?? []) as Row[];
   if (!rows.length) {
-    return NextResponse.json({ ok: false, stage: "no-subscription", email, config }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ ok: false, stage: "no-subscription", module: moduleProbe, email, config }, { headers: { "Cache-Control": "no-store" } });
   }
 
   try {
-    webpush.setVapidDetails(subject, VAPID_PUBLIC_KEY, privateKey);
+    setVapidDetails(subject, VAPID_PUBLIC_KEY, privateKey);
   } catch (error) {
     return NextResponse.json(
-      { ok: false, stage: "vapid-details", error: error instanceof Error ? error.message : String(error), config },
+      { ok: false, stage: "vapid-details", module: moduleProbe, error: error instanceof Error ? error.message : String(error), config },
       { status: 500 },
     );
   }
@@ -88,7 +98,7 @@ async function diagnose() {
   const body = JSON.stringify(TEST_PAYLOAD);
   const results = await Promise.all(rows.map(async (row) => {
     try {
-      const response = await webpush.sendNotification(
+      const response = await sendNotification(
         { endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } },
         body,
         { TTL: 300 },
@@ -106,7 +116,7 @@ async function diagnose() {
     }
   }));
 
-  return NextResponse.json({ ok: results.every((result) => result.ok), stage: "sent", email, config, results }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ok: results.every((result) => result.ok), stage: "sent", module: moduleProbe, email, config, results }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function GET() {
