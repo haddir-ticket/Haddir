@@ -1,5 +1,11 @@
 export type ThemeMode = "light" | "dark" | "system";
 
+/**
+ * Device settings: the theme and the notification switches belong to this
+ * browser. `name` and `phone` are only a cache of the profile in the database
+ * (profiles.full_name and profiles.phone); the settings screen reads the real
+ * values from /api/profile and writes them back there.
+ */
 export type HaddirSettings = {
   name: string;
   phone: string;

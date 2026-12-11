@@ -10,7 +10,7 @@ import { adminClient } from "@/lib/supabase-admin";
  *
  * The phone stays empty here. It arrives when the person books, or when they
  * fill it in on the settings screen, and profiles.phone allows that since
- * migration 15.
+ * migration 16.
  */
 export async function ensureProfile(email?: string | null, name?: string | null): Promise<void> {
   const cleanEmail = (email ?? "").trim().toLowerCase();
