@@ -1,3 +1,4 @@
+-- STAGING ONLY. NEVER RUN THIS ON PRODUCTION.
 -- ============================================================================
 -- Do the role boundaries hold in the database itself?
 --
