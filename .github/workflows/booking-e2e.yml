@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - playwright-booking-e2e
+      - booking-pricing-test
   pull_request:
     branches:
       - booking-pricing-test
+      - main
   workflow_dispatch:
 
 permissions:
