@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check:rls": "node supabase/checks/migrations-rls.mjs"
+    "check:rls": "node supabase/checks/migrations-rls.mjs",
+    "check:long-press": "node --experimental-strip-types --test scripts/checks/long-press.test.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.2.6",
