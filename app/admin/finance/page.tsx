@@ -5,7 +5,7 @@ import { InlineState } from "@/components/ScreenState";
 import AdminAccessGate from "@/components/AdminAccessGate";
 import { ArrowLeft, Download, ChevronDown, Ticket, Clock3, XCircle, TrendingUp, ArrowUpRight, CalendarDays } from "lucide-react";
 
-type ApiBooking = { id: string; ticket: string; event: string; category: string; count: number; amount: number; status: "pending" | "confirmed" | "unconfirmed"; bookedAt: string; sortAt: string };
+type ApiBooking = { id: string; ticket: string; event: string; eventPercent?: number | null; category: string; count: number; amount: number; status: "pending" | "confirmed" | "unconfirmed"; bookedAt: string; sortAt: string };
 
 const money = (value: number) => `${value.toLocaleString("en-US")} ج.س`;
 const periodLabels = ["اليوم", "هذا الأسبوع", "هذا الشهر"];
@@ -38,7 +38,9 @@ function AdminFinanceContent(){
   const names=Array.from(new Set(confirmed.map(row=>row.event)));
   return names.map(name=>{
    const list=confirmed.filter(row=>row.event===name);
-   return {name,tickets:list.reduce((t,row)=>t+Number(row.count||0),0),sales:sum(list),count:list.length};
+   const sales=sum(list);
+   const rate=list.find(row=>row.eventPercent!==null&&row.eventPercent!==undefined)?.eventPercent??null;
+   return {name,tickets:list.reduce((t,row)=>t+Number(row.count||0),0),sales,count:list.length,percent:rate,share:rate===null?null:Math.round(sales*rate)/100,net:rate===null?null:sales-Math.round(sales*rate)/100};
   }).sort((a,b)=>b.sales-a.sales);
  },[confirmed]);
  const event=eventName==="كل الفعاليات"?null:perEvent.find(item=>item.name===eventName)??null;
@@ -64,6 +66,7 @@ function AdminFinanceContent(){
    <section className="hero">
     <div className="heroTop"><span>{event?"ملخص الفعالية":"ملخص جميع الفعاليات"}</span><span className="periodTag">{period}</span></div>
     <p className="heroLabel">إجمالي المبيعات المؤكدة</p><h2>{money(event?event.sales:total)}</h2><p className="heroBookings">{event?`${event.tickets} تذكرة في ${event.count} حجزاً`:`${confirmed.length} حجزاً مؤكداً`}</p>
+   {(()=>{const rate=event?event.percent:Array.from(new Set(perEvent.map(item=>item.percent))).length===1?perEvent[0]?.percent??null:null;const share=event?event.share:rate===null?null:Math.round(total*rate)/100;const net=event?event.net:rate===null?null:total-Math.round(total*rate)/100;return <p className="heroBookings">نسبة المنصة {rate===null?"غير محددة":`${rate}٪ · ${money(share??0)}`} · صافي الفعالية {net===null?"غير محدد":money(net)}</p>;})()}
     <div className="heroStats"><div><span>حجوزات مؤكدة</span><b>{event?event.count:confirmed.length}</b></div><div><span>بانتظار المراجعة</span><b>{pending.length}</b></div><div><span>مرفوضة</span><b>{rejected.length}</b></div></div>
    </section>
    <section className="miniGrid">
@@ -78,7 +81,7 @@ function AdminFinanceContent(){
     <section className="section"><div className="sectionHead"><h2>تفصيل الفئات</h2><span>{event.count} حجزاً</span></div><div className="tableWrap"><table><thead><tr><th>الفئة</th><th>التذاكر</th><th>الإيراد</th></tr></thead><tbody>{categories.map(item=><tr key={item.name}><td>{item.name}</td><td>{item.count}</td><td>{money(item.amount)}</td></tr>)}</tbody></table></div></section>
     <section className="section"><div className="sectionHead"><h2>آخر الحجوزات المؤكدة</h2><span>الأحدث</span></div><div className="bookingList">{list.map(b=><article className="booking" key={b.id}><div><b>{b.id}</b><small>{b.ticket} · {b.category} × {b.count}</small></div><strong>{money(b.amount)}</strong><time>{b.bookedAt}</time></article>)}</div></section>
    </>:<>
-    {perEvent.length>0&&<section className="section"><div className="sectionHead"><h2>الإيرادات حسب الفعالية</h2><span>{confirmed.reduce((t,row)=>t+Number(row.count||0),0)} تذكرة</span></div><div className="eventList">{perEvent.map(item=><button className="eventRow" key={item.name} onClick={()=>setEventName(item.name)}><span className="eventBadge"><TrendingUp size={17}/></span><span className="eventText"><b>{item.name}</b><small>{item.tickets} تذكرة</small></span><strong>{money(item.sales)}</strong><ArrowUpRight size={16}/></button>)}<div className="eventTotal"><b>الإجمالي</b><strong>{money(total)}</strong></div></div></section>}
+    {perEvent.length>0&&<section className="section"><div className="sectionHead"><h2>الإيرادات حسب الفعالية</h2><span>{confirmed.reduce((t,row)=>t+Number(row.count||0),0)} تذكرة</span></div><div className="eventList">{perEvent.map(item=><button className="eventRow" key={item.name} onClick={()=>setEventName(item.name)}><span className="eventBadge"><TrendingUp size={17}/></span><span className="eventText"><b>{item.name}</b><small>{item.tickets} تذكرة{item.percent===null?"":" · نسبة المنصة "+item.percent+"٪"}{item.net===null?"":" · الصافي "+money(item.net)}</small></span><strong>{money(item.sales)}</strong><ArrowUpRight size={16}/></button>)}<div className="eventTotal"><b>الإجمالي</b><strong>{money(total)}</strong></div></div></section>}
     {list.length>0&&<section className="section"><div className="sectionHead"><h2>آخر الحجوزات المؤكدة</h2><span>الأحدث</span></div><div className="bookingList">{list.map(b=><article className="booking" key={b.id}><div><b>{b.id}</b><small>{b.ticket} · {b.event} · {b.category} × {b.count}</small></div><strong>{money(b.amount)}</strong><time>{b.bookedAt}</time></article>)}</div></section>}
    </>}
    <p className="note">كل الأرقام هنا محسوبة من الحجوزات المخزّنة في قاعدة البيانات لهذه الفترة. ما في نسب عمولة أو أرقام مقدّرة.</p>

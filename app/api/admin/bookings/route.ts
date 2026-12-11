@@ -27,7 +27,7 @@ export async function GET() {
     const supabase = getAdminSupabase();
     const { data, error } = await supabase
       .from("bookings")
-      .select("id, booking_no, quantity, total, status, created_at, user_email, user_name, phone, receipt_url, events(title), ticket_tiers(name), payment_methods(bank, beneficiary, account)")
+      .select("id, booking_no, quantity, total, status, created_at, user_email, user_name, phone, receipt_url, events(title, platform_percent), ticket_tiers(name), payment_methods(bank, beneficiary, account)")
       .order("created_at", { ascending: false });
     if (error) throw error;
 
@@ -54,6 +54,7 @@ export async function GET() {
         id: row.booking_no || row.id,
         ticket: row.booking_no || row.id.slice(0, 8),
         event: (row.events as { title?: string } | null)?.title || "فعالية محذوفة",
+        eventPercent: (() => { const percent = (row.events as { platform_percent?: number | string | null } | null)?.platform_percent; return percent === null || percent === undefined ? null : Number(percent); })(),
         category: (row.ticket_tiers as { name?: string } | null)?.name || "تذكرة",
         count: row.quantity,
         amount: row.total,
