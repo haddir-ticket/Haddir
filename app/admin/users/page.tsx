@@ -263,6 +263,8 @@ function UsersTable() {
 function RoleModal({ user, actorRole, onClose, onSaved }: { user: UserRow; actorRole: UserRole; onClose: () => void; onSaved: (message: string) => Promise<void> }) {
   const [role, setRole] = useState<UserRole>(user.role);
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsError, setEventsError] = useState("");
   const [eventQuery, setEventQuery] = useState("");
   const [eventId, setEventId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -270,14 +272,23 @@ function RoleModal({ user, actorRole, onClose, onSaved }: { user: UserRow; actor
 
   const needsEvent = NEEDS_EVENT.includes(role);
 
-  useEffect(() => {
-    let live = true;
-    fetch("/api/admin/assignments", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { events?: EventRow[] } | null) => { if (live && data?.events) setEvents(data.events); })
-      .catch(() => undefined);
-    return () => { live = false; };
+  const loadEvents = useCallback(async () => {
+    setEventsLoading(true);
+    setEventsError("");
+    try {
+      const response = await fetch("/api/admin/assignments", { cache: "no-store" });
+      if (!response.ok) throw new Error(response.status === 403 ? "ما عندك صلاحية" : "تعذّر تحميل الفعاليات");
+      const data = (await response.json()) as { events?: EventRow[] };
+      setEvents(data.events ?? []);
+    } catch (caught) {
+      setEvents([]);
+      setEventsError(caught instanceof Error ? caught.message : "تعذّر تحميل الفعاليات");
+    } finally {
+      setEventsLoading(false);
+    }
   }, []);
+
+  useEffect(() => { void loadEvents(); }, [loadEvents]);
 
   const matches = useMemo(() => {
     const query = eventQuery.trim().toLowerCase();
@@ -331,11 +342,20 @@ function RoleModal({ user, actorRole, onClose, onSaved }: { user: UserRow; actor
               <input value={eventQuery} onChange={(event) => setEventQuery(event.target.value)} placeholder="ابحث باسم الفعالية" aria-label="بحث الفعاليات" />
             </label>
             <div className="events">
-              {matches.length ? matches.map((event) => (
+              {eventsLoading ? (
+                <p className="muted">جارٍ تحميل الفعاليات…</p>
+              ) : eventsError ? (
+                <p className="muted">
+                  {eventsError}{" "}
+                  <button type="button" className="cancel" style={{ minWidth: 0, height: 34, padding: "0 11px", fontSize: 11, marginInlineStart: 8 }} onClick={() => void loadEvents()}>إعادة المحاولة</button>
+                </p>
+              ) : matches.length ? matches.map((event) => (
                 <button type="button" key={event.id} className={eventId === event.id ? "eventRow on" : "eventRow"} onClick={() => setEventId(event.id)}>
                   <span>{event.title}</span><small>{event.date}</small>
                 </button>
-              )) : <p className="muted">ما في فعالية مطابقة.</p>}
+              )) : (
+                <p className="muted">{eventQuery.trim() ? `ما في فعالية مطابقة لـ«${eventQuery.trim()}».` : "ما في فعاليات في الموقع بعد."}</p>
+              )}
             </div>
           </div>
         ) : (

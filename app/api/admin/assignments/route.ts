@@ -31,7 +31,7 @@ export async function GET() {
     const [eventsResult, organizersResult, assignmentsResult] = await Promise.all([
       supabase.from("events").select("id, title, start_date, city, venue").order("start_date", { ascending: false }).limit(500),
       supabase.from("profiles").select("user_id, role, full_name").in("role", ASSIGNABLE_ROLES).order("user_id", { ascending: true }).limit(1000),
-      supabase.from("organizer_events").select("id, event_id, organizer_email, created_at").order("created_at", { ascending: false }),
+      supabase.from("event_assignments").select("id, event_id, member_email, created_at").order("created_at", { ascending: false }),
     ]);
     if (eventsResult.error) throw eventsResult.error;
     if (organizersResult.error) throw organizersResult.error;
@@ -54,7 +54,7 @@ export async function GET() {
 
     const assignments = (assignmentsResult.data ?? []).map((row) => {
       const eventId = String(row.event_id);
-      const email = String(row.organizer_email ?? "").trim().toLowerCase();
+      const email = String(row.member_email ?? "").trim().toLowerCase();
       return {
         id: String(row.id),
         eventId,
