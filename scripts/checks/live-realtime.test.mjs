@@ -138,3 +138,33 @@ test("the payment confirmation is shown when a ticket appears while the page is 
   const tickets = read("app/tickets/page.tsx");
   assert.match(tickets, /تم تأكيد دفعك، تذكرتك جاهزة/, "the message the buyer should see");
 });
+
+test("the favourites answer is never stored by a browser or a shared cache", () => {
+  const source = read("app/api/favorites/route.ts");
+  assert.match(source, /"Cache-Control": "no-store"/, "the header is declared once");
+  assert.match(source, /export const dynamic = "force-dynamic"/, "the route is dynamic");
+  const bare = source.match(/return NextResponse\.json\(/g) ?? [];
+  assert.equal(bare.length, 0, "every response goes through the helper that adds no-store");
+  const wrapped = source.match(/return json\(/g) ?? [];
+  assert.ok(wrapped.length >= 10, `all ${wrapped.length} responses use it`);
+});
+
+test("the booking status answer is the caller's own and never cached", () => {
+  const source = read("app/api/bookings/status/route.ts");
+  assert.match(source, /\.ilike\("user_email", email\)/, "scoped to the signed-in email");
+  assert.match(source, /\.eq\("booking_no", bookingNo\)/, "one booking, looked up by number");
+  assert.match(source, /"Cache-Control": "no-store"/, "no-store on the answer");
+  assert.match(source, /export const dynamic = "force-dynamic"/, "the route is dynamic");
+});
+
+test("a stored waiting-for-approval notice is checked before it is shown", () => {
+  const notice = read("app/notifications/pending-booking-notice.ts");
+  assert.match(notice, /bookingNo\?: string/, "the notice carries the booking it belongs to");
+  assert.match(notice, /export function clearPendingBookingNotice/, "and can be cleared");
+  const page = read("app/notifications/page.tsx");
+  assert.match(page, /\/api\/bookings\/status\?bookingNo=/, "the page asks the server first");
+  assert.match(page, /payload\?\.status === "pending"/, "it only shows what is still pending");
+  assert.match(page, /if \(!item\.bookingNo\) \{ clearPendingBookingNotice/, "an unverifiable notice is dropped, not shown");
+  const pay = read("app/events/[id]/pay/PayView.tsx");
+  assert.match(pay, /savePendingBookingNotice\(event\.title, count, bookingNo/, "the booking number is saved with it");
+});

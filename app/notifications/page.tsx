@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock, ClipboardList } from "lucide-react";
-import { readPendingBookingNotices, setPendingBookingNoticeRead } from "./pending-booking-notice";
+import { clearPendingBookingNotice, readPendingBookingNotices, setPendingBookingNoticeRead } from "./pending-booking-notice";
 import { applyUpdate, pageBuildId } from "@/lib/apply-update";
 import PushSubscribe from "@/components/PushSubscribe";
 import styles from "./notifications.module.css";
@@ -61,12 +61,30 @@ export default function NotificationsPage() {
   const unreadCount = notices.filter((notice) => notice.unread).length;
   const visibleNotices = useMemo(() => notices.filter((notice) => tab === "unread" ? notice.unread : !notice.unread), [notices, tab]);
 
+  // A stored «waiting for approval» card is only true while the booking is still
+  // pending, so ask the server first and drop anything that moved on. A notice
+  // saved before booking numbers were stored cannot be checked, so it is dropped
+  // too rather than shown on trust.
   useEffect(() => {
-    const saved = readPendingBookingNotices();
-    if (saved.length) {
-      const pending: Notice[] = saved.map((item) => ({ id: item.id, kind: "pending", title: item.title, body: item.body, status: item.status, ageMinutes: 0, unread: item.unread, createdAt: item.time }));
-      setNotices((current) => [...pending, ...current.filter((notice) => !pending.some((item) => item.id === notice.id))]);
-    }
+    let live = true;
+    void (async () => {
+      const saved = readPendingBookingNotices();
+      if (!saved.length) return;
+      const stillPending: Notice[] = [];
+      for (const item of saved) {
+        if (!item.bookingNo) { clearPendingBookingNotice(item.id); continue; }
+        const response = await fetch(`/api/bookings/status?bookingNo=${encodeURIComponent(item.bookingNo)}`, { cache: "no-store" }).catch(() => null);
+        const payload = response && response.ok ? await response.json().catch(() => null) : null;
+        if (payload?.status === "pending") {
+          stillPending.push({ id: item.id, kind: "pending", title: item.title, body: item.body, status: item.status, ageMinutes: 0, unread: item.unread, createdAt: item.time });
+        } else {
+          clearPendingBookingNotice(item.id);
+        }
+      }
+      if (!live || !stillPending.length) return;
+      setNotices((current) => [...stillPending, ...current.filter((notice) => !stillPending.some((item) => item.id === notice.id))]);
+    })();
+    return () => { live = false; };
   }, []);
 
   const signedInEmail = session?.user?.email ?? "";
