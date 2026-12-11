@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
@@ -87,6 +89,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "جمهور غير معروف" }, { status: 400 });
   }
 
+  // The id is made here, not by the table, because the bell rows carry it in
+  // their dedupe key before the history row exists.
+  const broadcastId = randomUUID();
+
   try {
     const supabase = getAdminSupabase();
 
@@ -109,26 +115,9 @@ export async function POST(request: Request) {
     const intended = recipients.length;
     if (!intended) return NextResponse.json({ error: "ما في مستقبلين في هذا الجمهور" }, { status: 400 });
 
-    const { data: created, error: createError } = await supabase
-      .from("broadcasts")
-      .insert({
-        title,
-        body: message,
-        audience,
-        audience_label: audienceLabel(audience),
-        sent_by: sender,
-        intended_count: intended,
-        landed_count: 0,
-      })
-      .select("id")
-      .single();
-    if (createError || !created) throw createError ?? new Error("broadcast row");
-
-    const broadcastId = String(created.id);
-    let landed = 0;
-
     // Batched so a large audience cannot time out. dedupe_key makes each row
     // unique per broadcast, so a retry of the same send cannot double it.
+    let landed = 0;
     for (let i = 0; i < recipients.length; i += BATCH) {
       const chunk = recipients.slice(i, i + BATCH).map((email) => ({
         user_email: email,
@@ -145,10 +134,45 @@ export async function POST(request: Request) {
       landed += (inserted ?? []).length;
     }
 
-    await supabase.from("broadcasts").update({ landed_count: landed }).eq("id", broadcastId);
+    // The record of the send is written last, once every bell row is in place,
+    // so a failed fan-out cannot leave a history row behind claiming a send that
+    // never happened. Both counts are known by now, so there is no second write.
+    const { error: createError } = await supabase.from("broadcasts").insert({
+      id: broadcastId,
+      title,
+      body: message,
+      audience,
+      audience_label: audienceLabel(audience),
+      sent_by: sender,
+      intended_count: intended,
+      landed_count: landed,
+    });
+    if (createError) throw createError;
 
     return NextResponse.json({ id: broadcastId, intended, landed });
   } catch {
+    await discard(broadcastId);
     return NextResponse.json({ error: "تعذر إرسال الإشعار" }, { status: 500 });
+  }
+}
+
+/**
+ * Undo a failed send: the bell rows this attempt wrote, then its history row if
+ * the last step managed to write one. Both deletes are scoped to this attempt's
+ * id, and neither is allowed to throw into the response.
+ */
+async function discard(broadcastId: string): Promise<void> {
+  try {
+    await getAdminSupabase()
+      .from("notifications")
+      .delete()
+      .like("dedupe_key", `broadcast:${broadcastId}:%`);
+  } catch {
+    /* the history row still has to go */
+  }
+  try {
+    await getAdminSupabase().from("broadcasts").delete().eq("id", broadcastId);
+  } catch {
+    /* the caller already answers with the failure */
   }
 }
