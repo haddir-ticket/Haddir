@@ -64,7 +64,7 @@
 .bottom.navFavorites::before{transform:translateX(-200%)}
 .bottom a{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:13px 4px;background:transparent;color:var(--navy);font-size:11px;font-weight:500;transition:none}
 :root[data-theme="dark"] .bottom a{color:var(--white)}
-:root[data-theme="dark"] .bottom .activeNav{color:var(--navy)}
+:root[data-theme="dark"] .bottom .activeNav{color:var(--on-lime)}
 .bottom .activeNav{background:transparent;color:var(--navy);font-weight:800}
 .bottom a svg{width:18px;height:18px;flex:0 0 18px;color:currentColor;stroke-width:2}
 .bottom a span{display:block;flex:0 0 auto;width:0;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transform:translateX(4px);transition:width 250ms ease,max-width 250ms ease,opacity 250ms ease,transform 250ms ease}
