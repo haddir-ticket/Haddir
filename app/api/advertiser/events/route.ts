@@ -66,7 +66,7 @@ export async function GET() {
 
     const { data: eventRows, error: eventsError } = await supabase
       .from("events")
-      .select("id, title, start_date, end_date, is_ongoing, city, venue")
+      .select("id, title, start_date, end_date, is_ongoing, city, venue, platform_percent")
       .order("start_date", { ascending: false })
       .limit(200);
     if (eventsError) throw eventsError;
@@ -149,6 +149,10 @@ export async function GET() {
         }
       }
 
+      const rate = event.platform_percent === null || event.platform_percent === undefined ? null : Number(event.platform_percent);
+      const share = rate === null ? null : Math.round(sales * rate) / 100;
+      const net = share === null ? null : sales - share;
+
       return {
         id: eventId,
         name: String(event.title ?? "فعالية"),
@@ -163,6 +167,9 @@ export async function GET() {
         issued,
         entered,
         sales,
+        platformPercent: rate,
+        platformShare: share,
+        net,
         pendingValue,
         categories: tiers,
       };

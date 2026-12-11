@@ -20,9 +20,10 @@ export default function OwnerEventPage(){
   const e=event,t=totals(e),attendance=t.sold?Math.round(t.entered/t.sold*100):0;
   const cards:[string,string,string][]=[
     ["إجمالي المبيعات",money(t.sales),"مجموع الحجوزات المعتمدة"],
+    ["نسبة المنصة",t.platformShare===null?"غير محددة":money(t.platformShare),t.platformPercent===null?"لم تُحدد النسبة لهذه الفعالية":`${t.platformPercent}٪ من المبيعات المعتمدة`],
+    ["صافي الفعالية",t.net===null?"غير محدد":money(t.net),"المبيعات ناقص نسبة المنصة"],
     ["تذاكر صادرة",t.issued.toLocaleString("en-US"),"تُنشأ عند اعتماد الحجز"],
     ["تذاكر دخلت فعلاً",t.entered.toLocaleString("en-US"),"من مسح البوابة"],
-    ["آخر حجز مسجّل",e.updatedAt||"—","وقت وصول آخر حجز"],
   ];
   return <main className={s.page} dir="rtl">
     <header className={s.header}><button className={s.back} onClick={()=>r.push("/advertiser")} aria-label="رجوع"><ArrowRight/></button><div className={s.title}><h1>{e.name}</h1><p><CalendarDays/>{e.date}</p></div><BackToSite /></header>
@@ -44,7 +45,7 @@ export default function OwnerEventPage(){
     <section className={s.calc}>
       <h2>من أين تأتي الأرقام</h2>
       <p>المبيعات هي مجموع قيمة الحجوزات المعتمدة فقط. التذاكر الصادرة تُنشأ عند اعتماد الحجز، والداخلة فعلاً هي التي مسحها البوابة (وقت الاستخدام محفوظ لكل تذكرة). حجوزات قيد المراجعة غير محتسبة في المبيعات، وقيمتها الحالية {money(t.pendingValue)}.</p>
-      <p>غير معروض في هذه اللوحة: نسبة المنصة (10٪) وصافي الفعالية، لأن قاعدة البيانات لا تحتوي أي نسبة اتفاق أو عقد، وأي رقم فيهما سيكون تخميناً.</p>
+      <p>نسبة المنصة تُدخلها الإدارة لكل فعالية، وتُحسب من المبيعات المعتمدة فقط: {t.platformPercent===null?"لم تُحدد النسبة لهذه الفعالية بعد":"النسبة "+t.platformPercent+"٪"}. صافي الفعالية هو المبيعات ناقص نسبة المنصة. آخر حجز مسجّل: {e.updatedAt||"—"}.</p>
     </section>
     <button className={s.report} onClick={()=>r.push("/advertiser/"+e.id+"/report")}><Download/>تحميل التقرير PDF</button>
   </main>}

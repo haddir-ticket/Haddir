@@ -3,7 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-export type EventItem = { id: number | string; title: string; category: string; date: string; time: string; place: string; price: string; image?: string; paymentMethods: { id: string; bank: string; beneficiary: string; account: string }[]; city: string; venue: string; mapUrl?: string; startDate: string; endDate?: string; startTime: string; endTime?: string; isOngoing: boolean; about: string; ticketTiers: { id: string; name: string; price: number; count?: number; remaining?: number }[]; featured: boolean };
+export type EventItem = { id: number | string; title: string; category: string; date: string; time: string; place: string; price: string; image?: string; paymentMethods: { id: string; bank: string; beneficiary: string; account: string }[]; city: string; venue: string; mapUrl?: string; startDate: string; endDate?: string; startTime: string; endTime?: string; isOngoing: boolean; about: string; ticketTiers: { id: string; name: string; price: number; count?: number; remaining?: number }[]; featured: boolean; platformPercent?: number | null };
 
 export type SupabaseEventItem = Omit<EventItem, "id"> & { id: string };
 export type EventDraft = Omit<EventItem, "id">;
@@ -23,6 +23,7 @@ type EventRow = {
   is_ongoing: boolean;
   about: string | null;
   featured: boolean;
+  platform_percent: number | string | null;
   ticket_tiers: { id: string; name: string; price: number | string; ticket_count: number | null; position: number }[] | null;
   payment_methods: { id: string; bank: string; beneficiary: string; account: string; position: number }[] | null;
 };
@@ -123,6 +124,7 @@ function mapEvent(row: EventRow, taken?: Map<string, number>): SupabaseEventItem
         : Math.max(tier.ticket_count - (taken?.get(tier.id) ?? 0), 0),
     })),
     featured: row.featured,
+    platformPercent: row.platform_percent === null || row.platform_percent === undefined ? null : Number(row.platform_percent),
   };
 }
 
@@ -161,6 +163,7 @@ function eventPayload(draft: EventDraft) {
     start_time: draft.startTime,
     end_time: draft.endTime || null,
     is_ongoing: draft.isOngoing,
+    platform_percent: draft.platformPercent === null || draft.platformPercent === undefined || Number.isNaN(Number(draft.platformPercent)) ? null : Math.min(100, Math.max(0, Number(draft.platformPercent))),
     about: draft.about || null,
     featured: draft.featured,
   };

@@ -23,6 +23,12 @@ export type AdvertiserEvent = {
   entered: number;
   /** قيمة الحجوزات المعتمدة. */
   sales: number;
+  /** نسبة المنصة على هذه الفعالية، null يعني غير محددة. */
+  platformPercent: number | null;
+  /** مبيعات معتمدة × النسبة. */
+  platformShare: number | null;
+  /** المبيعات ناقص نسبة المنصة. */
+  net: number | null;
   /** قيمة الحجوزات قيد المراجعة، غير محتسبة في المبيعات. */
   pendingValue: number;
   categories: Category[];
@@ -35,7 +41,7 @@ export const money = (n: number) => new Intl.NumberFormat("en-US", { maximumFrac
 export function totals(e: AdvertiserEvent) {
   const capacity = e.categories.reduce((sum, c) => sum + (c.available ?? 0), 0);
   const unlimited = e.categories.some((c) => c.available === null);
-  return { sold: e.sold, review: e.review, rejected: e.rejectedPeople, entered: e.entered, issued: e.issued, sales: e.sales, pendingValue: e.pendingValue, capacity, unlimited };
+  return { sold: e.sold, review: e.review, rejected: e.rejectedPeople, entered: e.entered, issued: e.issued, sales: e.sales, platformPercent: e.platformPercent, platformShare: e.platformShare, net: e.net, pendingValue: e.pendingValue, capacity, unlimited };
 }
 
 export async function fetchAdvertiserEvents(): Promise<AdvertiserEvent[]> {
