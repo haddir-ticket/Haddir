@@ -43,13 +43,7 @@ export default function HaddirDrawer() {
   const visibleMenuItems = session?.user ? menuItems : menuItems.filter(({ href }) => href === "/help");
   const workspaceEntry = session?.user ? ROLE_WORKSPACE_ENTRY[session.user.role] : undefined;
   const [drawer, setDrawer] = useState(false);
-  const [installHelp, setInstallHelp] = useState(false);
   const install = useInstallOffer();
-  const installSteps = install.steps === "ios"
-    ? "من سفاري: زر المشاركة ← «إضافة إلى الشاشة الرئيسية»، وبعدها افتح حاضر من الأيقونة."
-    : install.steps === "android"
-      ? "من قائمة المتصفح ← «تثبيت التطبيق» (أو «إضافة إلى الشاشة الرئيسية»)."
-      : "من شريط العنوان اضغط أيقونة التثبيت، أو من القائمة ← «تثبيت التطبيق».";
   const [drawerClosing, setDrawerClosing] = useState(false);
   const drawerTouchStartX = useRef<number | null>(null);
   const drawerCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -119,18 +113,10 @@ export default function HaddirDrawer() {
             type="button"
             className={`${s.drawerLink} ${s.drawerItem}`}
             style={{ "--stagger": "0ms" } as React.CSSProperties}
-            onClick={() => {
-              if (install.canPrompt) {
-                closeDrawer();
-                void install.install();
-                return;
-              }
-              setInstallHelp((open) => !open);
-            }}
-            aria-expanded={install.canPrompt ? undefined : installHelp}          >
-            <Download />ثبّت التطبيق{!install.canPrompt && <ChevronLeft className={s.linkArrow} />}
+            onClick={() => { closeDrawer(); void install.install(); }}
+          >
+            <Download />ثبّت التطبيق
           </button>
-          {installHelp && !install.canPrompt && <p className={s.drawerInstallHelp}>{installSteps}</p>}
         </div>}
         <div className={s.drawerGroup}>
           {visibleMenuItems.map(({ label, icon: Icon, href }, i) => <button className={`${s.drawerLink} ${s.drawerItem}`} style={{ "--stagger": `${i * 40}ms` } as React.CSSProperties} key={label} onClick={href ? () => { closeDrawer(); startNavigation(); router.push(href); } : undefined}><Icon />{label}<ChevronLeft className={s.linkArrow} /></button>)}
