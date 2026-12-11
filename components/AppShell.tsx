@@ -195,7 +195,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </span>
         </button></div>
-      </> : <h1>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1>}
+      </> : <span className={styles.titleCapsule}><h1 className={styles.titleText}>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1></span>}
     </header>}
     <div>{children}</div>
     {session?.user && (pathname === "/" || pathname === "/tickets" || pathname === "/favorites") && <nav ref={bottomNavRef} dir="rtl" className={`${styles.bottom} ${pathname.startsWith("/tickets") ? styles.navTickets : pathname.startsWith("/favorites") ? styles.navFavorites : ""} ${capsuleDragging ? styles.bottomDragging : ""} ${visible && !overlayOpen ? "" : styles.bottomHidden}`} aria-label="التنقل الرئيسي" onPointerDown={onBottomPointerDown} onPointerMove={onBottomPointerMove} onPointerUp={onBottomPointerUp} onPointerCancel={onBottomPointerCancel} onClickCapture={onBottomClickCapture}>

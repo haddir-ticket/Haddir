@@ -106,3 +106,8 @@
 .header::after{background:linear-gradient(to bottom,color-mix(in srgb,var(--page-bg) 96%,var(--transparent)) 0%,color-mix(in srgb,var(--page-bg) 88%,var(--transparent)) 25%,color-mix(in srgb,var(--page-bg) 62%,var(--transparent)) 50%,color-mix(in srgb,var(--page-bg) 28%,var(--transparent)) 75%,var(--transparent) 100%)}
 .headerScrolled::before,.headerScrolled::after{opacity:1}
 @media(prefers-reduced-motion:reduce){.header::before,.header::after{transition:none}}
+
+/* The title-only routes (tickets, favorites) carry the same floating capsule as
+   the home header, so they keep a surface under the title once the bar is gone. */
+.titleCapsule{grid-column:1/-1;justify-self:center;display:flex;align-items:center;height:44px;max-width:calc(100vw - 32px);padding:0 18px;border-radius:999px;background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.titleText{width:auto;margin:0;font-size:16px;font-weight:700;text-align:center;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
