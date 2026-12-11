@@ -4,10 +4,11 @@ import { useResource, type ResourceStatus } from "@/lib/use-resource";
 import ScreenState, { InlineState } from "@/components/ScreenState";
 import DashboardHeader, { useDashboardIdentity } from "@/components/DashboardHeader";
 import { money } from "@/lib/format";
-import { ROLE_LABELS } from "@/lib/roles";
+import { ROLE_LABELS, roleHome } from "@/lib/roles";
 import BroadcastComposer from "@/components/admin/BroadcastComposer";
 import { useEffect, useMemo, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import {
   LayoutDashboard, Users, CalendarDays, GitBranch,
   ClipboardList, Wallet, Bell, Settings, History, ShieldCheck, LogOut,
@@ -47,6 +48,16 @@ export default function AdminPage() {
       });
     return () => { current = false; };
   }, [status]);
+
+  // A role that cannot use the dashboard is sent to its own screen instead of
+  // being left on the message. The message stays when there is nowhere to go.
+  const router = useRouter();
+  const destination = roleHome(role);
+  const moving = status === "authenticated" && permission === "denied" && Boolean(destination) && destination !== "/admin";
+
+  useEffect(() => {
+    if (moving && destination) router.replace(destination);
+  }, [moving, destination, router]);
 
 
   const eventsResource = useResource<{ startDate?: string }[]>("admin-events", async () => {
@@ -102,6 +113,9 @@ export default function AdminPage() {
 
   if (status === "loading" || (status === "authenticated" && permission === "checking")) {
     return <div className="adminPage" dir="rtl"><ScreenState status="loading" label="جارٍ التحقق من صلاحيتك…" /></div>;
+  }
+  if (moving) {
+    return <main className="adminPage" dir="rtl" style={{ display: "grid", placeItems: "center", minHeight: "100vh", color: "var(--text-muted)" }}><p>جارٍ تحويلك إلى صفحتك…</p></main>;
   }
   if (status !== "authenticated" || permission !== "allowed") {
     return <main className="adminPage deniedScreen" dir="rtl"><DashboardHeader title="لوحة الإدارة" /><section className="placeholder deniedCard"><p>ما عندك صلاحية</p><div className="deniedActions"><button type="button" className="logout" onClick={() => signOut()}><LogOut size={18} />تسجيل الخروج</button></div></section><style jsx>{`.deniedScreen{display:flex;flex-direction:column;min-height:100vh;box-sizing:border-box}.deniedScreen .topbar{height:76px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--border-subtle);background:var(--surface)}.deniedScreen .topTitle{font-size:18px;font-weight:700;margin:0;flex:1}.deniedScreen .brandMark{width:38px;height:38px;border-radius:13px;background:var(--gradient-brand);color:white;display:grid;place-items:center;font-weight:900;font-size:19px}.deniedCard{width:min(100% - 40px,420px);margin:auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}.placeholder{padding:28px;border:1px solid var(--border-subtle);border-radius:22px;background:var(--surface);box-shadow:var(--glass-shadow)}.deniedCard p{margin:0;font-size:16px}.deniedActions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;width:100%}.logout{display:flex;align-items:center;gap:10px;height:44px;border:0;border-radius:14px;background:var(--favorite-red-soft-7);color:var(--favorite-red);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.backToSite{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;margin-bottom:8px;border:1px solid var(--border-subtle);border-radius:14px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:13px;font-weight:700;text-decoration:none}.deniedActions .logout{width:auto;padding:0 16px}.activityMore{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--blue-bright);font-size:12px;font-weight:700;text-decoration:none}.deniedActions .activityMore{min-height:44px;padding:0 12px;margin:0}`}</style></main>;

@@ -40,12 +40,17 @@ type NavItem = {
  * The dashboard menu, in the owner's order. Settings, the audit log and the
  * security page still open on «قيد التجهيز»; they stay in the menu as they are
  * today until they are built.
+ *
+ * The roles on an item are the roles that can actually open it. An event
+ * supervisor reviews bookings and nothing else, so the gate is not theirs: the
+ * scanner page refuses them, and a menu entry that lands on «ما عندك صلاحية» is
+ * worse than no entry at all.
  */
 const NAV_ITEMS: NavItem[] = [
   { id: "home", label: "الرئيسية", href: "/admin", icon: LayoutDashboard, roles: ["owner", "admin_supervisor"] },
   { id: "events", label: "الفعاليات", href: "/admin/events", icon: CalendarDays, roles: ["owner", "admin_supervisor"] },
   { id: "bookings", label: "الحجوزات", href: "/admin/bookings", icon: ClipboardList, roles: ["owner", "admin_supervisor", "event_supervisor"], badge: "pending" },
-  { id: "gate", label: "مسح التذاكر", href: "/role/organizer", icon: ScanLine, roles: ["owner", "admin_supervisor", "event_supervisor"] },
+  { id: "gate", label: "مسح التذاكر", href: "/role/organizer", icon: ScanLine, roles: ["owner", "admin_supervisor"] },
   { id: "finance", label: "المالية", href: "/admin/finance", icon: Wallet, roles: ["owner", "admin_supervisor"] },
   { id: "users", label: "المستخدمون والأدوار", href: "/admin/users", icon: Users, roles: ["owner", "admin_supervisor"] },
   { id: "assignment", label: "الإسناد", href: "/admin/assignment", icon: GitBranch, roles: ["owner", "admin_supervisor"] },
