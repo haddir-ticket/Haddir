@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/700.css";
@@ -27,19 +27,38 @@ export const metadata: Metadata = {
   },
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
-  manifest: "/manifest.webmanifest",
   applicationName: "حاضر",
-  appleWebApp: {
-    capable: true,
-    title: "حاضر",
-    statusBarStyle: "default",
-  },
   icons: {
     icon: [{ url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#DEE0ED" },
+    { media: "(prefers-color-scheme: dark)", color: "#252943" },
+  ],
+};
+
+/**
+ * These tags are written straight into the head rather than through the metadata
+ * API. This route streams, so metadata resolves after the head has been flushed
+ * and lands at the top of the body, where Chrome does not look for the manifest.
+ * A manifest link outside the head means no manifest, which means no install.
+ */
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="ar" dir="rtl"><head><meta name="haddir-build" content={buildId()} /><meta name="theme-color" content="#DEE0ED" media="(prefers-color-scheme: light)" /><meta name="theme-color" content="#252943" media="(prefers-color-scheme: dark)" /></head><body><AuthSessionProvider><AppShell>{children}</AppShell></AuthSessionProvider></body></html>;
+  return (
+    <html lang="ar" dir="rtl">
+      <head>
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" sizes="180x180" type="image/png" />
+        <meta name="haddir-build" content={buildId()} />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="حاضر" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+      </head>
+      <body><AuthSessionProvider><AppShell>{children}</AppShell></AuthSessionProvider></body>
+    </html>
+  );
 }
