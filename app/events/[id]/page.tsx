@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { listEvents } from "@/lib/events";
 import JsonLd from "@/components/JsonLd";
-import { eventImageUrl, eventJsonLd, OG_IMAGE } from "@/lib/seo";
+import { eventImageUrl, eventJsonLd } from "@/lib/seo";
 import EventDetailView from "./EventDetailView";
 export const dynamic = "force-dynamic";
 
@@ -40,14 +40,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   ]
     .filter(Boolean)
     .join(". ");
-  const image = eventImageUrl(event.image);
   const canonical = SITE + "/events/" + event.id;
   const shareTitle = `${event.title} في ${event.city} — تذاكر وأسعار`;
-  // The event's own picture is the card. When an event has none, the site card
-  // stands in, because a card with no image collapses to a text link.
-  const shareImage = image
-    ? [{ url: image, alt: event.title }]
-    : [{ url: OG_IMAGE.url, width: OG_IMAGE.width, height: OG_IMAGE.height, alt: OG_IMAGE.alt }];
   return {
     // The layout template appends " | حاضر".
     title: shareTitle,
@@ -60,13 +54,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       url: canonical,
       siteName: "حاضر",
       locale: "ar_SD",
-      images: shareImage,
     },
     twitter: {
       card: "summary_large_image",
       title: shareTitle,
       description,
-      images: shareImage.map((item) => item.url),
     },
   };
 }
