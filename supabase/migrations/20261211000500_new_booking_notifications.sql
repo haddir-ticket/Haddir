@@ -109,6 +109,74 @@ create trigger bookings_notify_new
   after insert on public.bookings
   for each row execute function public.notify_new_booking();
 
+
+-- 3. Someone added to an event later is added to help, so they must see the
+--    bookings that are already there, not only the next one. When a row lands in
+--    event_assignments for a supervisor role, that member gets a new_booking row
+--    for the event's existing bookings. Capped at the 200 most recent bookings of
+--    that event, so one assignment on a huge event cannot insert thousands of rows.
+create or replace function public.notify_new_assignment()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_email text;
+  v_role text;
+  r record;
+begin
+  begin
+    v_email := lower(coalesce(new.member_email, ''));
+    if v_email = '' then
+      return new;
+    end if;
+
+    select p.role into v_role from public.profiles p where lower(p.user_id) = v_email limit 1;
+    if v_role is null or v_role not in ('event_supervisor', 'admin_supervisor') then
+      return new;
+    end if;
+
+    for r in
+      select b.id, b.booking_no, b.quantity, b.total, b.user_name, b.user_email,
+             e.title as event_title, tt.name as tier_name
+      from public.bookings b
+      left join public.events e on e.id = b.event_id
+      left join public.ticket_tiers tt on tt.id = b.tier_id
+      where b.event_id = new.event_id
+      order by b.created_at desc nulls last
+      limit 200
+    loop
+      insert into public.notifications (user_email, booking_id, kind, title, body, ticket_no)
+      values (
+        v_email, r.id, 'new_booking', 'حجز جديد بانتظار المراجعة',
+        format(
+          'الفعالية: %s • الحجز: %s • الفئة: %s • العدد: %s • المبلغ: %s ج.س • العميل: %s',
+          coalesce(r.event_title, 'فعالية'),
+          coalesce(r.booking_no, left(r.id::text, 8)),
+          coalesce(r.tier_name, 'تذكرة'),
+          r.quantity, coalesce(r.total, 0),
+          coalesce(nullif(btrim(r.user_name), ''), nullif(btrim(r.user_email), ''), 'عميل')
+        ),
+        null
+      )
+      on conflict (booking_id, kind, user_email) do nothing;
+    end loop;
+  exception
+    when others then
+      null;
+  end;
+
+  return new;
+end $$;
+
+revoke all on function public.notify_new_assignment() from public, anon, authenticated;
+
+drop trigger if exists event_assignments_notify on public.event_assignments;
+create trigger event_assignments_notify
+  after insert on public.event_assignments
+  for each row execute function public.notify_new_assignment();
+
 -- Verification (should return one row per recipient of that booking):
 --   select user_email, kind, title from public.notifications
 --   where kind = 'new_booking' order by created_at desc limit 20;
