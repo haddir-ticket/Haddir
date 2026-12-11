@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
-import webpush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 
 import { VAPID_PUBLIC_KEY } from "@/lib/push-config";
 
@@ -37,7 +37,7 @@ export async function sendPushToEmails(emails: string[], payload: PushPayload): 
   if (!supabase) return { sent: 0, removed: 0, skipped: true };
 
   try {
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT?.trim() || "https://haddir.net", VAPID_PUBLIC_KEY, privateKey);
+    setVapidDetails(process.env.VAPID_SUBJECT?.trim() || "https://haddir.net", VAPID_PUBLIC_KEY, privateKey);
   } catch {
     return { sent: 0, removed: 0, skipped: true };
   }
@@ -61,7 +61,7 @@ export async function sendPushToEmails(emails: string[], payload: PushPayload): 
     const chunk = rows.slice(i, i + SEND_BATCH);
     await Promise.all(chunk.map(async (row) => {
       try {
-        await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, body, { TTL: TTL_SECONDS });
+        await sendNotification({ endpoint: row.endpoint, keys: { p256dh: row.p256dh, auth: row.auth } }, body, { TTL: TTL_SECONDS });
         sent += 1;
       } catch (error) {
         // 404 and 410 mean the browser threw the subscription away: drop the row
