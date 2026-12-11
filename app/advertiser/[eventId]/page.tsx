@@ -4,6 +4,7 @@ import {ArrowRight,CalendarDays,Download,Info} from "lucide-react";
 import {useParams,useRouter} from "next/navigation";
 import {fetchAdvertiserEvents,money,totals,type AdvertiserEvent} from "../owner-data";
 import s from "./owner-event.module.css";
+import BackToSite from "@/components/BackToSite";
 export default function OwnerEventPage(){
   const p=useParams<{eventId:string}>(),r=useRouter();
   const [event,setEvent]=useState<AdvertiserEvent|null>(null);
@@ -24,7 +25,7 @@ export default function OwnerEventPage(){
     ["آخر حجز مسجّل",e.updatedAt||"—","وقت وصول آخر حجز"],
   ];
   return <main className={s.page} dir="rtl">
-    <header className={s.header}><button className={s.back} onClick={()=>r.push("/advertiser")} aria-label="رجوع"><ArrowRight/></button><div className={s.title}><h1>{e.name}</h1><p><CalendarDays/>{e.date}</p></div></header>
+    <header className={s.header}><button className={s.back} onClick={()=>r.push("/advertiser")} aria-label="رجوع"><ArrowRight/></button><div className={s.title}><h1>{e.name}</h1><p><CalendarDays/>{e.date}</p></div><BackToSite /></header>
     <section className={s.summary}>{cards.map((c,i)=><article key={c[0]} className={s.card+(i===0?" "+s.net:"")}><span>{c[0]}</span><b>{c[1]}</b><small>{c[2]}</small></article>)}</section>
     <section className={s.section}>
       <div className={s.heading}><h2>التذاكر حسب الحالة</h2><small>{attendance}٪ حضور من المعتمد</small></div>

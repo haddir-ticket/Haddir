@@ -28,7 +28,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const [coinFlipping, setCoinFlipping] = useState(false);
   const [coinFlipFromDark, setCoinFlipFromDark] = useState(false);
-  const [unreadNotifications, setUnreadNotifications] = useState(3);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const { bottomNavRef, capsuleDragging, onBottomPointerDown, onBottomPointerMove, onBottomPointerUp, onBottomPointerCancel, onBottomClickCapture } = useCapsuleDrag(styles.activeNav);
 
 
@@ -68,6 +68,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("haddir:unread-notifications", onUnreadCount);
     return () => window.removeEventListener("haddir:unread-notifications", onUnreadCount);
   }, []);
+
+  // The badge counts the same rows the notifications screen lists. It used to
+  // start at a hardcoded 3, so the dot showed even with an empty list.
+  useEffect(() => {
+    if (sessionStatus !== "authenticated") { setUnreadNotifications(0); return; }
+    let live = true;
+    fetch("/api/notifications", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { unread?: boolean }[] | null) => {
+        if (live && Array.isArray(data)) setUnreadNotifications(data.filter((row) => row.unread).length);
+      })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [sessionStatus, pathname]);
 
   useEffect(() => {
     const onDrawerState = (event: Event) => {

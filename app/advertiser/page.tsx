@@ -4,6 +4,7 @@ import {ArrowRight,CalendarDays,ChevronLeft,Info} from "lucide-react";
 import {useRouter} from "next/navigation";
 import {fetchAdvertiserEvents,statusLabels,type AdvertiserEvent} from "./owner-data";
 import s from "./owner.module.css";
+import BackToSite from "@/components/BackToSite";
 export default function OwnerPage(){
   const router=useRouter();
   const [events,setEvents]=useState<AdvertiserEvent[]|null>(null);
@@ -11,7 +12,7 @@ export default function OwnerPage(){
   useEffect(()=>{let live=true;fetchAdvertiserEvents().then(list=>{if(live)setEvents(list);}).catch(e=>{if(live)setError(e instanceof Error?e.message:"تعذّر تحميل فعالياتك");});return()=>{live=false;};},[]);
   useEffect(()=>{if(events&&events.length===1)router.replace("/advertiser/"+events[0].id)},[events,router]);
   return <main className={s.page} dir="rtl">
-    <header className={s.header}><button className={s.back} onClick={()=>router.back()} aria-label="رجوع"><ArrowRight/></button><h1>لوحة المعلن</h1></header>
+    <header className={s.header}><button className={s.back} onClick={()=>router.back()} aria-label="رجوع"><ArrowRight/></button><h1>لوحة المعلن</h1><BackToSite /></header>
     <p className={s.intro}>اختر الفعالية لعرض ملخص المبيعات والحضور.</p>
     <section className={s.section}>
       <div className={s.heading}><h2>الفعاليات المسندة إليك</h2></div>

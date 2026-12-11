@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, ShieldCheck, UserCog, X } from "lucide-react";
 
 import AdminAccessGate from "@/components/AdminAccessGate";
+import BackToSite from "@/components/BackToSite";
 import { ROLE_LABELS, USER_ROLES, canChangeRole, type UserRole } from "@/lib/roles";
 
 type UserRow = { email: string; name: string | null; role: UserRole; phone: string | null; assignedCount: number; assignedEvents: string[] };
@@ -157,6 +158,7 @@ function UsersTable() {
       <header className="top">
         <h1>المستخدمون والأدوار</h1>
         {payload ? <span className="actor"><ShieldCheck size={14} />{ROLE_LABELS[payload.actorRole]}</span> : null}
+        <BackToSite />
       </header>
       <div className="content">
         <div className="toolbar">

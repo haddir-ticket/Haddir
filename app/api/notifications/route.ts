@@ -22,7 +22,7 @@ export async function GET() {
     const { data, error } = await getSupabase()
       .from("notifications")
       .select("id, kind, title, body, ticket_no, read_at, created_at")
-      .eq("user_email", userEmail)
+      .ilike("user_email", userEmail)
       .order("created_at", { ascending: false });
     if (error) throw error;
 
@@ -62,7 +62,7 @@ export async function PATCH(request: Request) {
     const base = supabase
       .from("notifications")
       .update({ read_at: new Date().toISOString() })
-      .eq("user_email", userEmail);
+      .ilike("user_email", userEmail);
     const { error } = body.all === true
       ? await base.is("read_at", null)
       : await base.eq("id", String(body.id ?? ""));
