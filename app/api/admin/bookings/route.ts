@@ -1,5 +1,7 @@
-import { isCurrentUserBookingsReviewer } from "@/lib/admin-authorization";
+import { auth } from "@/auth";
+import { getCurrentUserRole, isCurrentUserBookingsReviewer } from "@/lib/admin-authorization";
 import { sendBookingConfirmation } from "@/lib/email";
+import { canUseDashboard } from "@/lib/roles";
 import { sendPushToEmails } from "@/lib/push";
 import { eventStartMs, signTicketToken, ticketLinkExpiry } from "@/lib/ticket-link";
 import { createClient } from "@supabase/supabase-js";
@@ -16,6 +18,26 @@ function getAdminSupabase() {
   });
 }
 
+/**
+ * The event ids this person may review, or null when their role is not
+ * event-scoped (owner and administrative supervisor review everything).
+ * An empty set means they were assigned nothing, which is not the same as
+ * "everything": the caller must then see no bookings at all.
+ */
+async function assignedEventIds(
+  supabase: ReturnType<typeof getAdminSupabase>,
+  role: Awaited<ReturnType<typeof getCurrentUserRole>>,
+  email: string,
+): Promise<Set<string> | null> {
+  if (canUseDashboard(role)) return null;
+  const { data, error } = await supabase
+    .from("event_assignments")
+    .select("event_id")
+    .eq("member_email", email);
+  if (error) throw error;
+  return new Set((data ?? []).map((row) => String(row.event_id)));
+}
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
     dateStyle: "medium",
@@ -27,11 +49,20 @@ function formatDate(value: string) {
 export async function GET() {
   if (!(await isCurrentUserBookingsReviewer())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
+    const session = await auth();
+    const email = session?.user?.email?.trim().toLowerCase() ?? "";
     const supabase = getAdminSupabase();
-    const { data, error } = await supabase
+    // An event supervisor reviews only the events the dashboard assigned to
+    // them. The owner and the administrative supervisor keep every booking.
+    const assigned = await assignedEventIds(supabase, await getCurrentUserRole(), email);
+    if (assigned && !assigned.size) {
+      return NextResponse.json([], { headers: { "Cache-Control": "no-store" } });
+    }
+    const query = supabase
       .from("bookings")
       .select("id, booking_no, quantity, total, status, created_at, user_email, user_name, phone, receipt_url, events(title, platform_percent), ticket_tiers(name), payment_methods(bank, beneficiary, account)")
       .order("created_at", { ascending: false });
+    const { data, error } = assigned ? await query.in("event_id", [...assigned]) : await query;
     if (error) throw error;
 
     const receiptPaths = Array.from(new Set(
@@ -107,14 +138,33 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid booking status" }, { status: 400 });
   }
   try {
+    const session = await auth();
+    const email = session?.user?.email?.trim().toLowerCase() ?? "";
     const supabase = getAdminSupabase();
+    // Refuse before the SQL function runs: the booking has to belong to an
+    // event this reviewer was assigned. The function refuses the same thing on
+    // its own, so this is the readable error, not the only guard.
+    const assigned = await assignedEventIds(supabase, await getCurrentUserRole(), email);
+    if (assigned) {
+      const { data: target, error: targetError } = await supabase
+        .from("bookings")
+        .select("event_id")
+        .eq("id", id)
+        .maybeSingle();
+      if (targetError) throw targetError;
+      if (!target) return NextResponse.json({ error: "الحجز غير موجود" }, { status: 404 });
+      if (!target.event_id || !assigned.has(String(target.event_id))) {
+        return NextResponse.json({ error: "هذا الحجز تابع لفعالية غير مسندة لك" }, { status: 403 });
+      }
+    }
     // Status, ticket and notification are written in one database transaction,
     // so an approval can no longer land without its ticket.
     if (status === "approved") {
-      const { data, error } = await supabase.rpc("approve_booking", { p_booking_id: id });
+      const { data, error } = await supabase.rpc("approve_booking", { p_booking_id: id, p_reviewer: email });
       if (error) {
         if (error.code === "HDR01") return NextResponse.json({ error: "نفدت تذاكر هذه الفئة" }, { status: 409 });
         if (error.code === "HDR05") return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+        if (error.code === "HDR06") return NextResponse.json({ error: "هذا الحجز تابع لفعالية غير مسندة لك" }, { status: 403 });
         throw error;
       }
       const row = (Array.isArray(data) ? data[0] : data) as { out_booking_id?: string; out_ticket_no?: string } | null;
@@ -169,9 +219,10 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ id: row.out_booking_id, status: "approved", ticketNo: row.out_ticket_no ?? null });
     }
 
-    const { data, error } = await supabase.rpc("reject_booking", { p_booking_id: id });
+    const { data, error } = await supabase.rpc("reject_booking", { p_booking_id: id, p_reviewer: email });
     if (error) {
       if (error.code === "HDR05") return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+      if (error.code === "HDR06") return NextResponse.json({ error: "هذا الحجز تابع لفعالية غير مسندة لك" }, { status: 403 });
       throw error;
     }
     const row = (Array.isArray(data) ? data[0] : data) as { out_booking_id?: string } | null;

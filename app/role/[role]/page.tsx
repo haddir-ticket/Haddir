@@ -13,7 +13,7 @@ import styles from "./role.module.css";
 import BackToSite from "@/components/BackToSite";
 
 type OrganizerEvent = { id: string; title: string; date: string; time: string; place: string; image?: string; startDate: string };
-type ResultKind = "valid" | "used" | "invalid" | "other-event" | "not-assigned" | "weak";
+type ResultKind = "valid" | "used" | "invalid" | "other-event" | "not-assigned" | "event-required" | "weak";
 type ScanResult = { kind: ResultKind; ticket: string; holder?: string; people?: number; tier?: string; event?: string; usedAt?: string; usedBy?: string };
 type ScanResponse = { status?: ResultKind; ticket?: string; holder?: string; people?: number; tier?: string; event?: string; usedAt?: string; usedBy?: string; error?: string };
 
@@ -102,8 +102,12 @@ function Scanner(){
   try{
    const response=await fetch("/api/organizer/scan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,eventId:event.id})});
    const payload:ScanResponse|null=await response.json().catch(()=>null);
-   if(!response.ok||!payload||!payload.status) throw new Error(payload?.error||"فشل التحقق");
-   const kind:ResultKind=payload.status;
+   if(!payload||!payload.status) throw new Error(payload?.error||"فشل التحقق");
+   // The database names its answers with underscores; the screen keys them with
+   // dashes. Without this, other_event and not_assigned landed on a dialog with
+   // no title and no text.
+   const kind:ResultKind=String(payload.status).replace(/_/g,"-") as ResultKind;
+   if(!response.ok&&kind!=="event-required") throw new Error(payload.error||"فشل التحقق");
    if(kind==="valid") setEntered(v=>v+1);
    else if(kind==="used") setDuplicate(v=>v+1);
    else setRejected(v=>v+1);
@@ -123,8 +127,8 @@ function Scanner(){
 
  if(!event) return <main className={styles.scannerPage} dir="rtl"><header className={styles.pickHeader}><span className={styles.brandMark}>حاضر</span><div className={styles.pickTitle}><h1>اختر الفعالية</h1><p>افتح البوابة على الفعالية اللي تقف عليها</p></div></header>{events.length?<section className={styles.eventList}>{events.map(e=><button type="button" className={styles.eventCard} key={e.id} onClick={()=>chooseEvent(e)}><span className={styles.eventCardTop}><span className={styles.eventBadge}>فعالية</span><ArrowLeft size={18}/></span><strong>{e.title}</strong><span className={styles.eventMeta}><span>{e.date}</span><span>{e.time}</span>{e.place?<span>{e.place}</span>:null}</span></button>)}</section>:<section className={styles.eventList}><p className={styles.cameraHint}>ما في فعاليات مسندة لك. تواصل مع الإدارة لإسنادك على فعالية.</p></section>}</main>;
 
- const titles:Record<ResultKind,string>={valid:"تذكرة صالحة",used:"مستخدمة من قبل",invalid:"تذكرة غير صالحة","other-event":"هذه التذكرة تخص فعالية أخرى","not-assigned":"ما عندك صلاحية على هذه الفعالية",weak:"تعذر التحقق"};
- const descriptions:Record<ResultKind,string>={valid:"تم التحقق من التذكرة وتسجيل الدخول",used:"هذه التذكرة دخلت قبل كذا، ما تتكرر",invalid:"ما في تذكرة بهذا الرمز في قاعدة البيانات","other-event":"التذكرة صالحة، لكن لفعالية غير التي تمسحها الآن","not-assigned":"حسابك غير مسند لهذه الفعالية، تواصل مع الإدارة",weak:"تأكد من الاتصال وحاول مرة أخرى"};
+ const titles:Record<ResultKind,string>={valid:"تذكرة صالحة",used:"مستخدمة من قبل",invalid:"تذكرة غير صالحة","other-event":"هذه التذكرة تخص فعالية أخرى","not-assigned":"ما عندك صلاحية على هذه الفعالية","event-required":"لازم تحدد الفعالية",weak:"تعذر التحقق"};
+ const descriptions:Record<ResultKind,string>={valid:"تم التحقق من التذكرة وتسجيل الدخول",used:"هذه التذكرة دخلت قبل كذا، ما تتكرر",invalid:"ما في تذكرة بهذا الرمز في قاعدة البيانات","other-event":"التذكرة صالحة، لكن لفعالية غير التي تمسحها الآن","not-assigned":"حسابك غير مسند لهذه الفعالية، تواصل مع الإدارة","event-required":"افتح البوابة على الفعالية اللي تقف عليها، وبعدها امسح التذكرة",weak:"تأكد من الاتصال وحاول مرة أخرى"};
  return <main className={styles.scannerPage} dir="rtl">
  <header className={styles.scanTopbar}><div className={styles.topbarEvent}><span className={styles.brandMark}>حاضر</span><div className={styles.eventTitleBlock}><strong>{event.title}</strong><small>{event.date} · {event.time}</small></div></div><button type="button" className={styles.networkButton+" "+styles["network_"+(online?"good":"offline")]} aria-label={online?"متصل بالإنترنت":"لا يوجد اتصال"} title={online?"متصل بالإنترنت":"لا يوجد اتصال"}><span className={styles.networkDot}/></button><BackToSite /></header>
  <section className={styles.counterRow} aria-label="إحصاءات الدخول"><div aria-label={"دخلوا: "+entered}><strong>{entered}</strong><span className={styles.counterLabel}>دخلوا</span></div><div aria-label={"مكررة: "+duplicate}><strong>{duplicate}</strong><span className={styles.counterLabel}>مكررة</span></div><div aria-label={"مرفوضة: "+rejected}><strong>{rejected}</strong><span className={styles.counterLabel}>مرفوضة</span></div></section>

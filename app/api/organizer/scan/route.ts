@@ -24,7 +24,9 @@ export async function POST(request: Request) {
   }
 
   const role = await getCurrentUserRole();
-  if (!(canUseDashboard(role) || role === "organizer" || role === "event_supervisor")) {
+  const canScanEveryEvent = canUseDashboard(role);
+  const eventScoped = role === "organizer" || role === "event_supervisor";
+  if (!(canScanEveryEvent || eventScoped)) {
     return NextResponse.json({ error: "ما عندك صلاحية لمسح التذاكر" }, { status: 403 });
   }
 
@@ -39,7 +41,20 @@ export async function POST(request: Request) {
   if (!code) {
     return NextResponse.json({ status: "invalid", ticket: "" }, { headers: { "Cache-Control": "no-store" } });
   }
-  const eventId = typeof body.eventId === "string" && /^[0-9a-fA-F-]{36}$/.test(body.eventId) ? body.eventId : null;
+  // A missing or malformed event id used to become null, and the SQL function
+  // then skipped the assignment check. For an organizer or an event supervisor
+  // that is now a refusal: they always scan on a named event. Only the owner and
+  // the administrative supervisor may scan without one.
+  const rawEventId = typeof body.eventId === "string" ? body.eventId.trim() : "";
+  const eventId = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(rawEventId)
+    ? rawEventId
+    : null;
+  if (!eventId && !canScanEveryEvent) {
+    return NextResponse.json(
+      { status: "event-required", ticket: "", error: "لازم تحدد الفعالية قبل المسح" },
+      { status: 400, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
