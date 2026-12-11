@@ -5,7 +5,7 @@ import { InlineState } from "@/components/ScreenState";
 import AdminAccessGate from "@/components/AdminAccessGate";
 import { ArrowLeft, Download, ChevronDown, Ticket, Clock3, XCircle, TrendingUp, ArrowUpRight, CalendarDays } from "lucide-react";
 
-type ApiBooking = { id: string; ticket: string; event: string; eventPercent?: number | null; category: string; count: number; amount: number; status: "pending" | "confirmed" | "unconfirmed"; bookedAt: string; sortAt: string };
+type ApiBooking = { id: string; ticket: string; event: string; eventPercent?: number | null; used?: boolean; category: string; count: number; amount: number; status: "pending" | "confirmed" | "unconfirmed"; bookedAt: string; sortAt: string };
 
 const money = (value: number) => `${value.toLocaleString("en-US")} ج.س`;
 const periodLabels = ["اليوم", "هذا الأسبوع", "هذا الشهر"];
@@ -44,6 +44,10 @@ function AdminFinanceContent(){
   }).sort((a,b)=>b.sales-a.sales);
  },[confirmed]);
  const event=eventName==="كل الفعاليات"?null:perEvent.find(item=>item.name===eventName)??null;
+ const scoped=event?confirmed.filter(row=>row.event===event.name):confirmed;
+ const entered=scoped.filter(row=>row.used).reduce((t,row)=>t+Number(row.count||0),0);
+ const soldTickets=scoped.reduce((t,row)=>t+Number(row.count||0),0);
+ const attendance=soldTickets?Math.round(entered/soldTickets*100):0;
  const categories=useMemo(()=>{
   if(!event)return [];
   const list=confirmed.filter(row=>row.event===event.name);
@@ -71,6 +75,7 @@ function AdminFinanceContent(){
    </section>
    <section className="miniGrid">
     <article><span className="miniIcon"><Ticket size={17}/></span><small>الحجوزات المؤكدة</small><strong>{event?event.count:confirmed.length}</strong><em>{event?`${event.tickets} تذكرة`:`${confirmed.reduce((t,row)=>t+Number(row.count||0),0)} تذكرة`}</em></article>
+    <article><span className="miniIcon"><Ticket size={17}/></span><small>دخلت فعلاً</small><strong>{entered.toLocaleString("en-US")}</strong><em>نسبة الحضور {attendance}٪ من المعتمد</em></article>
     <article><span className="miniIcon amber"><Clock3 size={17}/></span><small>المبالغ المعلّقة</small><strong>{money(sum(pending))}</strong><em>{pending.length} حجزاً</em></article>
     <article><span className="miniIcon red"><XCircle size={17}/></span><small>المبالغ المرفوضة</small><strong>{money(sum(rejected))}</strong><em>{rejected.length} حجزاً</em></article>
    </section>

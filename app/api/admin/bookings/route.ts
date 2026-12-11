@@ -46,6 +46,17 @@ export async function GET() {
       }
     }
 
+    // Which of these bookings already had its ticket scanned at the gate.
+    const usedBookings = new Set<string>();
+    const bookingIds = (data ?? []).map((row) => String(row.id));
+    for (let start = 0; start < bookingIds.length; start += 150) {
+      const chunk = bookingIds.slice(start, start + 150);
+      const { data: ticketRows } = await supabase.from("tickets").select("booking_id, used_at").in("booking_id", chunk);
+      for (const ticket of ticketRows ?? []) {
+        if (ticket.used_at) usedBookings.add(String(ticket.booking_id));
+      }
+    }
+
     const bookings = (data ?? []).map((row) => {
       const receiptUrl = row.receipt_url ? signedByPath.get(row.receipt_url) ?? null : null;
       const name = row.user_name?.trim() || row.user_email || "عميل";
@@ -67,6 +78,7 @@ export async function GET() {
         initials: name.split(/\s+/).slice(0, 2).map((part: string) => part[0]).join(""),
         paymentMethod: row.payment_methods || null,
         receiptUrl,
+        used: usedBookings.has(String(row.id)),
         status: row.status === "approved" ? "confirmed" : row.status === "rejected" ? "unconfirmed" : "pending",
       };
     });
