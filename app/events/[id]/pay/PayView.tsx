@@ -26,6 +26,9 @@ export default function PayView({ event, eventId, tierId, count, category, total
   const [bookingError, setBookingError] = useState(false);
   const [bookingErrorText, setBookingErrorText] = useState("الفعالية غير موجودة");
   const [bookingNo, setBookingNo] = useState("");
+  // A free tier takes no money, so the payment method and the receipt have no
+  // job on this screen and must not be asked for.
+  const isFree = total === 0;
 
   useEffect(() => {
     if (!session?.user?.email) return;
@@ -112,6 +115,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
             <div><span>فئة التذكرة</span><strong>{category}</strong></div>
           </div>
           <div className={styles.totalRow}><span>المبلغ المطلوب</span><strong>{price(total)}</strong></div>
+          {isFree && <p className={styles.freeNote}>الدخول مجاني — ما في داعي لطريقة دفع أو إيصال.</p>}
         </section>
 
         <section className={styles.methodSection}>
@@ -136,7 +140,7 @@ export default function PayView({ event, eventId, tierId, count, category, total
           </div>
         </section>
 
-        <section className={styles.methodSection}>
+        {!isFree && <section className={styles.methodSection}>
           <label className={styles.sectionLabel}>طريقة الدفع</label>
           <div className={styles.dropdown}>
             <button type="button" className={styles.dropdownTrigger} aria-haspopup="listbox" aria-expanded={dropdownOpen} onClick={() => setDropdownOpen((open) => !open)}>
@@ -161,9 +165,9 @@ export default function PayView({ event, eventId, tierId, count, category, total
               ))}
             </div>}
           </div>
-        </section>
+        </section>}
 
-        {selectedMethod && <>
+        {!isFree && selectedMethod && <>
           <section className={styles.transferCard} aria-live="polite">
             <h2>بيانات التحويل</h2>
             <div className={styles.transferService}><span>الخدمة</span><strong>{activeMethod?.bank ?? event.paymentMethods[0]?.bank}</strong></div>
@@ -182,8 +186,8 @@ export default function PayView({ event, eventId, tierId, count, category, total
           <ReceiptAttachment file={receipt} onChange={setReceipt} />
         </>}
       </div>
-      <button type="button" className={`${styles.confirmButton} ${(!selectedMethod || !receipt || phone.length !== 9 || submitting || sessionStatus === "loading") ? styles.confirmDisabled : ""}`} disabled={!selectedMethod || !receipt || phone.length !== 9 || submitting || sessionStatus === "loading"} onClick={async () => {
-        if (!selectedMethod || !receipt || phone.length !== 9 || submitting) return;
+      <button type="button" className={`${styles.confirmButton} ${((!isFree && (!selectedMethod || !receipt)) || phone.length !== 9 || submitting || sessionStatus === "loading") ? styles.confirmDisabled : ""}`} disabled={(!isFree && (!selectedMethod || !receipt)) || phone.length !== 9 || submitting || sessionStatus === "loading"} onClick={async () => {
+        if ((!isFree && (!selectedMethod || !receipt)) || phone.length !== 9 || submitting) return;
         if (!session?.user?.email) {
           await signIn("google");
           return;
@@ -195,8 +199,8 @@ export default function PayView({ event, eventId, tierId, count, category, total
           form.set("tierId", tierId);
           form.set("quantity", String(count));
           form.set("phone", `249${phone}`);
-          form.set("paymentMethodId", selectedMethod);
-          form.set("receipt", receipt);
+          if (!isFree && selectedMethod) form.set("paymentMethodId", selectedMethod);
+          if (!isFree && receipt) form.set("receipt", receipt);
           const response = await fetch("/api/bookings", {
             method: "POST",
             body: form,

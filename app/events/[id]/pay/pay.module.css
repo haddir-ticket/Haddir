@@ -72,4 +72,4 @@
 @media(prefers-reduced-motion:reduce){.loadingSpinner{animation-duration:1400ms}}
 
 .paymentLoadingText{margin:0!important;color:var(--text-primary)!important;font-size:14px!important;font-weight:700}
-
+.freeNote{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--lime-soft-16);color:var(--ink);font-size:12px;font-weight:700}
