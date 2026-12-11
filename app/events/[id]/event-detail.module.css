@@ -113,6 +113,6 @@
   }
 }
 
-.tierRemaining{padding:3px 8px;border-radius:999px;background:var(--blue-bright-13);color:var(--blue-bright);font-size:10px;font-weight:800;white-space:nowrap}
+.tierRemaining{padding:3px 8px;border-radius:999px;background:var(--blue-bright-13);color:var(--brand-blue);font-size:10px;font-weight:800;white-space:nowrap}
 .tierRemainingEmpty{background:color-mix(in srgb, var(--state-error) 10%, var(--light-white));color:var(--state-error)}
 .ticketSoldOut{opacity:.55;cursor:not-allowed}

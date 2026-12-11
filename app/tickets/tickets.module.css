@@ -8,7 +8,7 @@
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;border:1px solid var(--glass-border);border-radius:18px;background:var(--glass-bg);box-shadow:var(--glass-shadow);margin-bottom:18px}
 .tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid transparent;border-radius:14px;background:transparent;color:var(--text-primary);font-size:12px;font-weight:600;padding:8px 6px;transition:background 220ms ease,color 220ms ease,box-shadow 220ms ease}
 .tabs button span{min-width:21px;height:21px;padding:0 5px;display:inline-grid;place-items:center;border-radius:999px;background:color-mix(in srgb,var(--text-primary) 9%,transparent);font-size:11px;font-variant-numeric:tabular-nums}
-.tabs button.activeTab{background:linear-gradient(110deg,var(--blue-deep),var(--blue-bright));color:var(--white);box-shadow:0 5px 14px var(--blue-deep-20)}
+.tabs button.activeTab{background:linear-gradient(110deg,var(--blue-deep),color-mix(in srgb,var(--brand-blue) 70%,var(--dark-page)));color:var(--white);box-shadow:0 5px 14px var(--blue-deep-20)}
 .tabs button.activeTab span{background:var(--white-20);color:var(--white)}
 .ticketList{display:grid;gap:14px}
 .ticketCard{position:relative;isolation:isolate;display:grid;grid-template-columns:120px minmax(0,1fr);align-items:stretch;width:100%;min-height:148px;padding:0;overflow:visible;border:1px solid var(--navy-08);border-radius:20px;background:var(--white);color:var(--navy);text-align:right;box-shadow:0 5px 18px var(--navy-08);cursor:pointer}

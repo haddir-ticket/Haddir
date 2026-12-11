@@ -3,6 +3,6 @@
 .card{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:380px;padding:26px 22px;border:1px solid var(--border-subtle);border-radius:20px;background:var(--surface);box-shadow:var(--glass-shadow)}
 .card strong{font-size:15px;font-weight:800;color:var(--text-primary)}
 .card p{margin:0;font-size:13px;line-height:1.7;color:var(--text-muted)}
-.retry{min-height:44px;padding:0 20px;border:0;border-radius:14px;background:var(--blue-bright);color:var(--light-white);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.retry{min-height:44px;padding:0 20px;border:0;border-radius:14px;background:var(--brand-blue);color:var(--light-white);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .inline{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:170px;padding:20px;font-size:12px;font-weight:600;color:var(--text-muted);text-align:center}
 .retrySmall{min-height:36px;padding:0 14px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
