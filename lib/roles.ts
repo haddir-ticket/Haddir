@@ -60,6 +60,20 @@ export type RoleWorkspaceEntry = { label: string; href: string };
  */
 const DASHBOARD_ENTRY: RoleWorkspaceEntry = { label: "لوحة التحكم", href: "/admin" };
 
+/**
+ * Where a signed-in person belongs when they open a screen their role cannot
+ * use: the same place the drawer sends them, and the home page for a customer.
+ *
+ * null means there is nowhere better to send them, and the screen keeps its own
+ * message. A screen that gates on this must compare against its own path before
+ * moving, or a role whose destination is that same screen would loop.
+ */
+export function roleHome(role: UserRole | null | undefined): string | null {
+  if (!role) return null;
+  if (role === "customer") return "/";
+  return ROLE_WORKSPACE_ENTRY[role]?.href ?? null;
+}
+
 export const ROLE_WORKSPACE_ENTRY: Partial<Record<UserRole, RoleWorkspaceEntry>> = {
   owner: DASHBOARD_ENTRY,
   admin_supervisor: DASHBOARD_ENTRY,
