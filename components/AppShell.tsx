@@ -15,6 +15,7 @@ import GoogleSignInPrompt from "./GoogleSignInPrompt";
 import { applyThemeMode, getThemeMode, saveSettings, type ThemeMode } from "@/lib/settings";
 import { pageBuildId } from "@/lib/apply-update";
 import UpdatePrompt from "./UpdatePrompt";
+import { DATA_CHANGED_EVENT } from "@/lib/use-resource";
 
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -86,13 +87,22 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (sessionStatus !== "authenticated") { setUnreadNotifications(0); return; }
     let live = true;
-    fetch("/api/notifications?build=" + encodeURIComponent(pageBuildId()), { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { unread?: boolean }[] | null) => {
-        if (live && Array.isArray(data)) setUnreadNotifications(data.filter((row) => row.unread).length);
-      })
-      .catch(() => undefined);
-    return () => { live = false; };
+    const load = () => {
+      fetch("/api/notifications?build=" + encodeURIComponent(pageBuildId()), { cache: "no-store" })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { unread?: boolean }[] | null) => {
+          if (live && Array.isArray(data)) setUnreadNotifications(data.filter((row) => row.unread).length);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    // A live notice change refreshes the badge without waiting for a route change.
+    const onChanged = (event: Event) => {
+      const keys = ((event as CustomEvent<string[]>).detail ?? []) as string[];
+      if (!keys.length || keys.includes("notifications")) load();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, onChanged);
+    return () => { live = false; window.removeEventListener(DATA_CHANGED_EVENT, onChanged); };
   }, [sessionStatus, pathname]);
 
   useEffect(() => {

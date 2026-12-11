@@ -1,6 +1,8 @@
 "use client";
 import { InlineState } from "@/components/ScreenState";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { adminEventsBindings } from "@/lib/live-bindings";
+import { subscribeLive } from "@/lib/realtime";
 import { invalidateResource, useResource } from "@/lib/use-resource";
 import AdminAccessGate from "@/components/AdminAccessGate";
 import { Plus, UserRoundPlus, Pencil, Trash2, CalendarDays, MapPin, Banknote, CreditCard, X, Check, AlertTriangle, Upload } from "lucide-react";
@@ -19,7 +21,9 @@ const emptyDraft = (): Draft => ({ title: "", category: "", date: "", time: "", 
 const displayTime = (value: string) => { if (!value) return ""; const [h,m]=value.split(":").map(Number); const hour=h%12||12; const period=h<12?"صباحًا":h<16?"ظهرًا":"مساءً"; return `${hour}${m?":"+String(m).padStart(2,"0"):""} ${period}`; };
 const parsePrice = (value: string) => { const normalized=value.trim().replace(/[٬,\s]/g,"").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))); return normalized===""?NaN:Number(normalized); };
 const fetchAdminEvents=async()=>{const response=await fetch("/api/admin/events",{cache:"no-store"});if(!response.ok)throw new Error(response.status===401||response.status===403?"ما عندك صلاحية لعرض الفعاليات.":"تعذّر تحميل الفعاليات");const data=await response.json();return Array.isArray(data)?(data as EventItem[]):[];};
-function AdminEventsContent(){ 
+function AdminEventsContent(){
+ // Events change on their own while this screen is open.
+ useEffect(() => subscribeLive(adminEventsBindings()), []); 
  const eventsResource=useResource<EventItem[]>("admin-events",fetchAdminEvents);
  const events=eventsResource.data??[];
  const loading=eventsResource.status==="loading";

@@ -3,6 +3,8 @@
 import { clockLabel } from "@/lib/format";
 import { startNavigation } from "@/lib/navigation-signal";
 import { useResource } from "@/lib/use-resource";
+import { bellBindings } from "@/lib/live-bindings";
+import { subscribeLive } from "@/lib/realtime";
 import ScreenState from "@/components/ScreenState";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -66,6 +68,12 @@ export default function NotificationsPage() {
       setNotices((current) => [...pending, ...current.filter((notice) => !pending.some((item) => item.id === notice.id))]);
     }
   }, []);
+
+  const signedInEmail = session?.user?.email ?? "";
+  useEffect(() => {
+    if (!signedInEmail) return;
+    return subscribeLive(bellBindings(signedInEmail));
+  }, [signedInEmail]);
 
   const notifications = useResource<ServerNotice[]>("notifications", async () => {
     const response = await fetch("/api/notifications?build=" + encodeURIComponent(pageBuildId()), { cache: "no-store" });
