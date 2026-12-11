@@ -1,16 +1,7 @@
 import { auth } from "@/auth";
 import { buildId } from "@/lib/build-id";
-import { createClient } from "@supabase/supabase-js";
+import { requireAdminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
-
-function getSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error("Missing server-side Supabase configuration.");
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 export async function GET(request: Request) {
   const session = await auth();
@@ -20,7 +11,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const { data, error } = await getSupabase()
+    const { data, error } = await requireAdminClient()
       .from("notifications")
       .select("id, kind, title, body, ticket_no, read_at, created_at")
       .ilike("user_email", userEmail)
@@ -68,7 +59,7 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const supabase = getSupabase();
+    const supabase = requireAdminClient();
     const base = supabase
       .from("notifications")
       .update({ read_at: new Date().toISOString() })

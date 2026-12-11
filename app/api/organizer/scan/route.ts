@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { canUseDashboard } from "@/lib/roles";
 import { parseEntryCode, parseTicketQr } from "@/lib/ticket-qr";
+import { adminClient } from "@/lib/supabase-admin";
 
 type ScanRow = {
   out_status?: string | null;
@@ -56,16 +56,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceRoleKey) {
-    return NextResponse.json({ error: "تعذّر التحقق من التذكرة" }, { status: 500 });
-  }
-
   try {
-    const supabase = createClient(url, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    const supabase = adminClient();
+    if (!supabase) {
+      return NextResponse.json({ error: "تعذّر التحقق من التذكرة" }, { status: 500 });
+    }
     const { data, error } = await supabase.rpc("scan_ticket", {
       p_code: code,
       p_event_id: eventId,

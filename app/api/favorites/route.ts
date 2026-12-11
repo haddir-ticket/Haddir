@@ -1,15 +1,8 @@
 import { auth } from "@/auth";
-import { createClient } from "@supabase/supabase-js";
+import { adminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function client() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { persistSession: false } });
-}
 
 async function signedInEmail() {
   const session = await auth();
@@ -20,7 +13,7 @@ async function signedInEmail() {
 export async function GET() {
   const email = await signedInEmail();
   if (!email) return NextResponse.json({ favorites: [] });
-  const supabase = client();
+  const supabase = adminClient();
   if (!supabase) return NextResponse.json({ error: "تعذر الاتصال بقاعدة البيانات" }, { status: 500 });
 
   const { data, error } = await supabase
@@ -36,7 +29,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const email = await signedInEmail();
   if (!email) return NextResponse.json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
-  const supabase = client();
+  const supabase = adminClient();
   if (!supabase) return NextResponse.json({ error: "تعذر الاتصال بقاعدة البيانات" }, { status: 500 });
 
   const body: unknown = await request.json().catch(() => null);
@@ -60,7 +53,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const email = await signedInEmail();
   if (!email) return NextResponse.json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
-  const supabase = client();
+  const supabase = adminClient();
   if (!supabase) return NextResponse.json({ error: "تعذر الاتصال بقاعدة البيانات" }, { status: 500 });
 
   const eventId = new URL(request.url).searchParams.get("eventId") ?? "";

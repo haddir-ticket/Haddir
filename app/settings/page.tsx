@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Moon, Sun, Monitor, Heart, UserRound, Info, ExternalLink } from "lucide-react";
+import { fetchProfile, saveProfile } from "@/lib/profile-api";
 import { applyThemeMode, CONTACT_URL, defaultSettings, getSettings, saveSettings, type HaddirSettings, type ThemeMode } from "@/lib/settings";
 import PushSettings from "@/components/PushSettings";
 import styles from "./settings.module.css";
@@ -10,13 +11,33 @@ const APP_VERSION = "0.1.0";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<HaddirSettings>(defaultSettings);
+  const [profile, setProfile] = useState({ name: "", phone: "" });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [phoneError, setPhoneError] = useState("");
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
-    const current = getSettings();
-    setSettings(current);
-    applyThemeMode(current.theme);
+    const cached = getSettings();
+    setSettings(cached);
+    applyThemeMode(cached.theme);
+    // The local copy fills the fields while the request is in flight.
+    setProfile({ name: cached.name, phone: cached.phone });
+
+    // The profile lives in the database now. A name or number typed before this
+    // screen had a server is pushed up once, when the database has nothing yet.
+    let live = true;
+    void fetchProfile().then((remote) => {
+      if (!live || !remote) return;
+      if (!remote.name && !remote.phone && (cached.name || cached.phone)) {
+        void saveProfile({ name: cached.name, phone: cached.phone })
+          .then((pushed) => { if (live) setProfile(pushed); })
+          .catch(() => undefined);
+        return;
+      }
+      setProfile(remote);
+    });
+    return () => { live = false; };
   }, []);
 
   const update = (patch: Partial<HaddirSettings>) => {
@@ -31,14 +52,26 @@ export default function SettingsPage() {
     window.dispatchEvent(new CustomEvent("haddir:theme-mode", { detail: theme }));
   };
 
-  const saveProfile = () => {
-    if (settings.phone && !/^\d{9}$/.test(settings.phone)) {
+  const saveProfileDetails = async () => {
+    if (profile.phone && !/^\d{9}$/.test(profile.phone)) {
       setPhoneError("أدخل 9 أرقام بعد +249.");
       return;
     }
     setPhoneError("");
-    saveSettings({ name: settings.name.trim(), phone: settings.phone });
-    setSaved(true);
+    setSaveError("");
+    setSaving(true);
+    try {
+      const next = await saveProfile({ name: profile.name.trim(), phone: profile.phone });
+      setProfile(next);
+      // The database is the record; the local copy is only the cache that fills
+      // the fields on the next visit.
+      saveSettings({ name: next.name, phone: next.phone });
+      setSaved(true);
+    } catch (error) {
+      setSaveError(error instanceof Error && error.message ? error.message : "تعذر حفظ الملف الشخصي");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -51,13 +84,16 @@ export default function SettingsPage() {
       <section className={styles.card} aria-labelledby="profile-heading">
         <div className={styles.cardHeading}><span className={styles.headingIcon}><UserRound /></span><h2 id="profile-heading">الملف الشخصي</h2></div>
         <label className={styles.field}>الاسم
-          <input value={settings.name} onChange={(e) => { setSettings({ ...settings, name: e.target.value }); setSaved(false); }} placeholder="اكتب اسمك" maxLength={70} />
+          <input value={profile.name} onChange={(e) => { setProfile({ ...profile, name: e.target.value }); setSaved(false); }} placeholder="اكتب اسمك" maxLength={70} />
         </label>
         <label className={styles.field}>رقم الهاتف
-          <span className={styles.phoneInput} dir="ltr"><span>+249</span><input inputMode="numeric" autoComplete="tel-national" value={settings.phone} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 9); setSettings({ ...settings, phone: value }); setPhoneError(""); setSaved(false); }} placeholder="123456789" maxLength={9} /></span>
+          <span className={styles.phoneInput} dir="ltr"><span>+249</span><input inputMode="numeric" autoComplete="tel-national" value={profile.phone} onChange={(e) => { const value = e.target.value.replace(/\D/g, "").slice(0, 9); setProfile({ ...profile, phone: value }); setPhoneError(""); setSaved(false); }} placeholder="123456789" maxLength={9} /></span>
           {phoneError && <small className={styles.error}>{phoneError}</small>}
         </label>
-        <button type="button" className={styles.primaryButton} onClick={saveProfile}>{saved ? <><Check /> تم الحفظ</> : "حفظ"}</button>
+        {saveError && <small className={styles.error}>{saveError}</small>}
+        <button type="button" className={styles.primaryButton} onClick={() => { void saveProfileDetails(); }} disabled={saving}>
+          {saved && !saving ? <><Check /> تم الحفظ</> : saving ? "جارٍ الحفظ…" : "حفظ"}
+        </button>
       </section>
 
       <section className={styles.card} aria-labelledby="appearance-heading">

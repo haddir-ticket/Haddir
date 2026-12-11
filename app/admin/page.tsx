@@ -3,6 +3,7 @@
 import { useResource, type ResourceStatus } from "@/lib/use-resource";
 import ScreenState, { InlineState } from "@/components/ScreenState";
 import DashboardHeader, { useDashboardIdentity } from "@/components/DashboardHeader";
+import { money } from "@/lib/format";
 import { ROLE_LABELS } from "@/lib/roles";
 import BroadcastComposer from "@/components/admin/BroadcastComposer";
 import { useEffect, useMemo, useState } from "react";
@@ -107,7 +108,6 @@ export default function AdminPage() {
   }
 
   const currentSection = sections.find((section) => section.id === active) ?? sections[0];
-  const money=(value:number)=>`${value.toLocaleString("en-US")} ج.س`;
 
   return (
     <div className="adminPage" dir="rtl">

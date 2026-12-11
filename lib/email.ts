@@ -3,6 +3,8 @@
  * (RESEND_API_KEY), never in the repo; with no key the send is skipped and the
  * caller carries on, so a missing key can never block an approval.
  */
+import { money as formatMoney } from "@/lib/format";
+
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
 export type BookingConfirmation = {
@@ -30,7 +32,7 @@ function escapeHtml(value: string): string {
 
 function money(value?: number | null): string {
   if (value === null || value === undefined || Number.isNaN(Number(value))) return "";
-  return new Intl.NumberFormat("ar-SD-u-nu-latn", { maximumFractionDigits: 0 }).format(Number(value)) + " ج.س";
+  return formatMoney(Math.round(Number(value)));
 }
 
 function layout(rows: string[], link: string, footerNote: string): string {

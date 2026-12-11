@@ -36,7 +36,6 @@ export type AdvertiserEvent = {
 
 export const statusLabels = { upcoming: "قادمة", ongoing: "جارية", ended: "انتهت" } as const;
 
-export const money = (n: number) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n) + " ج.س";
 
 export function totals(e: AdvertiserEvent) {
   const capacity = e.categories.reduce((sum, c) => sum + (c.available ?? 0), 0);

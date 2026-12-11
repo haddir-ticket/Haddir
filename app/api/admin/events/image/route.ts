@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { isCurrentUserAdmin } from "@/lib/admin-authorization";
+import { adminClient } from "@/lib/supabase-admin";
 
 const BUCKET = "event-images";
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -14,9 +14,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
+  const supabase = adminClient();
+  if (!supabase) {
     return NextResponse.json({ error: "تعذر رفع الصورة" }, { status: 500 });
   }
 
@@ -31,10 +30,6 @@ export async function POST(request: Request) {
   if (!ALLOWED_TYPES.includes(file.type)) {
     return NextResponse.json({ error: "صيغة الصورة غير مدعومة" }, { status: 400 });
   }
-
-  const supabase = createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
 
   const extension = file.type === "image/png" ? "png" : file.type === "image/jpeg" ? "jpg" : "webp";
   const objectPath = `${randomUUID()}.${extension}`;

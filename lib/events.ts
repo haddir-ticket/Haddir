@@ -1,8 +1,10 @@
+import { arabicTime, eventDay, price as formatPrice } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase-admin";
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+
 export type EventItem = { id: number | string; title: string; category: string; date: string; time: string; place: string; price: string; image?: string; paymentMethods: { id: string; bank: string; beneficiary: string; account: string }[]; city: string; venue: string; mapUrl?: string; startDate: string; endDate?: string; startTime: string; endTime?: string; isOngoing: boolean; about: string; ticketTiers: { id: string; name: string; price: number; count?: number; remaining?: number }[]; featured: boolean; platformPercent?: number | null };
 
 export type SupabaseEventItem = Omit<EventItem, "id"> & { id: string };
@@ -57,32 +59,7 @@ async function getReadClient() {
 
 function getAdminClient() {
   const { url, serviceRoleKey } = getConfig();
-  return createSupabaseClient(url, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
-
-function formatDate(value: string) {
-  const date = new Date(value + "T00:00:00.000Z");
-  return new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(date);
-}
-
-function formatTime(value: string) {
-  const [hourValue, minuteValue = "00"] = value.split(":");
-  const hour = Number(hourValue);
-  const minute = Number(minuteValue);
-  const suffix = hour < 12 ? "صباحًا" : hour < 16 ? "ظهرًا" : "مساءً";
-  const displayHour = hour % 12 || 12;
-  return `${displayHour}${minute ? `:${String(minute).padStart(2, "0")}` : ""} ${suffix}`;
-}
-
-function formatPrice(value: number) {
-  return value <= 0 ? "مجانًا" : `${new Intl.NumberFormat("en-US").format(value)} ج.س`;
+  return createAdminClient(url, serviceRoleKey);
 }
 
 function mapEvent(row: EventRow, taken?: Map<string, number>): SupabaseEventItem {
@@ -93,8 +70,8 @@ function mapEvent(row: EventRow, taken?: Map<string, number>): SupabaseEventItem
     id: row.id,
     title: row.title,
     category: row.category,
-    date: formatDate(row.start_date),
-    time: formatTime(row.start_time),
+    date: eventDay(row.start_date),
+    time: arabicTime(row.start_time),
     place: `${row.city} — ${row.venue}`,
     price: formatPrice(Number(cheapest?.price ?? 0)),
     image: row.image ?? undefined,

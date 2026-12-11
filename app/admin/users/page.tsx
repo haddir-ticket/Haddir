@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Pencil, Search, UserCog, X } from "lucide-re
 
 import AdminAccessGate from "@/components/AdminAccessGate";
 import DashboardHeader from "@/components/DashboardHeader";
+import { number } from "@/lib/format";
 import { ROLE_LABELS, USER_ROLES, canChangeRole, type UserRole } from "@/lib/roles";
 
 type UserRow = { email: string; name: string | null; role: UserRole; phone: string | null; assignedCount: number; assignedEvents: string[] };
@@ -177,7 +178,7 @@ function UsersTable() {
         {notice ? <p className="notice">{notice}</p> : null}
 
         <div className="meta">
-          <span>{payload ? `${payload.total.toLocaleString("en-US")} حساب` : "…"}{query ? ` · بحث: ${query}` : ""}</span>
+          <span>{payload ? `${number(payload.total)} حساب` : "…"}{query ? ` · بحث: ${query}` : ""}</span>
           <span>{payload ? `صفحة ${payload.page} من ${payload.pages}` : ""}</span>
         </div>
 

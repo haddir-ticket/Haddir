@@ -1,5 +1,6 @@
 "use client";
 
+import { clockLabel } from "@/lib/format";
 import { startNavigation } from "@/lib/navigation-signal";
 import { useResource } from "@/lib/use-resource";
 import ScreenState from "@/components/ScreenState";
@@ -31,8 +32,7 @@ function formatNoticeTime(ageMinutes: number, createdAt?: string) {
     const minutes = Math.round(effectiveAge % 60);
     return minutes ? "قبل " + hours + " ساعة و" + minutes + " دقيقة" : "قبل " + hours + " ساعة";
   }
-  const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(date);
-  const [clock, period] = time.split(" ");
+  const { clock, period } = clockLabel(date);
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
   if (date.getFullYear() === yesterday.getFullYear() && date.getMonth() === yesterday.getMonth() && date.getDate() === yesterday.getDate()) {

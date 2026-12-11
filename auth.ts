@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import { captureProfileName } from "@/lib/profile-name";
+import { ensureProfile } from "@/lib/profile";
 import { getProfileRole } from "@/lib/user-role";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -15,10 +15,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     strategy: "jwt",
   },
   callbacks: {
-    // Google is the only place a person's name exists; record it on the profile
-    // the first time we see it. Fill only, never overwrite.
+    // Google is the only place a person's name exists, and the profile row is
+    // what the dashboard can see: create it on the first sign-in, and fill the
+    // name only when it is empty. Never overwrite a name somebody chose.
     async signIn({ user }) {
-      await captureProfileName(user.email, user.name);
+      await ensureProfile(user.email, user.name);
       return true;
     },
     async jwt({ token }) {

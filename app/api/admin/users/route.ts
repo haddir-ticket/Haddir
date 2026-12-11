@@ -1,20 +1,11 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { canChangeRole, canUseDashboard, isUserRole, type UserRole } from "@/lib/roles";
+import { requireAdminClient } from "@/lib/supabase-admin";
 
 /** Roles that are assigned to an event when they are set. */
 const ASSIGNABLE_ROLES: UserRole[] = ["organizer", "event_supervisor", "admin_supervisor", "advertiser"];
-
-function getAdminSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error("Missing server-side Supabase configuration.");
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 const PER_PAGE = 25;
 
@@ -34,7 +25,7 @@ export async function GET(request: Request) {
   const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
 
   try {
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     let query = supabase
       .from("profiles")
       .select("user_id, role, phone, full_name", { count: "exact" });
@@ -121,7 +112,7 @@ export async function PATCH(request: Request) {
     if (cleanName.length > 80) return NextResponse.json({ error: "الاسم أطول من 80 حرفاً" }, { status: 400 });
 
     try {
-      const supabase = getAdminSupabase();
+      const supabase = requireAdminClient();
       const { data: person, error: personError } = await supabase
         .from("profiles")
         .select("user_id")
@@ -147,7 +138,7 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     const { data: existing, error: readError } = await supabase
       .from("profiles")
       .select("role")

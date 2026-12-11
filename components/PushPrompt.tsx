@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { BellRing } from "lucide-react";
 
-import { enablePush, markPromptShown, promptAlreadyShown, readPushState, type PushState } from "@/lib/push-client";
+import { markPromptShown, promptAlreadyShown } from "@/lib/push-client";
+import { usePush } from "@/lib/use-push";
 import styles from "./PushPrompt.module.css";
 
 /**
@@ -16,34 +17,27 @@ import styles from "./PushPrompt.module.css";
  */
 export default function PushPrompt() {
   const { status } = useSession();
-  const [state, setState] = useState<PushState>("checking");
+  const alreadyShown = promptAlreadyShown();
+  const { state, setState, enable } = usePush({
+    enabled: status === "authenticated" && !alreadyShown,
+    errorState: "hidden",
+  });
 
+  // Nothing to ask for: record it so the card does not come back.
   useEffect(() => {
-    if (status !== "authenticated" || promptAlreadyShown()) {
+    if (state === "unsupported" || state === "denied" || state === "subscribed") {
+      markPromptShown();
       setState("hidden");
-      return;
     }
-    let live = true;
-    void readPushState().then((next) => {
-      if (!live) return;
-      if (next === "unsupported" || next === "denied" || next === "subscribed") {
-        markPromptShown();
-        setState("hidden");
-        return;
-      }
-      setState(next);
-    }).catch(() => { if (live) setState("hidden"); });
-    return () => { live = false; };
-  }, [status]);
+  }, [state, setState]);
 
   const dismiss = () => {
     markPromptShown();
     setState("hidden");
   };
 
-  const enable = async () => {
-    setState("working");
-    const next = await enablePush();
+  const ask = async () => {
+    const next = await enable();
     markPromptShown();
     setState(next === "error" ? "error" : "hidden");
   };
@@ -65,7 +59,7 @@ export default function PushPrompt() {
           <button type="button" className={styles.ghost} onClick={dismiss}>تمام</button>
         ) : (
           <>
-            <button type="button" className={styles.primary} onClick={() => { void enable(); }} disabled={state === "working"}>
+            <button type="button" className={styles.primary} onClick={() => { void ask(); }} disabled={state === "working"}>
               {state === "working" ? "جارٍ التفعيل…" : "فعّل الإشعارات"}
             </button>
             <button type="button" className={styles.ghost} onClick={dismiss}>لاحقًا</button>

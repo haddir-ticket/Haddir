@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { auth } from "@/auth";
-import { createClient } from "@supabase/supabase-js";
+import { adminClient } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
 
 export async function GET() {
@@ -11,15 +11,10 @@ export async function GET() {
     return NextResponse.json({ error: "يرجى تسجيل الدخول بحساب قوقل" }, { status: 401 });
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceRoleKey) {
+  const supabase = adminClient();
+  if (!supabase) {
     return NextResponse.json({ error: "تعذر جلب بيانات الملف الشخصي" }, { status: 500 });
   }
-
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
   const { data, error } = await supabase
     .from("profiles")
     .select("phone")
@@ -101,15 +96,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "نوع ملف الإيصال لا يطابق محتواه" }, { status: 400 });
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceRoleKey) {
+  const supabase = adminClient();
+  if (!supabase) {
     return NextResponse.json({ error: "تعذر تأكيد الحجز" }, { status: 500 });
   }
-
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
 
   const { data: event, error: eventError } = await supabase
     .from("events")

@@ -1,24 +1,9 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { auth } from "@/auth";
 import { getCurrentUserRole } from "@/lib/admin-authorization";
 import { canUseDashboard } from "@/lib/roles";
-
-const DATE = new Intl.DateTimeFormat("ar-SD-u-nu-latn", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Khartoum" });
-const STAMP = new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-  day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Africa/Khartoum",
-});
-
-function formatDate(value?: string | null) {
-  if (!value) return "";
-  return DATE.format(new Date(`${value}T00:00:00Z`));
-}
-
-function formatStamp(value?: string | null) {
-  if (!value) return "";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "" : STAMP.format(parsed);
-}
+import { eventDay, fullStamp } from "@/lib/format";
+import { adminClient } from "@/lib/supabase-admin";
 
 function statusOf(start?: string | null, end?: string | null, ongoing?: boolean | null) {
   const today = new Date().toISOString().slice(0, 10);
@@ -44,14 +29,11 @@ export async function GET() {
   const session = await auth();
   const email = session?.user?.email?.trim().toLowerCase() ?? "";
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceRoleKey) {
-    return NextResponse.json({ error: "تعذّر تحميل الفعاليات" }, { status: 500 });
-  }
-
   try {
-    const supabase = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const supabase = adminClient();
+    if (!supabase) {
+      return NextResponse.json({ error: "تعذّر تحميل الفعاليات" }, { status: 500 });
+    }
     const dashboards = canUseDashboard(role);
     let allowed: Set<string> | null = null;
     if (!dashboards) {
@@ -156,10 +138,10 @@ export async function GET() {
       return {
         id: eventId,
         name: String(event.title ?? "فعالية"),
-        date: formatDate(event.start_date as string | null),
+        date: eventDay(event.start_date as string | null),
         place: [event.city, event.venue].filter(Boolean).join(" — "),
         status: statusOf(event.start_date as string | null, event.end_date as string | null, event.is_ongoing as boolean | null),
-        updatedAt: formatStamp(lastBooking),
+        updatedAt: fullStamp(lastBooking),
         review,
         reviewPeople,
         rejectedPeople,

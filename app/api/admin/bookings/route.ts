@@ -4,19 +4,12 @@ import { sendBookingConfirmation } from "@/lib/email";
 import { canUseDashboard } from "@/lib/roles";
 import { sendPushToEmails } from "@/lib/push";
 import { eventStartMs, signTicketToken, ticketLinkExpiry } from "@/lib/ticket-link";
-import { createClient } from "@supabase/supabase-js";
+import { eventMomentAt, stamp } from "@/lib/format";
+import { requireAdminClient } from "@/lib/supabase-admin";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function getAdminSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error("Missing server-side Supabase configuration.");
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 /**
  * The event ids this person may review, or null when their role is not
@@ -25,7 +18,7 @@ function getAdminSupabase() {
  * "everything": the caller must then see no bookings at all.
  */
 async function assignedEventIds(
-  supabase: ReturnType<typeof getAdminSupabase>,
+  supabase: SupabaseClient,
   role: Awaited<ReturnType<typeof getCurrentUserRole>>,
   email: string,
 ): Promise<Set<string> | null> {
@@ -38,20 +31,12 @@ async function assignedEventIds(
   return new Set((data ?? []).map((row) => String(row.event_id)));
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Africa/Khartoum",
-  }).format(new Date(value));
-}
-
 export async function GET() {
   if (!(await isCurrentUserBookingsReviewer())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const session = await auth();
     const email = session?.user?.email?.trim().toLowerCase() ?? "";
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     // An event supervisor reviews only the events the dashboard assigned to
     // them. The owner and the administrative supervisor keep every booking.
     const assigned = await assignedEventIds(supabase, await getCurrentUserRole(), email);
@@ -104,8 +89,8 @@ export async function GET() {
         count: row.quantity,
         amount: row.total,
         receiptAmount: row.total,
-        receiptTime: row.created_at ? formatDate(row.created_at) : "—",
-        bookedAt: row.created_at ? formatDate(row.created_at) : "—",
+        receiptTime: row.created_at ? stamp(row.created_at) : "—",
+        bookedAt: row.created_at ? stamp(row.created_at) : "—",
         sortAt: row.created_at || "",
         name,
         email: row.user_email || "—",
@@ -140,7 +125,7 @@ export async function PATCH(request: Request) {
   try {
     const session = await auth();
     const email = session?.user?.email?.trim().toLowerCase() ?? "";
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     // Refuse before the SQL function runs: the booking has to belong to an
     // event this reviewer was assigned. The function refuses the same thing on
     // its own, so this is the readable error, not the only guard.
@@ -183,11 +168,7 @@ export async function PATCH(request: Request) {
           const startMs = eventStartMs(event?.start_date, event?.start_time);
           const token = signTicketToken(String(booking.id), ticketLinkExpiry(startMs));
           const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://haddir.net").replace(/\/$/, "");
-          const when = startMs
-            ? new Intl.DateTimeFormat("ar-SD-u-nu-latn", {
-                weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Khartoum",
-              }).format(new Date(startMs))
-            : "";
+          const when = startMs ? eventMomentAt(startMs) : "";
           const result = await sendBookingConfirmation({
             to: recipient,
             customerName: booking.user_name ?? null,

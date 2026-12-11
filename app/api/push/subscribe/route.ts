@@ -1,20 +1,13 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/auth";
+import { requireAdminClient } from "@/lib/supabase-admin";
 
 /**
  * Stores one browser's push subscription against the signed-in account. The
  * endpoint is the key: a browser that subscribes again (or a second account on
  * the same device) replaces the row instead of adding a second one.
  */
-
-function getAdminSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error("Missing server-side Supabase configuration.");
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-}
 
 function text(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -37,7 +30,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const supabase = getAdminSupabase();
+    const supabase = requireAdminClient();
     const now = new Date().toISOString();
     const { error } = await supabase
       .from("push_subscriptions")
