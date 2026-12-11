@@ -15,6 +15,7 @@ import GoogleSignInPrompt from "./GoogleSignInPrompt";
 import { applyThemeMode, getThemeMode, saveSettings, type ThemeMode } from "@/lib/settings";
 import { pageBuildId } from "@/lib/apply-update";
 import UpdatePrompt from "./UpdatePrompt";
+import LongPressGuard from "./LongPressGuard";
 import { DATA_CHANGED_EVENT } from "@/lib/use-resource";
 
 
@@ -167,6 +168,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <FavoritesImporter />
       <UpdatePrompt />
       <RealtimeBridge />
+      <LongPressGuard />
     {showsHeader && <header className={`${styles.header} ${scrolled ? styles.headerScrolled : ""}`} dir="rtl">
       {pathname === "/" ? <>
         <button type="button" className={`${styles.headerIcon} ${styles.menuButton} ${menuOpen ? styles.menuButtonOpen : ""}`} aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={menuOpen} onClick={() => window.dispatchEvent(new Event("haddir:toggle-drawer"))}><span className={styles.menuGlyph}><Menu /></span></button>
