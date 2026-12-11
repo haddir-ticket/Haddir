@@ -10,23 +10,23 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:1px s
   :root,
   :root[data-theme="dark"] {
     color-scheme: light !important;
-    --page-bg: #fff !important;
-    --surface: #fff !important;
-    --text-primary: #252943 !important;
-    --text-muted: #52566b !important;
-    --border-subtle: #d9dce6 !important;
-    --glass-bg: #fff !important;
-    --glass-fallback: #fff !important;
-    --glass-border: #d9dce6 !important;
+    --page-bg: var(--light-white) !important;
+    --surface: var(--light-white) !important;
+    --text-primary: var(--ink) !important;
+    --text-muted: var(--ink-muted) !important;
+    --border-subtle: var(--light-border) !important;
+    --glass-bg: var(--light-white) !important;
+    --glass-fallback: var(--light-white) !important;
+    --glass-border: var(--light-border) !important;
     --glass-shadow: none !important;
-    --blue-deep: #1e40af !important;
-    --blue-bright: #2563eb !important;
+    --blue-deep: color-mix(in srgb, var(--brand-blue) 70%, var(--dark-page)) !important;
+    --blue-bright: var(--brand-blue) !important;
   }
   html,
   body {
-    background: #fff !important;
-    background-color: #fff !important;
-    color: #252943 !important;
+    background: var(--light-white) !important;
+    background-color: var(--light-white) !important;
+    color: var(--ink) !important;
   }
   body {
     margin: 0 !important;

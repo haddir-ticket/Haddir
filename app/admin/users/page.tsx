@@ -35,7 +35,7 @@ const STYLES = `
 .clear{width:26px;height:26px;display:grid;place-items:center;border:0;border-radius:8px;background:var(--glass-bg);color:var(--text-muted)}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chip{height:34px;padding:0 13px;border:1px solid var(--border-subtle);border-radius:999px;background:var(--surface);color:var(--text-muted);font:inherit;font-size:11px;font-weight:700}
-.chip.on{background:var(--blue-bright);border-color:var(--blue-bright);color:#fff}
+.chip.on{background:var(--blue-bright);border-color:var(--blue-bright);color:var(--light-white)}
 .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:11px;color:var(--text-muted)}
 .table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border-subtle);border-radius:18px;overflow:hidden}
 .table th{text-align:right;font-size:11px;font-weight:800;color:var(--text-muted);padding:12px 14px;background:var(--glass-bg);border-bottom:1px solid var(--border-subtle);white-space:nowrap}
@@ -72,7 +72,7 @@ const STYLES = `
 .eventRow.on{border-color:var(--blue-bright);background:var(--blue-bright-13)}
 .eventRow small{margin-inline-start:auto;color:var(--text-muted);font-size:10px}
 .actions{display:flex;gap:9px;margin-top:18px}
-.save{flex:1;height:46px;border:0;border-radius:13px;background:var(--blue-bright);color:#fff;font:inherit;font-size:13px;font-weight:800}
+.save{flex:1;height:46px;border:0;border-radius:13px;background:var(--blue-bright);color:var(--light-white);font:inherit;font-size:13px;font-weight:800}
 .save:disabled{opacity:.5}
 .cancel{min-width:96px;height:46px;border:1px solid var(--border-subtle);border-radius:13px;background:var(--page-bg);color:var(--text-primary);font:inherit;font-size:12px;font-weight:800}
 .cards{display:none;flex-direction:column;gap:10px}
