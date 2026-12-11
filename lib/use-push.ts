@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { enablePush, readPushState, type PushState } from "@/lib/push-client";
+import { useDisplayMode } from "@/lib/display-mode";
 
 export type PushController = {
   /** What this browser can do right now, or "hidden" while it is not our turn. */
@@ -26,12 +27,13 @@ type Options = {
  * is only what they draw for a state, which stays in the component.
  */
 export function usePush({ enabled = true, errorState = "unsupported" }: Options = {}): PushController {
+  const mode = useDisplayMode();
   const [state, setState] = useState<PushState>(enabled ? "checking" : "hidden");
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || mode === null) return;
     let live = true;
-    void readPushState()
+    void readPushState(mode === "installed")
       .then((next) => {
         if (live) setState(next);
       })
@@ -41,7 +43,7 @@ export function usePush({ enabled = true, errorState = "unsupported" }: Options 
     return () => {
       live = false;
     };
-  }, [enabled, errorState]);
+  }, [enabled, errorState, mode]);
 
   const enable = useCallback(async () => {
     setState("working");

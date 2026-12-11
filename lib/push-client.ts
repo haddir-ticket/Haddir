@@ -1,5 +1,6 @@
 "use client";
 
+import { isInstalled } from "@/lib/display-mode";
 import { VAPID_PUBLIC_KEY } from "@/lib/push-config";
 
 /**
@@ -24,23 +25,23 @@ export function isIos(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
-export function isInstalled(): boolean {
-  if (window.matchMedia("(display-mode: standalone)").matches) return true;
-  return Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-}
-
 /**
  * What this browser can do right now. "ios-install" is not an error: it is the
  * iPhone case where Web Push only exists inside the Home Screen app, so the
  * screen explains that instead of offering a button that could not work.
+ *
+ * `installed` comes from the caller, which reads it after mount through
+ * useDisplayMode. It is never "ios-install" inside the installed app: that is
+ * the one case where the explanation would be telling someone to do what they
+ * have already done.
  */
-export async function readPushState(): Promise<PushState> {
+export async function readPushState(installed: boolean = isInstalled()): Promise<PushState> {
   const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   if (!supported) {
-    if (isIos() && !isInstalled()) return "ios-install";
+    if (isIos() && !installed) return "ios-install";
     return "unsupported";
   }
-  if (isIos() && !isInstalled()) return "ios-install";
+  if (isIos() && !installed) return "ios-install";
   if (Notification.permission === "denied") return "denied";
   const registration = await navigator.serviceWorker.getRegistration();
   const existing = registration ? await registration.pushManager.getSubscription() : null;

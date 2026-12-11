@@ -33,12 +33,6 @@ export default function HaddirHome({ events }: { events: SupabaseEventItem[] }) 
   const slideTransitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
-  }, []);
-
-  useEffect(() => {
     const node = featureRef.current;
     if (!node || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver(([entry]) => setFeatureVisible(Boolean(entry?.isIntersecting)));
