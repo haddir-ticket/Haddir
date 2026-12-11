@@ -128,10 +128,6 @@ export default function NotificationsPage() {
 
   return <main className={styles.notificationsPage} dir="rtl">
     {!session?.user ? <div className={styles.notificationsEmpty}><p>ستظهر الإشعارات هنا بعد تسجيل الدخول</p></div> : <>
-    <header className={styles.notificationsHeader}>
-      <button type="button" className={styles.notificationBack} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /><span>العودة للرئيسية</span></button>
-      <h1>الإشعارات</h1>
-    </header>
     <PushSubscribe />
     <div className={styles.notificationsTools}>
       <button type="button" className={styles.markAllRead} onClick={markAllRead} disabled={unreadCount === 0}><CheckCheck aria-hidden="true" /> تعليم الكل كمقروء</button>

@@ -7,7 +7,7 @@ import FavoritesImporter from "./FavoritesImporter";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, Ticket, Heart, Menu, Bell } from "lucide-react";
+import { Home, Ticket, Heart, Menu, Bell, ArrowRight } from "lucide-react";
 import useCapsuleDrag from "./useCapsuleDrag";
 import styles from "./AppShell.module.css";
 import { useSession } from "next-auth/react";
@@ -149,7 +149,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
 
-  const showsHeader = pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites");
+  const showsHeader = pathname === "/" || pathname.startsWith("/tickets") || pathname.startsWith("/favorites") || pathname.startsWith("/notifications");
   if (isPrivateRoute && sessionStatus !== "authenticated") return null;
   return <>
     <GoogleSignInPrompt />
@@ -196,6 +196,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </span>
         </button></div>
+      </> : pathname.startsWith("/notifications") ? <>
+        <button type="button" className={`${styles.headerIcon} ${styles.menuButton}`} onClick={() => { startNavigation(); router.push("/"); }} aria-label="العودة للرئيسية"><ArrowRight aria-hidden="true" /></button>
+        <span className={`${styles.titleCapsule} ${styles.titleCapsuleInline}`}><h1 className={styles.titleText}>الإشعارات</h1></span>
+        <span aria-hidden="true" />
       </> : <span className={styles.titleCapsule}><h1 className={styles.titleText}>{pathname.startsWith("/tickets") ? "تذاكري" : pathname.startsWith("/favorites") ? "المفضلة" : ""}</h1></span>}
     </header>}
     <div className={showsHeader ? styles.shellContent : undefined}>{children}</div>
