@@ -26,7 +26,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:1px s
   body {
     background: var(--light-white) !important;
     background-color: var(--light-white) !important;
-    color: var(--ink) !important;
+    color: var(--ink-fixed) !important;
   }
   body {
     margin: 0 !important;

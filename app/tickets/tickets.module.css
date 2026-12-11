@@ -174,3 +174,4 @@
     display: none !important;
   }
 }
+:root[data-theme="dark"] .ticketDocument{background:var(--light-white);--navy:var(--ink-fixed);--ink:var(--ink-fixed);--ink-muted:var(--ink-muted-fixed);--ink-faint:var(--ink-faint-fixed);--text-primary:var(--ink-fixed);--text-muted:var(--ink-muted-fixed)}

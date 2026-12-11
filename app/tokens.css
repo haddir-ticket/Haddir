@@ -20,6 +20,13 @@
   --ink: #252943;
   --ink-muted: #52566B;
   --ink-faint: #8FA2D0;
+  /* The light ink values as constants. A surface that stays light in dark mode
+     (a paper ticket, the print sheet, a white chip on a photo) reads from
+     these, because --ink itself flips to a light colour in dark mode. */
+  --ink-fixed: #252943;
+  --ink-muted-fixed: #52566B;
+  --ink-faint-fixed: #8FA2D0;
+  --on-light-chip: var(--ink-fixed);
   --state-error: #B42318;
 
   --fs-xs: 11px;

@@ -9,7 +9,7 @@
 .heroShade{position:absolute;inset:0;background:linear-gradient(180deg,var(--black-20) 0%,transparent 34%,var(--black-18) 52%,var(--hero-scrim-strong) 100%);pointer-events:none}
 .heroActions{position:absolute;top:16px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;z-index:2}
 .heroActionGroup{display:flex;gap:9px}
-.heroButton{width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--white-94);color:var(--navy);box-shadow:0 3px 12px var(--black-18);cursor:pointer}
+.heroButton{width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--white-94);color:var(--on-light-chip);box-shadow:0 3px 12px var(--black-18);cursor:pointer}
 .heroButton svg{width:22px;height:22px}
 .favoriteActive{color:var(--favorite-red)}
 .heroCaption{position:absolute;inset:auto 18px 18px;min-height:58px;display:flex;align-items:flex-end;justify-content:flex-start;z-index:2}
