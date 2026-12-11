@@ -50,8 +50,8 @@ function TicketQr({ value }: { value: string }) {
     return { path, size: modules.length };
   }, [value]);
   return <svg className={styles.qr} viewBox={"0 0 " + code.size + " " + code.size} role="img" aria-label="رمز QR للتذكرة" shapeRendering="crispEdges">
-    <rect width={code.size} height={code.size} fill="var(--white)" />
-    <path d={code.path} fill="var(--navy)" />
+    <rect width={code.size} height={code.size} fill="#FFFFFF" />
+    <path d={code.path} fill="#0B0B0F" />
   </svg>;
 }
 
