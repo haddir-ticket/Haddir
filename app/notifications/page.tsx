@@ -6,11 +6,11 @@ import ScreenState from "@/components/ScreenState";
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock } from "lucide-react";
+import { ArrowRight, Check, X, Bell, Info, CheckCheck, Ticket, Clock, ClipboardList } from "lucide-react";
 import { readPendingBookingNotices, setPendingBookingNoticeRead } from "./pending-booking-notice";
 import styles from "./notifications.module.css";
 
-type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending";
+type NoticeKind = "accepted" | "rejected" | "reminder" | "system" | "pending" | "new_booking";
 type Notice = { id: number | string; kind: NoticeKind; title: string; body: string; ageMinutes: number; unread: boolean; ticket?: string; reason?: string; status?: string; createdAt?: string };
 type ServerNotice = { id: string; kind: NoticeKind; title: string; body: string; ticket?: string; unread: boolean; createdAt?: string };
 
@@ -42,6 +42,7 @@ function NoticeIcon({ kind }: { kind: NoticeKind }) {
   if (kind === "rejected") return <X aria-hidden="true" />;
   if (kind === "reminder") return <Bell aria-hidden="true" />;
   if (kind === "pending") return <Clock aria-hidden="true" />;
+  if (kind === "new_booking") return <ClipboardList aria-hidden="true" />;
   return <Info aria-hidden="true" />;
 }
 
@@ -135,7 +136,8 @@ export default function NotificationsPage() {
     <ScreenState status={notifications.status} error={notifications.error} onRetry={notifications.reload} label="جارٍ تحميل إشعاراتك…">
     {visibleNotices.length ? <div className={styles.notificationList}>
       {visibleNotices.map((notice) => {
-        const card = <article className={`${styles.notificationCard} ${notice.unread ? styles.notificationCardUnread : ""} ${notice.kind === "pending" ? styles.notificationCardPending : ""}`}>
+        const openBooking = notice.kind === "new_booking" ? () => { if (notice.unread) markRead(notice.id); startNavigation(); router.push("/admin/bookings"); } : undefined;
+        const card = <article role={openBooking ? "button" : undefined} tabIndex={openBooking ? 0 : undefined} onClick={openBooking} onKeyDown={openBooking ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openBooking(); } } : undefined} aria-label={openBooking ? notice.title + "، فتح الحجوزات" : undefined} className={`${styles.notificationCard} ${notice.unread ? styles.notificationCardUnread : ""} ${notice.kind === "pending" ? styles.notificationCardPending : ""}`}>
           <span className={styles.notificationTypeIcon} data-kind={notice.kind}><NoticeIcon kind={notice.kind} /></span>
           <span className={styles.notificationCardContent}>
             <span className={styles.notificationCardTop}><strong>{notice.title}</strong><time>{formatNoticeTime(notice.ageMinutes, notice.createdAt)}</time></span>
