@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { qrMatrix } from "@/lib/qr";
+import TicketLinkSave from "@/components/TicketLinkSave";
 
 export type TicketLinkTicket = { ticketNo: string; qr: string; code: string; used: boolean };
 
@@ -59,6 +60,10 @@ export default function TicketLinkView({ data }: { data: TicketLinkData }) {
     return <Notice title="التذكرة مو متاحة" body="هذا الحجز مو معتمد أو اتلغى. تواصل مع إدارة الفعالية." />;
   }
 
+  const fileName = "ticket-"
+    + String(data.bookingNo || data.tickets?.[0]?.ticketNo || "haddir").replace(/[^a-zA-Z0-9-]/g, "_")
+    + ".png";
+
   return (
     <main dir="rtl" style={shell}>
       <div style={{ maxWidth: 460, margin: "0 auto", display: "grid", gap: 16 }}>
@@ -74,14 +79,18 @@ export default function TicketLinkView({ data }: { data: TicketLinkData }) {
           <span style={{ fontSize: 12.5, color: "#c6d0eb" }}>{data.holder || ""}</span>
         </section>
 
-        {(data.tickets ?? []).map((ticket) => (
-          <section key={ticket.ticketNo} style={{ background: "#fff", color: "#0B1220", borderRadius: 22, padding: 18, display: "grid", gap: 12, justifyItems: "center" }}>
-            <Qr value={ticket.qr} />
-            {ticket.code ? <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 17, letterSpacing: 2, direction: "ltr" }}>{ticket.code}</span> : null}
-            <span style={{ fontSize: 12, color: "#4a5568" }}>تذكرة {ticket.ticketNo}</span>
-            {ticket.used ? <span style={{ fontSize: 12, fontWeight: 800, color: "#B42318" }}>استُخدمت</span> : null}
-          </section>
-        ))}
+        {(data.tickets ?? []).length ? (
+          <TicketLinkSave fileName={fileName}>
+            {(data.tickets ?? []).map((ticket) => (
+              <section key={ticket.ticketNo} style={{ background: "#fff", color: "#0B1220", borderRadius: 22, padding: 18, display: "grid", gap: 12, justifyItems: "center" }}>
+                <Qr value={ticket.qr} />
+                {ticket.code ? <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 17, letterSpacing: 2, direction: "ltr" }}>{ticket.code}</span> : null}
+                <span style={{ fontSize: 12, color: "#4a5568" }}>تذكرة {ticket.ticketNo}</span>
+                {ticket.used ? <span style={{ fontSize: 12, fontWeight: 800, color: "#B42318" }}>استُخدمت</span> : null}
+              </section>
+            ))}
+          </TicketLinkSave>
+        ) : null}
 
         <p style={{ margin: 0, fontSize: 11.5, lineHeight: 1.9, color: "#8fa2d0" }}>
           هذا الرابط يفتح تذكرة هذا الحجز فقط. أي شخص عنده الرابط يقدر يشوفها ويستخدمها، فخليه عندك.
