@@ -29,12 +29,36 @@ function excerpt(text: string | undefined, limit = 120): string {
   return (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim() + "…";
 }
 
+/** An inline picture this big is not a card image; it is a mistake in the row. */
+const MAX_INLINE_PICTURE = 6 * 1024 * 1024;
+
+/**
+ * The event's picture, cropped to the card's left column and returned as a data
+ * URI, or null when the event has nothing worth showing.
+ *
+ * Most events store a Storage URL. An event created before the uploader existed
+ * can still carry its picture inline as a `data:image/...;base64` value, and
+ * that is a real picture, so it is decoded here instead of dropped: dropping it
+ * is what left a live event's share card with no photograph on it.
+ */
 async function picture(url: string | undefined): Promise<string | null> {
-  if (!url || !/^https?:\/\//.test(url) || /\/(icons|logo)\//.test(url)) return null;
+  if (!url || /\/(icons|logo)\//.test(url)) return null;
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    if (!response.ok) return null;
-    const source = Buffer.from(await response.arrayBuffer());
+    let source: Buffer;
+    if (url.startsWith("data:image/")) {
+      const comma = url.indexOf(",");
+      if (comma < 0 || !url.slice(0, comma).includes(";base64")) return null;
+      const encoded = url.slice(comma + 1);
+      if (encoded.length > MAX_INLINE_PICTURE) return null;
+      source = Buffer.from(encoded, "base64");
+    } else if (/^https?:\/\//.test(url)) {
+      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) return null;
+      source = Buffer.from(await response.arrayBuffer());
+    } else {
+      return null;
+    }
+    if (!source.length) return null;
     const png = await sharp(source).resize(468, CARD.height, { fit: "cover", position: "attention" }).png().toBuffer();
     return "data:image/png;base64," + png.toString("base64");
   } catch {
