@@ -22,8 +22,13 @@ import { DATA_CHANGED_EVENT } from "@/lib/use-resource";
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session, status: sessionStatus } = useSession();  const isPublicRoute = pathname === "/" || /^\/events\/[^/]+$/.test(pathname) || /^\/t\/[^/]+$/.test(pathname) || ["/notifications", "/about", "/help", "/terms", "/privacy"].includes(pathname);
-  const isPrivateRoute = !isPublicRoute;
+  const { data: session, status: sessionStatus } = useSession();  // A deny-list, not a whitelist. Every route that was not listed as public used
+  // to count as private, so an unknown URL sent a signed-out visitor to a blank
+  // screen: the shell returned null and the 404 page never painted. That blank
+  // 200 is the soft 404 Google reported.
+  const isPrivateRoute = ["/admin", "/role/", "/t/", "/tickets", "/favorites", "/notifications", "/settings"].some(
+    (prefix) => pathname === prefix || pathname.startsWith(prefix),
+  );
   const [visible, setVisible] = useState(true);
   const visibleRef = useRef(true);
   const [overlayOpen, setOverlayOpen] = useState(false);

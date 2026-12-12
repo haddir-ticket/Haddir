@@ -7,25 +7,33 @@ import AppShell from "@/components/AppShell";
 import AuthSessionProvider from "@/components/AuthSessionProvider";
 import { buildId } from "@/lib/build-id";
 
+/**
+ * The defaults every page inherits. `alternates.canonical` is deliberately not
+ * set here: a canonical declared at the root is inherited by every route that
+ * does not override it, which told Google that /about, /help, /terms and
+ * /privacy were duplicates of the home page. Each page now declares its own.
+ */
 export const metadata: Metadata = {
-  title: "حاضر — اكتشف فعاليات السودان",
+  title: {
+    default: "حاضر — تذاكر فعاليات السودان",
+    template: "%s | حاضر",
+  },
   description: "منصة حجز تذاكر الفعاليات في السودان، الأولى من نوعها. احجز تذكرتك من تلفونك في دقايق.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://haddir.net"),
   openGraph: {
     type: "website",
     siteName: "حاضر",
     locale: "ar_SD",
-    title: "حاضر — اكتشف فعاليات السودان",
+    title: "حاضر — تذاكر فعاليات السودان",
     description: "منصة حجز تذاكر الفعاليات في السودان، الأولى من نوعها. احجز تذكرتك من تلفونك في دقايق.",
-    images: [{ url: "/logo/haddir-logo-light.png", width: 1200, height: 270, alt: "حاضر" }],
+    images: [{ url: "/og/haddir-og.png", width: 1200, height: 630, alt: "حاضر — تذاكر فعاليات السودان" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "حاضر — اكتشف فعاليات السودان",
+    title: "حاضر — تذاكر فعاليات السودان",
     description: "منصة حجز تذاكر الفعاليات في السودان، الأولى من نوعها. احجز تذكرتك من تلفونك في دقايق.",
-    images: ["/logo/haddir-logo-light.png"],
+    images: ["/og/haddir-og.png"],
   },
-  alternates: { canonical: "/" },
   robots: { index: true, follow: true },
   applicationName: "حاضر",
   icons: {

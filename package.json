@@ -26,6 +26,7 @@
     "next-auth": "beta",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "sharp": "^0.34.3",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
