@@ -47,7 +47,14 @@ test("a paid booking stops at the payment step", async ({ page }) => {
   await page.goto(`/events/${paid.event}/pay?tierId=${paid.tier}&count=1`);
 
   await expect(page.getByText("الدخول مجاني")).toHaveCount(0);
-  await expect(page.getByText("طريقة الدفع", { exact: true })).toBeVisible();
+  // Wait for the DOM to settle before asserting: the payment step is a client
+  // component under useSession(), and a strict-mode locator that fires mid-hydration
+  // can see the server-rendered node and the hydrating one at the same time, which
+  // threw "resolved to 2 elements" on CI. toHaveCount retries until it settles and
+  // still fails if the page really renders the label twice.
+  const paymentLabel = page.getByText("طريقة الدفع", { exact: true });
+  await expect(paymentLabel).toHaveCount(1);
+  await expect(paymentLabel.first()).toBeVisible();
 
   const confirm = page.getByRole("button", { name: /تأكيد الحجز/ });
   await page.getByPlaceholder("9 أرقام").fill("123456789");
