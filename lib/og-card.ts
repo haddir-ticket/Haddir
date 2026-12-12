@@ -109,56 +109,72 @@ export type CardContent = {
 
 /**
  * The card itself. Text is anchored to the right edge and flows right to left;
- * the picture sits on the left, cropped to the full height.
+ * the picture, when there is one, sits on the left at full height.
+ *
+ * With no picture the text gets the whole width and the block is centred in the
+ * canvas, which is what keeps a card without a photograph from looking like a
+ * layout with a hole in it.
  */
 export function cardSvg(content: CardContent): string {
+  const hasPicture = Boolean(content.picture);
   const right = 1150;
-  const textWidth = right - 500;
+  const left = hasPicture ? 500 : 90;
+  const textWidth = right - left;
   const parts: string[] = [];
 
   if (content.picture) {
     parts.push(`<image x="0" y="0" width="468" height="630" preserveAspectRatio="xMidYMid slice" href="${content.picture}"/>`);
   }
 
-  parts.push(`<rect x="500" y="96" width="84" height="10" rx="5" fill="#3A4EFB"/>`);
+  const titleSize = hasPicture
+    ? content.title.length > 40 ? 40 : content.title.length > 26 ? 48 : 54
+    : content.title.length > 40 ? 56 : content.title.length > 26 ? 66 : 78;
+  const bodySize = hasPicture ? 30 : 34;
+  const venueSize = hasPicture ? 28 : 32;
+  const aboutSize = hasPicture ? 24 : 28;
 
-  let y = 186;
-  const titleSize = content.title.length > 40 ? 40 : content.title.length > 26 ? 48 : 54;
-  for (const line of wrap(content.title, titleSize, textWidth, 2)) {
-    parts.push(
-      `<text x="${right}" y="${y}" text-anchor="end" font-family="${FONT_FAMILY}" font-size="${titleSize}" font-weight="700" fill="#252943">${escapeXml(line)}</text>`,
-    );
-    y += Math.round(titleSize * 1.25);
-  }
-
-  y += 22;
-  for (const [text, size] of [
-    [content.city, 30],
-    [content.when, 30],
-    [content.venue, 28],
-  ] as [string, number][]) {
+  type Row = { text: string; size: number; weight: number; fill: string; gapBefore: number };
+  const rows: Row[] = [];
+  wrap(content.title, titleSize, textWidth, 2).forEach((line, index) =>
+    rows.push({ text: line, size: titleSize, weight: 700, fill: "#252943", gapBefore: index === 0 ? 0 : 8 }),
+  );
+  for (const [text, size] of [[content.city, bodySize], [content.when, bodySize], [content.venue, venueSize]] as [string, number][]) {
     if (!text) continue;
-    for (const line of wrap(text, size, textWidth, 1)) {
-      parts.push(
-        `<text x="${right}" y="${y}" text-anchor="end" font-family="${FONT_FAMILY}" font-size="${size}" fill="#52566B">${escapeXml(line)}</text>`,
-      );
-      y += Math.round(size * 1.45);
-    }
+    wrap(text, size, textWidth, 1).forEach((line) => rows.push({ text: line, size, weight: 400, fill: "#52566B", gapBefore: 18 }));
+  }
+  if (content.about) {
+    wrap(content.about, aboutSize, textWidth, 2).forEach((line, index) =>
+      rows.push({ text: line, size: aboutSize, weight: 400, fill: "#52566B", gapBefore: index === 0 ? 26 : 10 }),
+    );
   }
 
-  if (content.about && y < 430) {
-    y += 12;
-    for (const line of wrap(content.about, 24, textWidth, 2)) {
-      parts.push(
-        `<text x="${right}" y="${y}" text-anchor="end" font-family="${FONT_FAMILY}" font-size="24" fill="#52566B">${escapeXml(line)}</text>`,
-      );
-      y += 38;
-    }
-  }
+  const barHeight = 10;
+  const barGap = 46;
+  const heights = rows.map((row) => Math.round(row.size * 1.32));
+  const blockHeight = barHeight + barGap + rows.reduce((sum, row, index) => sum + row.gapBefore + heights[index], 0);
 
-  parts.push(`<image x="500" y="534" width="200" height="45" href="${content.logo}"/>`);
+  // The footer owns everything below y=500, so the text block centres in the
+  // space above it.
+  const startY = hasPicture ? 96 : Math.max(64, Math.round((64 + 500) / 2 - blockHeight / 2));
+
+  // The bar sits at the reading edge: above the text column when there is a
+  // picture, and at the right edge of the canvas when the text has the width.
+  const barX = hasPicture ? left : right - 84;
+  parts.push(`<rect x="${barX}" y="${startY}" width="84" height="${barHeight}" rx="5" fill="#3A4EFB"/>`);
+
+  let cursor = startY + barHeight + barGap;
+  rows.forEach((row, index) => {
+    cursor += row.gapBefore;
+    const baseline = cursor + Math.round(row.size * 0.95);
+    parts.push(
+      `<text x="${right}" y="${baseline}" text-anchor="end" font-family="${FONT_FAMILY}" font-size="${row.size}" font-weight="${row.weight}" fill="${row.fill}">${escapeXml(row.text)}</text>`,
+    );
+    cursor += heights[index];
+  });
+
+  parts.push(`<image x="${left}" y="534" width="200" height="45" href="${content.logo}"/>`);
   parts.push(
-    `<circle cx="1002" cy="556" r="7" fill="#D7FF43"/>`,
+    `<circle cx="${right - 148}" cy="556" r="7" fill="#D7FF43"/>`,
     `<text x="${right}" y="566" text-anchor="end" font-family="${FONT_FAMILY}" font-size="26" fill="#52566B">haddir.net</text>`,
   );
 
