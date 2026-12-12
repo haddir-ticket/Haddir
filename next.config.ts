@@ -7,7 +7,7 @@ const config: NextConfig = {
    * render in a fallback face on the deployed host.
    */
   outputFileTracingIncludes: {
-    "/events/[id]/opengraph-image": ["./assets/fonts/**"],
+    "/events/[id]/opengraph-image": ["./assets/**"],
   },
 };
 

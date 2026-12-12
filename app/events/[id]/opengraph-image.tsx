@@ -14,6 +14,7 @@ import { CARD, cardSvg, ensureFonts } from "@/lib/og-card";
  * The picture is cropped and the card is drawn as SVG, then rasterised here,
  * because that renderer shapes Arabic correctly. The fonts ship with the repo.
  */
+export const runtime = "nodejs";
 export const alt = "كارت فعالية على حاضر";
 export const size = { width: CARD.width, height: CARD.height };
 export const contentType = "image/png";
@@ -44,14 +45,52 @@ async function picture(url: string | undefined): Promise<string | null> {
 let logoData: Promise<string> | null = null;
 function logo(): Promise<string> {
   if (!logoData) {
-    logoData = readFile(path.join(process.cwd(), "public/logo/haddir-logo-light.png")).then(
+    // assets/ is traced into the function bundle; public/ is served by the CDN and
+    // is not reliably on disk inside the serverless function.
+    logoData = readFile(path.join(process.cwd(), "assets/haddir-logo-light.png")).then(
       (bytes) => "data:image/png;base64," + bytes.toString("base64"),
     );
   }
   return logoData;
 }
 
+/**
+ * The site card, served when a card cannot be drawn. A share link must never
+ * point at a broken image: a generic card is a worse card, not a failure.
+ */
+async function staticCard(): Promise<Response> {
+  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://haddir.net";
+  try {
+    const response = await fetch(new URL("/og/haddir-og.png", base), { signal: AbortSignal.timeout(5000) });
+    if (response.ok) {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return new Response(bytes, {
+        status: 200,
+        headers: {
+          "content-type": "image/png",
+          "cache-control": "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+          "x-card-fallback": "1",
+        },
+      });
+    }
+  } catch {
+    // fall through to the redirect
+  }
+  return Response.redirect(new URL("/og/haddir-og.png", base), 307);
+}
+
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
+  try {
+    return await card(params);
+  } catch (error) {
+    // Never answer a share-card request with a 500: crawlers cache the broken
+    // result. Log the real reason for the runtime logs and serve the site card.
+    console.error("[opengraph-image] card drawing failed, serving the site card:", error);
+    return staticCard();
+  }
+}
+
+async function card(params: Promise<{ id: string }>): Promise<Response> {
   const { id } = await params;
   await ensureFonts();
   const [events, logoUri] = await Promise.all([listEvents(), logo()]);
